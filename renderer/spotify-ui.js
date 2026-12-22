@@ -96,7 +96,6 @@
   let volumeTimer = null;
   let lastVolume = 50;
   let mode = ""; // qué esqueleto tiene pintado el reproductor
-  let btnKey = "";
   let errorTimer = null;
   let lastCover = null;
   let pollSeq = 0;
@@ -291,22 +290,10 @@
     btn.hidden = !allowed || !showBtn;
     if (btn.hidden) return;
     const it = state?.item;
-    // Play/pausa solo cambia la clase: la carátula se queda girada donde
-    // esté en vez de volver de golpe a su sitio.
-    const key = it ? `${it.name}|${it.artists}|${it.thumb}` : `none|${connected}`;
     btn.classList.toggle("is-open", open);
-    btn.classList.toggle("is-playing", !!state?.isPlaying);
     btn.setAttribute("aria-expanded", String(open));
-    if (key === btnKey) return;
-    btnKey = key;
-    btn.classList.toggle("has-track", !!it);
-    btn.title = it ? "" : connected ? "Spotify" : "Conectar Spotify";
-    // Sonando: solo la carátula girando; el nombre sale al pasar el ratón.
-    btn.innerHTML = it
-      ? `${it.thumb ? `<img class="sp-btn-cover" src="${esc(it.thumb)}" alt="">` : `<span class="sp-btn-cover is-empty">${ic("music")}</span>`}
-         <span class="sp-btn-text"><b>${esc(it.name)}</b><small>${esc(it.artists)}</small></span>`
-      : `${SPOTIFY_LOGO}<span class="sp-btn-text"><b>Spotify</b><small>${connected ? "No suena nada" : "Conectar"}</small></span>`;
-    btn.setAttribute("aria-label", it ? `Spotify: ${it.name} · ${it.artists}` : "Spotify");
+    btn.textContent = "Spotify";
+    btn.title = it ? `${it.name}, de ${it.artists}` : connected ? "No suena nada" : "Conectar Spotify";
   }
 
   // ------------------------------------------------------------ Reproductor
@@ -1283,7 +1270,6 @@
       state = null;
       devices = null;
     }
-    btnKey = "";
     render();
     if (connected && !was) poll();
     return config;
@@ -1339,7 +1325,6 @@
       try {
         localStorage.setItem("spBtn", showBtn ? "1" : "0");
       } catch {}
-      btnKey = "";
       renderButton();
     },
   };

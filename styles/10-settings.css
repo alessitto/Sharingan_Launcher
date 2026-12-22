@@ -3,23 +3,6 @@
 /* ===============================
    Barra de arriba: solo iconos, el nombre se despliega al pasar el ratón
    =============================== */
-.topnav-item {
-  gap: 0;
-  padding: 9px 11px;
-}
-
-.topnav-item:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-.topnav-spacer {
-  flex: 1;
-}
-
-:root[data-effect="glass"] .topnav-item {
-  padding: 9px 12px;
-}
 
 
 

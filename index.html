@@ -29,8 +29,9 @@
     <link rel="stylesheet" href="styles/launcher.css" />
     <link rel="stylesheet" href="styles/home-stats.css" />
     <link rel="stylesheet" href="styles/social.css" />
+    <link rel="stylesheet" href="styles/ojo.css" />
   </head>
-  <body class="is-guest">
+  <body class="is-guest pantalla-llena" data-seccion="home">
     <div class="theme-bg" aria-hidden="true"></div>
     <div class="titlebar-drag" aria-hidden="true"></div>
     <audio id="easter-audio" src="assets/dartacan.mp3" preload="auto"></audio>
@@ -50,62 +51,23 @@
     <div id="updateToast" class="update-toast" role="status" aria-live="polite"></div>
 
     <div class="app">
-      <!-- Barra lateral: secciones, jugado recientemente y la cuenta -->
-      <nav class="topnav sidebar" aria-label="Secciones">
-        <span class="topnav-title"><img class="topnav-logo" src="assets/icon.png" alt="" /><span>Sharingan<small>Launcher</small></span></span>
-        <div class="topnav-item active" data-section="home" role="button" tabindex="0" aria-label="Inicio" onclick="showSection('home', this)">
-          <svg viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-          <span class="topnav-label">Inicio</span>
+      <!-- Menú de arriba: las secciones, Spotify, la cuenta y los ajustes -->
+      <nav class="topnav" aria-label="Secciones">
+        <div class="topnav-secciones">
+          <div class="topnav-item active" data-section="home" role="button" tabindex="0" aria-label="Inicio" onclick="showSection('home', this)"><span class="topnav-label">Inicio</span></div>
+          <div class="topnav-item" data-section="play" role="button" tabindex="0" aria-label="Jugar ahora" onclick="showSection('play', this)"><span class="topnav-label">Jugar ahora</span></div>
+          <div class="topnav-item" data-section="popular" role="button" tabindex="0" aria-label="Descubrir" onclick="showSection('popular', this)"><span class="topnav-label">Descubrir</span></div>
+          <div class="topnav-item" data-section="library" role="button" tabindex="0" aria-label="Mi biblioteca" onclick="showSection('library', this)"><span class="topnav-label">Biblioteca</span></div>
+          <div class="topnav-item" data-section="stats" role="button" tabindex="0" aria-label="Estadísticas" onclick="showSection('stats', this)"><span class="topnav-label">Estadísticas</span></div>
+          <div class="topnav-item needs-account" data-section="pokepark" role="button" tabindex="0" aria-label="PokéPark" onclick="showSection('pokepark', this)"><span class="topnav-label">PokéPark</span></div>
+          <div class="topnav-item needs-account" data-section="community" role="button" tabindex="0" aria-label="Comunidad" onclick="showSection('community', this)"><span class="topnav-label">Comunidad</span><span class="nav-count" id="navCommunityCount" title="Solicitudes de amistad"></span></div>
         </div>
-        <div class="topnav-item" data-section="play" role="button" tabindex="0" aria-label="Jugar ahora" onclick="showSection('play', this)">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/></svg>
-          <span class="topnav-label">Jugar ahora</span>
-          <span class="nav-count" id="navPlayCount"></span>
-        </div>
-        <div class="topnav-item" data-section="popular" role="button" tabindex="0" aria-label="Descubrir" onclick="showSection('popular', this)">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/></svg>
-          <span class="topnav-label">Descubrir</span>
-        </div>
-        <div class="topnav-item" data-section="library" role="button" tabindex="0" aria-label="Mi biblioteca" onclick="showSection('library', this)">
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span class="topnav-label">Biblioteca</span>
-          <span class="nav-count" id="navLibraryCount"></span>
-        </div>
-        <div class="topnav-item" data-section="stats" role="button" tabindex="0" aria-label="Estadísticas" onclick="showSection('stats', this)">
-          <svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-          <span class="topnav-label">Estadísticas</span>
-        </div>
-        <div class="topnav-item needs-account" data-section="pokepark" role="button" tabindex="0" aria-label="PokéPark" onclick="showSection('pokepark', this)">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h6"/><path d="M15 12h6"/><circle cx="12" cy="12" r="3"/></svg>
-          <span class="topnav-label">PokéPark</span>
-        </div>
-        <div class="topnav-item needs-account" data-section="community" role="button" tabindex="0" aria-label="Comunidad" onclick="showSection('community', this)">
-          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="topnav-label">Comunidad</span>
-          <span class="nav-count is-alert" id="navCommunityCount" title="Solicitudes de amistad"></span>
-        </div>
-
-        <!-- Lo último que has jugado (renderRecent) -->
-        <div class="side-recent" id="sideRecent" hidden>
-          <p class="side-label">Jugado recientemente</p>
-          <div class="side-recent-list" id="sideRecentList"></div>
-        </div>
-
-        <!-- Amigos conectados (renderer/social.js) -->
-        <div class="side-recent side-friends" id="sideFriends" hidden>
-          <p class="side-label">Amigos conectados</p>
-          <div class="side-recent-list" id="sideFriendsList"></div>
-        </div>
-
-        <span class="topnav-spacer"></span>
-        <!-- Spotify (spotify-ui.js); se puede ocultar en Ajustes › Spotify -->
-        <button type="button" id="spotifyBtn" class="sp-btn needs-account" hidden aria-haspopup="dialog" aria-expanded="false"></button>
-        <!-- Cuenta (community.js pinta la foto y el nombre) y ajustes -->
-        <div class="side-user">
-          <button type="button" id="accountBtn" class="side-account" title="Tu cuenta"></button>
-          <button class="icon-btn settings-btn" onclick="openSettingsModal()" title="Ajustes" aria-label="Ajustes">
-            <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-          </button>
+        <div class="topnav-tuyo">
+          <!-- Spotify (spotify-ui.js); se puede ocultar en Ajustes › Spotify -->
+          <button type="button" id="spotifyBtn" class="topnav-boton needs-account" hidden aria-haspopup="dialog" aria-expanded="false"></button>
+          <!-- Cuenta (community.js pone el nombre) y ajustes -->
+          <button type="button" id="accountBtn" class="topnav-boton" title="Tu cuenta">Entrar</button>
+          <button type="button" id="settingsBtn" class="topnav-boton" onclick="openSettingsModal()">Ajustes</button>
         </div>
       </nav>
 
@@ -117,65 +79,45 @@
           <div class="home-root" id="homeRoot"></div>
         </section>
 
+        <!-- Descubrir: en la rueda, los géneros (o las letras, en orden A-Z) -->
         <section id="popular" class="section">
-          <header class="page-head">
-            <div class="page-head-title">
-              <span class="section-eyebrow">Catálogo</span>
-              <h2 class="section-title">Descubrir</h2>
-            </div>
-            <div class="page-head-actions">
-              <button type="button" id="freeBtn" class="free-btn" onclick="FreeGames.open()" title="Juegos de pago que están gratis para quedártelos">
-                <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
-                <span>Gratis</span><em class="free-count is-empty">0</em>
-              </button>
-              <button type="button" id="jarvisBtn" class="jarvis-btn needs-account" onclick="openJarvis()" title="Recomendaciones según tu biblioteca">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg>
-                <span>Recomendación por Jarvis</span>
-              </button>
-            </div>
-          </header>
-          <div class="discover-bar">
-            <div class="discover-search-row">
-              <label class="search-field">
-                <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input
-                  type="text"
-                  id="searchInput"
-                  placeholder="Buscar juegos..."
-                  aria-label="Buscar juegos"
-                  oninput="onSearchInput()"
-                />
-              </label>
-            </div>
-            <div class="discover-toolbar">
-              <select id="genreFilter" onchange="loadDiscoverGames()" aria-label="Género">
+          <div class="o ds">
+            <h1 class="ds-titulo">Descubrir</h1>
+            <div class="o-busca">
+              <input type="text" id="searchInput" placeholder="Busca un juego" aria-label="Buscar juegos" spellcheck="false" oninput="onSearchInput()" />
+              <select id="genreFilter" class="o-elige" onchange="loadDiscoverGames()" aria-label="Género">
                 <option value="">Todos los géneros</option>
               </select>
-              <select id="sortFilter" onchange="loadDiscoverGames()" aria-label="Orden">
+              <select id="sortFilter" class="o-elige" onchange="loadDiscoverGames()" aria-label="Orden">
                 <option value="popular">Más popular</option>
                 <option value="az">Nombre A-Z</option>
                 <option value="za">Nombre Z-A</option>
-                <option value="year_desc">Año: más reciente</option>
-                <option value="year_asc">Año: más antiguo</option>
+                <option value="year_desc">Más reciente</option>
+                <option value="year_asc">Más antiguo</option>
                 <option value="upcoming">Próximamente</option>
               </select>
             </div>
-          </div>
-          <div id="discoverIndexBar" class="index-bar"></div>
-          <div id="ownedMatches" class="own-matches" hidden></div>
-          <div id="jarvisBar" class="jarvis-bar" hidden>
-            <div class="jarvis-bar-text">
-              <b>Recomendado por Jarvis</b>
-              <span id="jarvisBarText"></span>
+            <div class="ds-dos">
+              <!-- El juego gratis del momento (free-ui.js) -->
+              <button type="button" id="freeBtn" class="ds-gratis" onclick="FreeGames.open()"></button>
+              <button type="button" id="jarvisBtn" class="ds-jarvis needs-account" onclick="openJarvis()">
+                <b>Que elija Jarvis</b>
+                <span>Te recomienda juegos según tu biblioteca.</span>
+                <u>Pedir recomendación</u>
+              </button>
             </div>
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" id="jarvisMoreBtn" onclick="openJarvis(true)">Otra tanda</button>
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" onclick="exitJarvis()">Volver al catálogo</button>
-          </div>
-          <div id="gamesList" class="cards-grid"></div>
-          <div class="load-more-wrap">
-            <button id="loadMoreBtn" class="filter-btn" onclick="loadMoreDiscoverGames()" style="display:none;">
-              Cargar más
-            </button>
+            <div id="ownedMatches" class="own-matches" hidden></div>
+            <div id="jarvisBar" class="ds-jv" hidden>
+              <h1>Jarvis te recomienda<small id="jarvisBarText"></small></h1>
+              <div class="o-acc">
+                <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" id="jarvisMoreBtn" onclick="openJarvis(true)">Otra tanda</button>
+                <button type="button" class="o-link" onclick="exitJarvis()">Volver al catálogo</button>
+              </div>
+            </div>
+            <div id="gamesList" class="cards-grid"></div>
+            <div class="load-more-wrap">
+              <button type="button" id="loadMoreBtn" class="o-link" onclick="loadMoreDiscoverGames()" style="display:none;">Cargar más</button>
+            </div>
           </div>
         </section>
 
@@ -184,85 +126,55 @@
           <div class="free-root" id="freeRoot"></div>
         </section>
 
-        <!-- Biblioteca -->
+        <!-- Biblioteca: en la rueda, el abecedario (o el orden, si no es A-Z) -->
         <section id="library" class="section">
-          <div class="library-header page-head">
-            <div class="library-header-title page-head-title">
-              <span class="section-eyebrow">Mi biblioteca</span>
-              <h2 class="section-title"><span>Biblioteca</span><em class="title-count" id="libraryTitle">0</em></h2>
-              <div class="lib-chips" id="libChips"></div>
-            </div>
-
-            <button class="filter-btn" onclick="openImportModal()">
-              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-              Importar instalados
-            </button>
-
-            <button class="filter-btn needs-account" onclick="openSagasModal()">
-              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
-              Sagas
-            </button>
-          </div>
-
-          <!-- Buscar, filtrar y ordenar (library-tools.js) -->
-          <div class="lib-toolbar">
-            <label class="search-field lib-search">
-              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input type="text" id="libSearch" placeholder="Buscar en tu biblioteca..." aria-label="Buscar en tu biblioteca" spellcheck="false" />
-            </label>
-            <select id="libStore" class="lib-select" aria-label="Tienda">
-              <option value="">Todas las tiendas</option>
-              <option value="steam">Steam</option>
-              <option value="epic">Epic Games</option>
-              <option value="gog">GOG</option>
-              <option value="none">Sin tienda</option>
-            </select>
-            <select id="libState" class="lib-select" aria-label="Estado">
-              <option value="">Todos los juegos</option>
-              <option value="play">Jugar ahora (instalados)</option>
-              <option value="aynThor" hidden>Para el Ayn Thor</option>
-              <option value="notInstalled">Sin instalar</option>
-              <option value="pending">Sin pasar</option>
-              <option value="completed">Pasados</option>
-              <option value="platinum">Pasados con platino</option>
-              <option value="unplayed">Sin jugar</option>
-            </select>
-            <select id="libSort" class="lib-select" aria-label="Ordenar">
-              <option value="az">A-Z (con sagas)</option>
-              <option value="recent">Jugado recientemente</option>
-              <option value="most">Más jugado</option>
-              <option value="added">Añadido recientemente</option>
-              <option value="release">Lanzamiento</option>
-              <option value="done">Pasado recientemente</option>
-            </select>
-            <button type="button" class="filter-btn lib-clear" id="libClear" hidden>Quitar filtros</button>
-          </div>
-
-          <div id="libraryIndexBar" class="index-bar"></div>
-
-          <div id="libraryList" class="cards-grid"></div>
-        </section>
-
-        <!-- Jugar ahora: todo lo instalado, sin pasado ni platino (library-tools.js) -->
-        <section id="play" class="section">
-          <header class="page-head">
-            <div class="page-head-title">
-              <span class="section-eyebrow">Instalados en este PC</span>
-              <h2 class="section-title"><span>Jugar ahora</span><em class="title-count" id="playTitle">0</em></h2>
-            </div>
-            <div class="page-head-actions">
-              <label class="search-field lib-search play-search">
-                <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="playSearch" placeholder="Buscar..." aria-label="Buscar en Jugar ahora" spellcheck="false" />
-              </label>
-              <select id="playSort" class="lib-select" aria-label="Ordenar">
+          <div class="o lb">
+            <header class="lb-cab">
+              <h1>Biblioteca</h1>
+              <p id="libChips" class="lb-cuenta"></p>
+              <button type="button" class="o-link" onclick="openImportModal()">Importar instalados</button>
+              <button type="button" class="o-link needs-account" onclick="openSagasModal()">Sagas</button>
+            </header>
+            <!-- Buscar, filtrar y ordenar (library-tools.js) -->
+            <div class="o-busca">
+              <input type="text" id="libSearch" placeholder="Busca en tu biblioteca" aria-label="Buscar en tu biblioteca" spellcheck="false" />
+              <button type="button" class="o-link" id="libClear" hidden>Quitar filtros</button>
+              <select id="libStore" class="o-elige" aria-label="Tienda">
+                <option value="">Todas las tiendas</option>
+                <option value="steam">Steam</option>
+                <option value="epic">Epic Games</option>
+                <option value="gog">GOG</option>
+                <option value="none">Sin tienda</option>
+              </select>
+              <select id="libState" class="o-elige" aria-label="Estado">
+                <option value="">Todos los juegos</option>
+                <option value="play">Instalados</option>
+                <option value="aynThor" hidden>Para el Ayn Thor</option>
+                <option value="notInstalled">Sin instalar</option>
+                <option value="pending">Sin pasar</option>
+                <option value="completed">Pasados</option>
+                <option value="platinum">Pasados con platino</option>
+                <option value="unplayed">Sin jugar</option>
+              </select>
+              <select id="libSort" class="o-elige" aria-label="Ordenar">
+                <option value="az">A-Z, con sagas</option>
                 <option value="recent">Jugado recientemente</option>
-                <option value="az">A-Z</option>
                 <option value="most">Más jugado</option>
+                <option value="added">Añadido recientemente</option>
+                <option value="release">Lanzamiento</option>
+                <option value="done">Pasado recientemente</option>
               </select>
             </div>
-          </header>
-          <div id="playList" class="cards-grid play-grid"></div>
+            <div id="libraryList" class="cards-grid"></div>
+          </div>
+        </section>
+
+        <!-- Jugar ahora: todo lo instalado, en franjas (library-tools.js) -->
+        <section id="play" class="section">
+          <div class="o ju">
+            <div id="playList" class="ju-franjas"></div>
+            <label class="o-busca ju-busca" id="playBusca" hidden><input type="text" id="playSearch" placeholder="Buscar" aria-label="Buscar en Jugar ahora" spellcheck="false" /></label>
+          </div>
         </section>
 
         <!-- PokéPark (lógica en pokepark.js) -->
@@ -315,6 +227,7 @@
     <script src="renderer/stats.js" defer></script>
 
     <script src="renderer/core.js"></script>
+    <script src="renderer/ojo.js"></script>
     <script src="renderer/discover.js"></script>
     <script src="renderer/library.js"></script>
     <script src="renderer/actions.js"></script>

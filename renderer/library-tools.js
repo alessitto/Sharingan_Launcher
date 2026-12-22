@@ -98,7 +98,6 @@ function applyLibraryFilter() {
   sel("libState", libView.state);
   sel("libSort", libView.sort);
   showOnlyLinked = libView.state === "play";
-  renderLibraryChips();
 
   const all = allLibraryGames();
   const q = normName(libView.q.trim());
@@ -111,11 +110,11 @@ function applyLibraryFilter() {
   const filtered = !!(q || libView.store || libView.state);
   document.getElementById("libClear").hidden = !filtered;
 
-  const title = document.getElementById("libraryTitle");
-  title.textContent = filtered ? `${list.length} de ${all.length}` : String(all.length);
+  renderLibraryChips(list.length);
 
-  const flat = libView.sort !== "az" || !!q;
-  document.getElementById("libraryIndexBar").hidden = flat || (filtered && !list.length);
+  const flat = !enOrdenAZ();
+  libLetters = [];
+  queueMicrotask(() => getActiveSectionId() === "library" && window.Rueda?.pinta());
   if (!flat && (list.length || !filtered)) return displayGames("libraryList", list, "library");
 
   if (LIB_SORT[libView.sort]) list = list.slice().sort(LIB_SORT[libView.sort]);
@@ -135,19 +134,24 @@ function applyLibraryFilter() {
   for (const g of list) container.appendChild(libraryCard(g));
 }
 
-// Debajo del título: cuántos pasados y platinos, y al pulsar se filtra.
-function renderLibraryChips() {
+// Junto al título: cuántos juegos, pasados y platinos; al pulsar se filtra.
+function renderLibraryChips(vistos) {
   const box = document.getElementById("libChips");
   if (!box) return;
+  const n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
   const done = completedGamesCache.length;
   const plat = completedGamesCache.filter((g) => g.isPlatinum).length;
-  const chip = (state, ico, text) =>
-    `<button type="button" class="lib-chip${libView.state === state ? " is-on" : ""}" data-state="${state}">${icon(ico)}${text}</button>`;
   const thor = aynThorEnabled ? allLibraryGames().filter((g) => g.aynThor).length : 0;
-  box.innerHTML =
-    (thor ? chip("aynThor", "handheld", `${thor} en el Ayn Thor`) : "") +
-    (done ? chip("completed", "check", `${done} ${done === 1 ? "pasado" : "pasados"}`) : "") +
-    (plat ? chip("platinum", "crown", `${plat} ${plat === 1 ? "platino" : "platinos"}`) : "");
+  const total = allLibraryCount();
+  const chip = (state, text) => `<button type="button" class="lib-chip${libView.state === state ? " is-on" : ""}" data-state="${state}">${text}</button>`;
+  box.innerHTML = [
+    vistos === undefined || vistos === total ? n(total, "juego", "juegos") : `${vistos} de ${n(total, "juego", "juegos")}`,
+    done ? chip("completed", n(done, "pasado", "pasados")) : "",
+    plat ? chip("platinum", n(plat, "platino", "platinos")) : "",
+    thor ? chip("aynThor", `${thor} en el Ayn Thor`) : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 document.getElementById("libChips")?.addEventListener("click", (e) => {
@@ -157,6 +161,83 @@ document.getElementById("libChips")?.addEventListener("click", (e) => {
   saveLibView();
   applyLibraryFilter();
   updateGamepadFocus(true);
+});
+
+// La rueda de la biblioteca: las letras que hay (salta a la suya y se mueve
+// sola al bajar) o, con otro orden, los órdenes.
+let libLetters = [];
+const enOrdenAZ = () => libView.sort === "az" && !normName(libView.q.trim());
+
+function saltaALetra(letra) {
+  // Primero el juego suelto con esa letra; si solo hay una saga, la saga.
+  const sel = `[data-letter="${CSS.escape(letra)}"]`;
+  const target = document.querySelector(`#libraryList > .game-card${sel}`) || document.querySelector(`#libraryList ${sel}`);
+  if (!target) return;
+  letraFijada = true;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+let letraFijada = false; // elegida a mano: no la cambia el propio salto
+(() => {
+  const main = document.querySelector(".main-content");
+  let raf = 0;
+  main?.addEventListener("scroll", () => {
+    if (raf || letraFijada || getActiveSectionId() !== "library" || !enOrdenAZ()) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const tope = main.getBoundingClientRect().top + 160;
+      let letra = null;
+      for (const c of document.querySelectorAll("#libraryList [data-letter]")) {
+        if (c.getBoundingClientRect().top > tope) break;
+        letra = c.dataset.letter;
+      }
+      window.Rueda?.marca(letra || libLetters[0]);
+    });
+  });
+  for (const ev of ["wheel", "pointerdown", "keydown"]) main?.addEventListener(ev, () => (letraFijada = false), { passive: true });
+})();
+
+window.addEventListener("DOMContentLoaded", () => {
+  const sort = document.getElementById("libSort");
+  window.Rueda.registra("library", () => {
+    if (!allLibraryCount()) return { items: [], on: null };
+    if (enOrdenAZ()) {
+      const hay = new Set(libLetters);
+      return {
+        items: INDEX_BUCKETS.map((b) => ({ id: b, label: b, off: !hay.has(b) })),
+        on: hay.has(window.Rueda.on) ? window.Rueda.on : libLetters[0],
+        paso: 5.1,
+        clase: "is-letras",
+        onPick: saltaALetra,
+        repite: true,
+      };
+    }
+    return {
+      items: [...sort.options].map((o) => ({ id: o.value, label: o.textContent.replace(/,.*/, "").replace("recientemente", "hace poco") })),
+      on: libView.sort,
+      clase: "is-chica",
+      onPick(id) {
+        libView.sort = id;
+        saveLibView();
+        applyLibraryFilter();
+      },
+    };
+  });
+  window.Rueda.registra("play", () => ({
+    items: [
+      { id: "recent", label: "Reciente" },
+      { id: "most", label: "Más jugado" },
+      { id: "az", label: "A-Z" },
+    ],
+    on: playView.sort,
+    onPick(id) {
+      playView.sort = id;
+      try {
+        localStorage.setItem("playSort", id);
+      } catch {}
+      renderPlayList();
+    },
+  }));
 });
 
 // Desde fuera (Inicio, atajos, enlaces viejos a "Pasados"): la biblioteca
@@ -192,37 +273,88 @@ const PLAY_SORT = {
 function renderPlayList() {
   const box = document.getElementById("playList");
   if (!box) return;
-  const sortSel = document.getElementById("playSort");
-  if (sortSel && sortSel.value !== playView.sort) sortSel.value = playView.sort;
   const all = playGames();
   const q = normName(playView.q.trim());
   const list = (q ? all.filter((g) => normName(g.name).includes(q) || normName(g.sortKey).includes(q)) : all.slice()).sort(PLAY_SORT[playView.sort] || PLAY_SORT.recent);
-  const title = document.getElementById("playTitle");
-  if (title) title.textContent = q ? `${list.length} de ${all.length}` : String(all.length);
-  box.innerHTML = "";
-  if (!all.length) {
-    box.innerHTML = `
-      <div class="empty-state">
-        <span class="empty-icon">${icon("play")}</span>
-        <p class="empty-title">No tienes juegos instalados</p>
-        <p class="empty-text">Importa los que tienes en el PC o vincula el .exe de alguno de tu biblioteca.</p>
-        <div class="empty-actions">
-          <button class="primary" onclick="openImportModal()">Importar instalados</button>
-          <button onclick="showSection('library')">Ir a la biblioteca</button>
-        </div>
-      </div>`;
-    return;
-  }
+  document.getElementById("playBusca").hidden = all.length < 10;
   if (!list.length) {
-    box.innerHTML = `
-      <div class="empty-state">
-        <span class="empty-icon">${icon("searchX")}</span>
-        <p class="empty-title">Ningún juego coincide</p>
-      </div>`;
+    box.innerHTML = all.length
+      ? `<div class="o-nada"><h2>Ningún juego coincide</h2><p>Prueba con otro nombre.</p></div>`
+      : `<div class="o-nada">
+          <h1>No tienes juegos instalados</h1>
+          <p>Importa los que tienes en el PC o vincula el .exe de alguno de tu biblioteca.</p>
+          <div class="o-acc">
+            <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" onclick="openImportModal()">Importar instalados</button>
+            <button type="button" class="o-link" onclick="showSection('library')">Ir a la biblioteca</button>
+          </div>
+        </div>`;
     return;
   }
-  for (const g of list) box.appendChild(buildGameCard(g, "play"));
+  box.innerHTML = list
+    .map((g, i) => {
+      const id = escapeHtml(String(g.id));
+      const horas = Math.floor((g.playSecs || 0) / 3600);
+      return `
+      <article class="ju-franja${i ? "" : " is-on"}" data-game-id="${id}" tabindex="0" aria-label="${escapeHtml(g.name)}">
+        <img class="ju-arte" data-ancho="${id}" alt="">
+        <div class="ju-pie">
+          <h2 data-logo="${id}">${escapeHtml(g.name)}</h2>
+          <p class="ju-horas">${playingNow.has(String(g.id)) ? "Jugando" : horas ? `${horas.toLocaleString("es-ES")} h` : ""}</p>
+          <div class="ju-abierta">
+            <p>${escapeHtml(fraseJuego(g))}</p>
+            <div class="o-acc">
+              <button type="button" class="sl-btn sl-btn-primary o-jugar" data-play="${id}">${playingNow.has(String(g.id)) ? "Jugando" : "Jugar"}</button>
+              <button type="button" class="o-link" data-ficha="${id}">Ver ficha</button>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    })
+    .join("");
+  box.scrollLeft = 0;
+  window.Arte?.rellena(box, list);
 }
+
+// Franjas: la que está bajo el ratón (o el foco) se abre.
+(() => {
+  const box = document.getElementById("playList");
+  if (!box) return;
+  let t = 0;
+  window.abreFranja = (f) => {
+    if (!f || f.classList.contains("is-on")) return;
+    box.querySelector(".is-on")?.classList.remove("is-on");
+    f.classList.add("is-on");
+  };
+  box.addEventListener("pointerover", (e) => {
+    const f = e.target.closest(".ju-franja");
+    clearTimeout(t);
+    if (f) t = setTimeout(() => window.abreFranja(f), 90);
+  });
+  box.addEventListener("focusin", (e) => window.abreFranja(e.target.closest(".ju-franja")));
+  box.addEventListener("click", (e) => {
+    const play = e.target.closest("[data-play]");
+    if (play) return launchGame(play.dataset.play);
+    const f = e.target.closest(".ju-franja");
+    if (f) window.GamePage?.open(f.dataset.gameId);
+  });
+  box.addEventListener("keydown", (e) => {
+    const f = e.target.closest(".ju-franja");
+    if (!f) return;
+    if (e.key === "Enter" && e.target === f) return launchGame(f.dataset.gameId);
+    const otra = e.key === "ArrowRight" ? f.nextElementSibling : e.key === "ArrowLeft" ? f.previousElementSibling : null;
+    if (otra) {
+      e.preventDefault();
+      otra.focus();
+    }
+  });
+  box.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) box.scrollLeft += e.deltaY;
+    },
+    { passive: true }
+  );
+})();
 
 (() => {
   const input = document.getElementById("playSearch");
@@ -242,14 +374,6 @@ function renderPlayList() {
       playView.q = "";
       renderPlayList();
     }
-  });
-  document.getElementById("playSort")?.addEventListener("change", (e) => {
-    playView.sort = e.target.value;
-    try {
-      localStorage.setItem("playSort", playView.sort);
-    } catch {}
-    renderPlayList();
-    updateGamepadFocus(true);
   });
 })();
 

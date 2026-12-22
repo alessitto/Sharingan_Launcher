@@ -30,7 +30,6 @@
 :root[data-effect="y2k"] h1,
 :root[data-effect="y2k"] h2,
 :root[data-effect="y2k"] h3,
-:root[data-effect="y2k"] .topnav-title,
 :root[data-effect="y2k"] .section-title,
 :root[data-effect="y2k"] .sl-modal .sl-modal-title {
   font-family: var(--y2k-title) !important;
@@ -46,10 +45,6 @@
   -webkit-background-clip: text;
   background-clip: text;
   filter: drop-shadow(0 0 10px rgba(var(--red-500-rgb), 0.55));
-}
-
-:root[data-effect="y2k"] .topnav-title {
-  font-size: 14px;
 }
 
 :root[data-effect="y2k"] .sl-modal .sl-modal-title {
@@ -80,20 +75,6 @@
     linear-gradient(rgba(var(--fg-rgb), 0.05) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(90deg, rgba(var(--fg-rgb), 0.05) 1px, transparent 1px) 0 0 / 44px 44px,
     var(--ink-950);
-}
-
-/* Barra superior cromada */
-:root[data-effect="y2k"] .topnav {
-  background: var(--y2k-gloss), rgb(var(--ink-900-rgb));
-  border-bottom: 1px solid rgba(var(--fg-rgb), 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 18px rgba(0, 0, 0, 0.25);
-}
-
-:root[data-effect="y2k"] .topnav-item.active {
-  color: var(--on-accent);
-  background: var(--y2k-gloss), var(--red-500);
-  border-color: transparent;
-  box-shadow: var(--y2k-edge), var(--y2k-glow);
 }
 
 /* Botones de gominola */

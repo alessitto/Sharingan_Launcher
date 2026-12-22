@@ -35,49 +35,11 @@ async function loadLibrary() {
   completedIds = new Set(completedGamesCache.map((g) => String(g.id)));
   applyLibraryFilter();
   renderPlayList();
-  renderSideNav();
   window.GamePage?.refresh();
   window.Home?.refresh();
   window.Stats?.refresh();
   updateGamepadFocus(true);
 }
-
-// Barra lateral: cuántos juegos hay en cada sitio y lo último jugado.
-function renderSideNav() {
-  const count = (id, n) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = n ? String(n) : "";
-  };
-  count("navLibraryCount", allLibraryCount());
-  count("navPlayCount", playGames().length);
-  renderRecent();
-}
-
-function renderRecent() {
-  const box = document.getElementById("sideRecent");
-  const list = document.getElementById("sideRecentList");
-  if (!box || !list) return;
-  const live = (g) => (playingNow.has(String(g.id)) ? 1 : 0);
-  const recent = [...libraryGamesCache, ...completedGamesCache]
-    .filter((g) => g.lastPlayed || live(g))
-    .sort((a, b) => live(b) - live(a) || (b.lastPlayed || 0) - (a.lastPlayed || 0))
-    .slice(0, 5);
-  box.hidden = !recent.length;
-  list.innerHTML = recent
-    .map((g) => {
-      const when = live(g) ? "Jugando ahora" : playAgo(g.lastPlayed);
-      return `<button type="button" class="side-game${live(g) ? " is-live" : ""}" data-id="${escapeHtml(String(g.id))}" title="${escapeHtml(g.name)}">
-        <img src="${coverOf(g)}" alt="" loading="lazy" onerror="this.onerror=null;this.src=noCoverSvg('')">
-        <span><b>${escapeHtml(g.name)}</b><small>${escapeHtml(when.charAt(0).toUpperCase() + when.slice(1))}</small></span>
-      </button>`;
-    })
-    .join("");
-}
-
-document.getElementById("sideRecentList")?.addEventListener("click", (e) => {
-  const b = e.target.closest(".side-game");
-  if (b) window.GamePage?.open(b.dataset.id);
-});
 
 // Clic en una tarjeta (fuera de sus botones y menús): la página del juego.
 document.addEventListener("click", (e) => {
@@ -117,10 +79,9 @@ function buildSagaGroup(saga, gamesInOrder, buildCard, letter) {
   const header = document.createElement("div");
   header.className = "saga-group-header";
   header.innerHTML = `
-    <span class="saga-group-icon">${icon("layers")}</span>
     <span class="saga-group-name">${escapeHtml(saga.name)}</span>
     <span class="saga-group-count">${total} ${total === 1 ? "juego" : "juegos"}</span>
-    <button type="button" class="icon-btn saga-group-edit needs-account" title="Editar saga" aria-label="Editar saga">${icon("pencil")}</button>
+    <button type="button" class="saga-group-edit needs-account" title="Editar saga" aria-label="Editar saga">Editar</button>
   `;
   header.querySelector(".saga-group-edit").onclick = () => openSagasModal(saga.id);
   wrap.appendChild(header);
@@ -131,10 +92,7 @@ function buildSagaGroup(saga, gamesInOrder, buildCard, letter) {
     // La barra de letras salta a la primera card (el div no tiene caja)
     if (i === 0 && letter) card.dataset.letter = letter;
     const pos = saga.gameIds.indexOf(Number(g.id)) + 1;
-    const cover = card.querySelector(".card-cover");
-    if (cover && pos > 0) {
-      cover.insertAdjacentHTML("beforeend", `<span class="saga-order" title="Orden en la saga">${pos}</span>`);
-    }
+    if (pos > 0) card.querySelector("h3")?.insertAdjacentHTML("afterbegin", `<span class="saga-order" title="Orden en la saga">${pos}</span>`);
     wrap.appendChild(card);
   });
 
@@ -250,7 +208,7 @@ function drawSagaFrames(container) {
       const Xr = last.right + PAD;
       pts = [[L, T], [R, T], [R, Yc], [Xr, Yc], [Xr, B], [L, B]];
     }
-    const d = roundedPath(pts.map(([x, y]) => [x - L, y - T]), 18);
+    const d = roundedPath(pts.map(([x, y]) => [x - L, y - T]), 6);
     svg.style.left = `${L}px`;
     svg.style.top = `${T}px`;
     svg.setAttribute("width", R - L);
@@ -273,12 +231,12 @@ function cardActionsHtml(game, mode) {
     ? `<button class="linked-btn is-icon" onclick="confirmUnlink('${id}')" title="Ejecutable vinculado (clic para desvincular)" aria-label="Ejecutable vinculado">${icon("link")}</button>`
     : playable || game.notInstalled
     ? ""
-    : `<button onclick="setExecutable('${id}')">${icon("link")}<span>Vincular</span></button>`;
+    : `<button onclick="setExecutable('${id}')">Vincular</button>`;
   // De una cuenta vinculada sin instalar: Descargar en vez de Jugar.
   const playBtn = game.notInstalled
-    ? `<button class="primary dl-btn" data-dl="${id}" onclick="downloadGame('${id}')" title="Descargar desde ${STORE_NAMES[game.platform] || "su tienda"}">${icon("download")}<span>${downloadLabel(id)}</span></button>`
+    ? `<button class="primary dl-btn" data-dl="${id}" onclick="downloadGame('${id}')" title="Descargar desde ${STORE_NAMES[game.platform] || "su tienda"}"><span>${downloadLabel(id)}</span></button>`
     : playable
-    ? `<button class="primary" onclick="launchGame('${id}')">${icon("play")}<span>Jugar</span></button>`
+    ? `<button class="primary" onclick="launchGame('${id}')">Jugar</button>`
     : "";
 
   const saga = sagaForGame(id);

@@ -333,7 +333,7 @@ document.addEventListener("keydown", (e) => {
 function showSection(id, el) {
   // "Pasados" ya no es una sección: la biblioteca con ese filtro
   if (id === "completed" || id === "platinum") return showLibraryState(id);
-  el = document.querySelector(`.topnav-item[data-section="${id}"]`) || el;
+  el = document.querySelector(`.topnav-item[data-section="${id === "free" ? "popular" : id}"]`) || el;
   if (id !== "game") window.GamePage?.onLeave();
   document
     .querySelectorAll(".section")
@@ -353,12 +353,15 @@ function showSection(id, el) {
   if (id === "popular") focusedContainerId = "gamesList";
   if (id === "library") focusedContainerId = "libraryList";
   if (id === "play") focusedContainerId = "playList";
+  document.body.dataset.seccion = id;
+  document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark"].includes(id));
   document.body.classList.toggle("in-pokepark", id === "pokepark");
   if (id === "pokepark") window.PokePark?.onShow();
   document.body.classList.toggle("in-community", id === "community");
   window.Community?.setVisible(id === "community");
   if (id === "home") window.Home?.onShow();
   if (id === "stats") window.Stats?.onShow();
+  window.Rueda?.pinta();
   focusedIndex = 0;
   updateGamepadFocus(true);
 }

@@ -1,0 +1,1336 @@
+/* =====================================================================
+   Sharingan Launcher 5: la rueda
+   =====================================================================
+   Va la última. Una sola idea: un disco enorme asoma por la izquierda y es
+   el menú de cada pantalla (renderer/ojo.js); lo demás es texto, arte de los
+   juegos y líneas finas. Los colores salen del tema (themes.js) y cada
+   estilo pone su letra (--letra) y su fondo.
+
+   Todo está medido sobre una ventana de 1600 × 900: --u es un píxel de ese
+   dibujo, así que crece y encoge con la ventana. */
+
+@font-face {
+  font-family: "Sofia";
+  src: url("../assets/fonts/sofia-sans-condensed.woff2") format("woff2");
+  font-weight: 400 900;
+}
+
+@font-face {
+  font-family: "Sofia";
+  src: url("../assets/fonts/sofia-sans-condensed-ext.woff2") format("woff2");
+  font-weight: 400 900;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4;
+}
+
+/* La misma, algo más grande: para las piezas medidas para una letra ancha
+   (ventanas, menús, avisos). */
+@font-face {
+  font-family: "Sofia UI";
+  src: url("../assets/fonts/sofia-sans-condensed.woff2") format("woff2");
+  font-weight: 400 900;
+  size-adjust: 118%;
+}
+
+:root {
+  --u: clamp(0.62px, min(100vw / 1600, 100vh / 900), 1.7px);
+  --sofia-ui: "Sofia UI", "Segoe UI", system-ui, sans-serif;
+  --letra: "Sofia", "Segoe UI", system-ui, sans-serif;
+  --gordo: 900;
+  --gris: color-mix(in srgb, var(--washi-50) 68%, rgb(var(--bg-rgb)));
+  --linea: color-mix(in srgb, var(--washi-50) 18%, transparent);
+  --suave: color-mix(in srgb, var(--washi-50) 9%, rgb(var(--bg-rgb)));
+  --negro: #080808;
+  --barra: calc(var(--u) * 76);
+  --titlebar-h: var(--barra);
+  --izq: calc(var(--u) * 316);
+  --der: calc(var(--u) * 32);
+  --e: 5px; /* esquina */
+}
+
+/* ===============================
+   Menú de arriba
+   =============================== */
+.app {
+  position: relative;
+  flex-direction: column;
+}
+
+.topnav {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  height: var(--barra);
+  /* A la derecha van los botones de la ventana (minimizar, maximizar, cerrar) */
+  padding-right: max(var(--der), calc(100vw - env(titlebar-area-width, 100vw) + var(--u) * 14));
+  font: 500 calc(var(--u) * 21) / 1 var(--letra);
+  color: var(--gris);
+}
+
+.topnav-secciones,
+.topnav-tuyo {
+  display: flex;
+  align-items: center;
+}
+
+.topnav-tuyo {
+  margin-left: calc(var(--u) * 13);
+  padding-left: calc(var(--u) * 13);
+  border-left: 1px solid var(--linea);
+}
+
+:root .topnav-item,
+:root .topnav .topnav-boton {
+  display: flex;
+  align-items: center;
+  height: calc(var(--u) * 42);
+  padding: 0 calc(var(--u) * 13);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transform: none;
+  -webkit-app-region: no-drag;
+}
+
+:root .topnav-item:hover,
+:root .topnav .topnav-boton:hover {
+  color: var(--washi-50);
+  background: none;
+}
+
+:root .topnav-item.active,
+:root .topnav .topnav-boton.is-open {
+  color: var(--washi-50);
+  font-weight: 800;
+}
+
+:root .topnav-boton[hidden] {
+  display: none;
+}
+
+.topnav-item:focus-visible,
+.topnav-boton:focus-visible {
+  outline: 2px solid var(--washi-50);
+  outline-offset: -4px;
+}
+
+.nav-count {
+  margin-left: calc(var(--u) * 7);
+  padding: 0 0.4em 0.05em;
+  border-radius: 3px;
+  background: var(--red-500);
+  color: var(--on-accent);
+  font-size: 0.85em;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.nav-count:empty {
+  display: none;
+}
+
+/* ===============================
+   La rueda
+   =============================== */
+.rueda {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  font: 600 calc(var(--u) * 27) / 1 var(--letra);
+  color: var(--gris);
+}
+
+.rueda[hidden] {
+  display: none;
+}
+
+.rueda-disco {
+  position: absolute;
+  left: calc(var(--u) * (var(--cx) - 540));
+  top: calc(50% - var(--u) * 540);
+  width: calc(var(--u) * 1080);
+  height: calc(var(--u) * 1080);
+  border-radius: 50%;
+  pointer-events: auto;
+  transform: rotate(var(--giro, 0deg));
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.rueda-disco svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+:root .rueda-op {
+  position: absolute;
+  left: calc(var(--u) * var(--cx));
+  top: 50%;
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 6) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 0 0;
+  transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) translateY(-50%);
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), font-size 0.35s, opacity 0.3s, color 0.15s;
+}
+
+:root .rueda-op:hover,
+:root .rueda-op.is-on {
+  color: var(--washi-50);
+  background: none;
+  box-shadow: none;
+}
+
+:root .rueda-op.is-on {
+  font-size: calc(var(--u) * 38);
+  font-weight: var(--gordo);
+}
+
+:root .rueda-op:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:root .rueda-op.is-fuera {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.rueda-op:focus-visible {
+  outline: 2px solid var(--washi-50);
+}
+
+.rueda.is-chica {
+  font-size: calc(var(--u) * 23);
+}
+
+.rueda.is-chica .rueda-op.is-on {
+  font-size: calc(var(--u) * 36);
+}
+
+.rueda.is-letras {
+  font-size: calc(var(--u) * 23);
+}
+
+.rueda.is-letras .rueda-op {
+  padding-left: calc(var(--u) * 8);
+}
+
+.rueda.is-letras .rueda-op.is-on {
+  font-size: calc(var(--u) * 64);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rueda-disco,
+  :root .rueda-op {
+    transition: none;
+  }
+}
+
+/* ===============================
+   El sitio de cada pantalla
+   =============================== */
+.main-content {
+  position: relative;
+  z-index: 2;
+  padding: calc(var(--u) * 16) var(--der) calc(var(--u) * 40);
+  scrollbar-gutter: stable;
+}
+
+.con-rueda .main-content {
+  padding-left: var(--izq);
+}
+
+/* Pantallas de lado a lado, con el menú encima */
+.pantalla-llena .topnav {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.pantalla-llena .main-content {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+
+.section.active {
+  animation: none;
+}
+
+#notification-container {
+  left: 50%;
+}
+
+/* ===============================
+   Piezas comunes
+   =============================== */
+.o {
+  font: 500 calc(var(--u) * 21) / 1.35 var(--letra);
+  color: var(--washi-50);
+}
+
+.o h1,
+.o h2,
+.o h3 {
+  margin: 0;
+  font-family: var(--letra);
+  color: var(--washi-50);
+}
+
+.o p {
+  margin: 0;
+}
+
+.o-h1,
+.o h1 {
+  font-size: calc(var(--u) * 62);
+  font-weight: var(--gordo);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+
+.o-h1 small,
+.o h1 small {
+  margin-left: calc(var(--u) * 18);
+  font: 500 calc(var(--u) * 21) / 1 var(--letra);
+  letter-spacing: 0;
+  color: var(--gris);
+}
+
+.o h2 {
+  font-size: calc(var(--u) * 28);
+  font-weight: var(--gordo);
+  line-height: 1.15;
+}
+
+.o h2 small {
+  margin-left: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 20);
+  font-weight: 500;
+  color: var(--gris);
+}
+
+.o-gris {
+  color: var(--gris);
+}
+
+/* El botón de cada pantalla: uno, macizo, del acento */
+:root .o-jugar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 15) calc(var(--u) * 62) calc(var(--u) * 17);
+  border: 0;
+  border-radius: var(--e);
+  font: 800 calc(var(--u) * 30) / 1.2 var(--letra);
+  white-space: nowrap;
+}
+
+:root:not([data-effect]) .o-jugar {
+  background: var(--red-500);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+:root .o-jugar.is-media {
+  padding: calc(var(--u) * 11) calc(var(--u) * 28) calc(var(--u) * 13);
+  font-size: calc(var(--u) * 24);
+}
+
+:root .o-jugar .i {
+  display: none;
+}
+
+/* Lo demás que se puede pulsar: texto subrayado */
+:root .o-link {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0 0 calc(var(--u) * 2);
+  border: 0;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 calc(var(--u) * 23) / 1.25 var(--letra);
+  color: var(--washi-50);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: none;
+}
+
+:root .o-link[hidden],
+:root .o-jugar[hidden] {
+  display: none;
+}
+
+:root .o-link:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--accent-text);
+}
+
+:root .o-link:focus-visible,
+:root .o-jugar:focus-visible {
+  outline: 3px solid var(--washi-50);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+
+.o-acc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 14) calc(var(--u) * 30);
+}
+
+/* Subrayado grueso para buscar */
+.o-busca {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 24);
+  margin: calc(var(--u) * 22) 0 calc(var(--u) * 24);
+  border-bottom: 3px solid var(--washi-50);
+}
+
+:root .o-busca input[type="text"],
+:root .o-busca input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: calc(var(--u) * 4) 0 calc(var(--u) * 10);
+  border: 0 !important;
+  border-radius: 0;
+  background: none;
+  box-shadow: none !important;
+  outline: none;
+  font: 500 calc(var(--u) * 34) / 1.2 var(--letra);
+  color: var(--washi-50);
+}
+
+.o-busca input::placeholder {
+  color: var(--gris);
+  opacity: 1;
+}
+
+/* Desplegables: se leen como texto */
+:root .o-elige {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: calc(var(--u) * 4) calc(var(--u) * 20) calc(var(--u) * 4) 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: none;
+  box-shadow: none !important;
+  outline: none;
+  font: 700 calc(var(--u) * 21) / 1.3 var(--letra);
+  color: var(--washi-50);
+  cursor: pointer;
+  appearance: none;
+  field-sizing: content;
+  background: conic-gradient(from 135deg at 50% 100%, currentColor 90deg, transparent 0) right calc(var(--u) * 3) top 58% / calc(var(--u) * 11) calc(var(--u) * 6) no-repeat;
+}
+
+:root .o-elige:focus-visible {
+  outline: 2px solid var(--washi-50);
+  outline-offset: 3px;
+}
+
+:root .o-elige option {
+  background: var(--ink-900);
+  color: var(--washi-50);
+  font: 500 15px var(--sofia-ui);
+}
+
+.logo-juego {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: 0 50%;
+}
+
+/* ===============================
+   Inicio
+   =============================== */
+#home,
+.home-root {
+  height: 100%;
+}
+
+.hm {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hm-fondos,
+.hm-velo {
+  position: absolute;
+  inset: 0;
+}
+
+.hm-fondos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.hm-fondos img.is-on {
+  opacity: 1;
+}
+
+.hm-fondos img.is-portada {
+  filter: blur(calc(var(--u) * 26)) brightness(0.7);
+  scale: 1.1;
+}
+
+.hm-velo {
+  background:
+    linear-gradient(90deg, rgb(var(--bg-rgb)) 24%, rgba(var(--bg-rgb), 0.62) 48%, rgba(var(--bg-rgb), 0) 78%),
+    linear-gradient(rgb(var(--bg-rgb)), rgba(var(--bg-rgb), 0) 16%),
+    linear-gradient(rgba(var(--bg-rgb), 0) 80%, rgb(var(--bg-rgb)));
+}
+
+.hm-info {
+  position: absolute;
+  left: calc(var(--u) * 790);
+  right: var(--der);
+  top: 50%;
+  max-width: calc(var(--u) * 700);
+  transform: translateY(-50%);
+}
+
+.hm-info.is-vacio {
+  left: calc(var(--u) * 620);
+}
+
+.hm-info p {
+  margin: calc(var(--u) * 26) 0 calc(var(--u) * 30);
+  font-size: calc(var(--u) * 27);
+}
+
+.o .hm-logo {
+  font-size: calc(var(--u) * 84);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.hm-logo .logo-juego {
+  max-width: calc(var(--u) * 540);
+  max-height: calc(var(--u) * 210);
+}
+
+.hm-abajo {
+  position: absolute;
+  right: var(--der);
+  bottom: calc(var(--u) * 24);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 4);
+}
+
+:root .hm-abajo button {
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 3) 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 21) / 1.3 var(--letra);
+  color: var(--gris);
+  cursor: pointer;
+}
+
+:root .hm-abajo button:hover {
+  color: var(--washi-50);
+  background: none;
+}
+
+.hm-abajo b {
+  font-weight: 700;
+  color: var(--washi-50);
+}
+
+/* Las portadas de la rueda */
+:root .rueda.is-portadas .rueda-op {
+  width: calc(var(--u) * 128);
+  height: calc(var(--u) * 192);
+  padding: 0;
+  border-radius: var(--e);
+  overflow: hidden;
+  background: var(--negro);
+  outline: calc(var(--u) * 5) solid var(--negro);
+  transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) translate(-50%, -50%);
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.3s, outline-color 0.3s;
+}
+
+:root .rueda.is-portadas .rueda-op.is-on {
+  z-index: 2;
+  width: calc(var(--u) * 212);
+  height: calc(var(--u) * 318);
+  outline: calc(var(--u) * 6) solid var(--washi-50);
+  transform: rotate(var(--a)) translateX(calc(var(--u) * (var(--r) + 22))) translate(-50%, -50%);
+}
+
+.rueda.is-portadas img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ===============================
+   Tarjetas de juego
+   =============================== */
+.o .cards-grid {
+  gap: calc(var(--u) * 26) calc(var(--u) * 20);
+  --saga-strip: calc(var(--u) * 52);
+}
+
+:root .o .game-card {
+  padding: 0;
+  gap: calc(var(--u) * 8);
+  scroll-margin-top: calc(var(--u) * 60);
+}
+
+:root:not([data-effect]) .o .game-card :is(.card-cover, .card-art) {
+  transform: none;
+  box-shadow: none;
+  border-radius: 4px;
+}
+
+.o .game-card .card-art {
+  aspect-ratio: 2 / 3;
+  transition: none;
+}
+
+.o .game-card .card-art::after {
+  content: none;
+}
+
+/* La elegida lleva el mismo marco blanco que en la rueda */
+.o .game-card:is(:hover, :focus-within, .gp-focused) .card-art,
+.o .game-card:has(.dropdown-content.show) .card-art {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+}
+
+.o .game-card .card-info {
+  gap: 0;
+  padding: 0;
+}
+
+:root .o .game-card h3 {
+  font: 700 calc(var(--u) * 21) / 1.2 var(--letra);
+  color: var(--washi-50);
+}
+
+:root .o .game-card :is(.card-play, .card-meta) {
+  margin: 0;
+  font: 500 calc(var(--u) * 19) / 1.25 var(--letra);
+  color: var(--gris);
+  min-height: 1.25em;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root .o .cp-live {
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+/* "Pasado" y "Platino", en la esquina de la portada */
+.card-sello {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  padding: calc(var(--u) * 2) calc(var(--u) * 9) calc(var(--u) * 3);
+  border-radius: 4px 0 4px 0;
+  background: var(--washi-50);
+  color: rgb(var(--bg-rgb));
+  font: 800 calc(var(--u) * 17) / 1.35 var(--letra);
+  pointer-events: none;
+}
+
+:root .o .game-card.platinum-card,
+:root .o .game-card.platinum-card .card-art {
+  border: 0;
+  box-shadow: none;
+}
+
+:root .o .game-card .card-actions {
+  gap: 0;
+  padding: 0;
+  background: none;
+  transform: none;
+  border-radius: 0 0 4px 4px;
+}
+
+:root .o .game-card .card-actions button:not(.dropdown-item) {
+  height: calc(var(--u) * 46);
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font: 800 calc(var(--u) * 21) / 1 var(--letra);
+}
+
+:root:not([data-effect]) .o .game-card .card-actions button.primary {
+  background: var(--red-500);
+  color: var(--on-accent);
+}
+
+:root .o .game-card .card-actions :is(.more-btn, .linked-btn) {
+  width: calc(var(--u) * 42);
+  background: var(--washi-50);
+  color: rgb(var(--bg-rgb));
+  backdrop-filter: none;
+}
+
+:root .o .game-card .card-actions > button:only-child {
+  flex: 1;
+}
+
+.o .badge-owned {
+  flex: 1;
+  justify-content: center;
+  height: calc(var(--u) * 46);
+  background: var(--washi-50);
+  color: rgb(var(--bg-rgb));
+  font: 700 calc(var(--u) * 20) / 1 var(--letra);
+}
+
+/* Sin instalar: la portada, apagada */
+.o .game-card.is-not-installed .card-art img {
+  opacity: 0.55;
+}
+
+.o .game-card.is-not-installed:hover .card-art img {
+  opacity: 1;
+}
+
+/* ------------------------------ Sagas: una franja une sus portadas */
+.o .saga-frame .sf-bg {
+  fill: color-mix(in srgb, var(--washi-50) 13%, rgb(var(--bg-rgb)));
+  stroke: none;
+}
+
+.o .saga-frame .sf-tint {
+  fill: none;
+}
+
+:root .o .saga-group-name {
+  font: var(--gordo) calc(var(--u) * 24) / 1.1 var(--letra);
+}
+
+:root .o .saga-group-count,
+:root .o .saga-group-edit {
+  font: 500 calc(var(--u) * 19) / 1.1 var(--letra);
+  color: var(--gris);
+}
+
+:root .o .saga-group-edit {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root .o .saga-group-edit:hover {
+  color: var(--washi-50);
+  text-decoration: underline;
+}
+
+:root .o .saga-order {
+  position: static;
+  display: inline;
+  min-width: 0;
+  margin-right: calc(var(--u) * 7);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--gris);
+}
+
+.o .library-divider {
+  margin: calc(var(--u) * 12) 0 0;
+}
+
+:root .o .library-divider span {
+  font: var(--gordo) calc(var(--u) * 28) / 1.2 var(--letra);
+  color: var(--washi-50);
+}
+
+.o .library-divider::before,
+.o .library-divider::after {
+  content: none;
+}
+
+/* Nada que enseñar */
+.o-nada {
+  max-width: calc(var(--u) * 760);
+  padding: calc(var(--u) * 60) 0;
+}
+
+.o-nada p {
+  margin: calc(var(--u) * 12) 0 calc(var(--u) * 26);
+  font-size: calc(var(--u) * 25);
+  color: var(--gris);
+}
+
+:root .o .empty-state {
+  align-items: flex-start;
+  padding: calc(var(--u) * 50) 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.o .empty-state .empty-icon {
+  display: none;
+}
+
+:root .o .empty-state .empty-title {
+  font: var(--gordo) calc(var(--u) * 44) / 1.05 var(--letra);
+}
+
+:root .o .empty-state .empty-text {
+  max-width: none;
+  font: 500 calc(var(--u) * 24) / 1.35 var(--letra);
+  color: var(--gris);
+}
+
+/* ===============================
+   Biblioteca
+   =============================== */
+.lb-cab {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 28);
+}
+
+.lb-cuenta {
+  margin-right: auto !important;
+  color: var(--gris);
+}
+
+:root .lb-cuenta .lib-chip {
+  display: inline;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:root .lb-cuenta .lib-chip:hover,
+:root .lb-cuenta .lib-chip.is-on {
+  background: none;
+  color: var(--washi-50);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 2px;
+}
+
+.lb .o-busca,
+.ds .o-busca {
+  margin: calc(var(--u) * 14) 0 calc(var(--u) * 26);
+}
+
+:root .lb .o-busca input[type="text"] {
+  font-size: calc(var(--u) * 28);
+}
+
+.lb #libraryList {
+  padding-bottom: calc(var(--u) * 30);
+}
+
+/* ===============================
+   Descubrir
+   =============================== */
+.ds-dos {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: calc(var(--u) * 20);
+  margin-bottom: calc(var(--u) * 28);
+}
+
+.is-guest .ds-dos {
+  grid-template-columns: 1fr;
+}
+
+.ds.is-buscando .ds-dos,
+.is-jarvis .ds > :is(.ds-titulo, .o-busca, .ds-dos),
+.ds:not(.is-letras) #genreFilter {
+  display: none;
+}
+
+:root .ds-dos > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: calc(var(--u) * 196);
+  padding: calc(var(--u) * 24) calc(var(--u) * 28);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--e);
+  box-shadow: none;
+  font: 500 calc(var(--u) * 21) / 1.35 var(--letra);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transform: none;
+}
+
+:root .is-guest .ds-dos > .needs-account {
+  display: none;
+}
+
+.ds-dos > button > * {
+  position: relative;
+  z-index: 2;
+}
+
+.ds-dos b {
+  font-size: calc(var(--u) * 36);
+  font-weight: var(--gordo);
+  line-height: 1.05;
+}
+
+.ds-dos span {
+  max-width: calc(var(--u) * 460);
+  margin-top: calc(var(--u) * 8);
+}
+
+.ds-dos u {
+  margin-top: auto;
+  padding-bottom: 1px;
+  border-bottom: 2px solid;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+:root .ds-dos > .ds-gratis {
+  background: var(--suave);
+  color: var(--washi-50);
+}
+
+:root .ds-dos > .ds-gratis:has(img) {
+  background: #000;
+  color: #fff;
+}
+
+.ds-dos > .ds-gratis img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 40%;
+}
+
+.ds-dos > .ds-gratis:has(img)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.88) 25%, rgba(0, 0, 0, 0.1) 80%);
+}
+
+:root .ds-dos > .ds-jarvis {
+  background: var(--red-500);
+  color: var(--on-accent);
+}
+
+.ds-dos > button:is(:hover, :focus-visible) {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+}
+
+.ds-jv[hidden] {
+  display: none;
+}
+
+.ds-jv .o-acc {
+  margin: calc(var(--u) * 22) 0 calc(var(--u) * 34);
+}
+
+.is-jarvis .ds #gamesList {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+:root .is-jarvis .o .game-card :is(h3, .jarvis-reason) {
+  white-space: normal;
+}
+
+:root .is-jarvis .o .game-card h3 {
+  font-size: calc(var(--u) * 25);
+}
+
+:root .o .jarvis-reason {
+  margin: calc(var(--u) * 4) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 calc(var(--u) * 21) / 1.3 var(--letra);
+  color: var(--gris);
+}
+
+.is-jarvis .o .game-card .card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.o .jarvis-loading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 28);
+  padding: calc(var(--u) * 30) 0;
+  font-size: calc(var(--u) * 25);
+  color: var(--gris);
+}
+
+.o .jarvis-loading b {
+  display: block;
+  font-size: calc(var(--u) * 34);
+  font-weight: var(--gordo);
+  color: var(--washi-50);
+}
+
+.ojo-gira {
+  display: block;
+  width: calc(var(--u) * 92);
+  height: calc(var(--u) * 92);
+}
+
+.ojo-gira svg {
+  display: block;
+  animation: ojoGira 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+@keyframes ojoGira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.o .load-more-wrap {
+  margin-top: calc(var(--u) * 36);
+  text-align: left;
+}
+
+/* ===============================
+   Juegos gratis
+   =============================== */
+.fg-sub {
+  margin: calc(var(--u) * 6) 0 calc(var(--u) * 28) !important;
+  font-size: calc(var(--u) * 26);
+  color: var(--gris);
+}
+
+.fg-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 40) calc(var(--u) * 26);
+}
+
+:root .fg-arte {
+  display: block;
+  width: 100%;
+  height: calc(var(--u) * 300);
+  margin-bottom: calc(var(--u) * 16);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--e);
+  background: var(--suave);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fg-arte:hover {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+}
+
+.fg-arte img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.o .fg h2 {
+  font-size: calc(var(--u) * 38);
+  line-height: 1;
+}
+
+.fg p {
+  margin: calc(var(--u) * 8) 0 calc(var(--u) * 18);
+  font-size: calc(var(--u) * 24);
+}
+
+.fg s {
+  color: var(--gris);
+}
+
+:root .fg-luego {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 20);
+  width: 100%;
+  height: auto;
+  margin-top: calc(var(--u) * 30);
+  padding: calc(var(--u) * 22) 0 0;
+  border: 0;
+  border-top: 1px solid var(--linea);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 22) / 1.3 var(--letra);
+  color: var(--gris);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fg-luego + .fg-luego {
+  margin-top: calc(var(--u) * 22);
+}
+
+.fg-luego img {
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 84);
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.fg-luego b {
+  display: block;
+  font-size: calc(var(--u) * 25);
+  font-weight: 800;
+  color: var(--washi-50);
+}
+
+.fg-luego:hover b {
+  text-decoration: underline;
+}
+
+.fg-volver {
+  margin-top: calc(var(--u) * 36) !important;
+}
+
+/* ===============================
+   Jugar ahora
+   =============================== */
+[data-seccion="play"] .main-content {
+  padding: calc(var(--u) * 8) 0 0 var(--izq);
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+#play,
+.ju {
+  height: 100%;
+}
+
+.ju-franjas {
+  display: flex;
+  gap: calc(var(--u) * 4);
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.ju-franjas > .o-nada {
+  padding-top: calc(var(--u) * 200);
+}
+
+.ju-franja {
+  position: relative;
+  flex: 1 0 calc(var(--u) * 86);
+  overflow: hidden;
+  background: var(--suave);
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+  transition: flex-grow 0.45s cubic-bezier(0.3, 0.9, 0.3, 1), flex-basis 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.ju-franja.is-on {
+  flex: 0 0 calc(var(--u) * 470);
+}
+
+.ju-franja:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: calc(var(--u) * 5) solid var(--washi-50);
+  pointer-events: none;
+}
+
+.ju-franja::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.82));
+}
+
+.ju-arte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ju-pie {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * 22);
+  text-align: center;
+  font-weight: 700;
+}
+
+.o .ju-pie h2 {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: calc(var(--u) * 78);
+  padding: 0 9%;
+  margin-bottom: calc(var(--u) * 10);
+  overflow: hidden;
+  font-size: calc(var(--u) * 18);
+  line-height: 1.05;
+  color: #fff;
+}
+
+.ju-pie .logo-juego {
+  max-height: calc(var(--u) * 70);
+  object-position: 50% 100%;
+}
+
+.ju-horas {
+  min-height: 1.35em;
+}
+
+.ju-abierta {
+  display: none;
+}
+
+.ju-franja.is-on .ju-pie {
+  left: calc(var(--u) * 32);
+  width: calc(var(--u) * 410);
+  right: auto;
+  bottom: calc(var(--u) * 34);
+  text-align: left;
+}
+
+.o .ju-franja.is-on h2 {
+  display: block;
+  height: auto;
+  padding: 0;
+  margin-bottom: calc(var(--u) * 14);
+  font-size: calc(var(--u) * 54);
+  line-height: 0.96;
+}
+
+.ju-franja.is-on .logo-juego {
+  max-width: calc(var(--u) * 360);
+  max-height: calc(var(--u) * 150);
+  object-position: 0 100%;
+}
+
+.ju-franja.is-on .ju-horas {
+  display: none;
+}
+
+.ju-franja.is-on::after {
+  background: linear-gradient(transparent 38%, rgba(0, 0, 0, 0.78) 74%, rgba(0, 0, 0, 0.88));
+}
+
+.ju-franja.is-on .ju-abierta {
+  display: block;
+}
+
+.ju-abierta p {
+  margin-bottom: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 23);
+  font-weight: 500;
+}
+
+:root .ju-abierta .o-link {
+  color: #fff;
+}
+
+.ju-busca {
+  position: absolute;
+  left: calc(var(--u) * 32);
+  bottom: calc(var(--u) * 36);
+  z-index: 5;
+  width: calc(var(--u) * 216);
+  margin: 0;
+}
+
+.ju-busca[hidden] {
+  display: none;
+}
+
+:root .ju-busca input[type="text"] {
+  width: 100%;
+  font-size: calc(var(--u) * 24);
+}

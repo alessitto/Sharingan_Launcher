@@ -96,12 +96,8 @@
     const btn = document.getElementById("accountBtn");
     if (!btn) return;
     btn.classList.toggle("is-in", !!me);
-    btn.innerHTML = me
-      ? `${avatar(me.username, "is-md", me)}<span class="side-account-text"><b>${esc(me.username)}</b><small>${
-          cloudStatus.pending ? `<i class="cm-sync-dot"></i>Cambios sin subir` : `<i class="cm-online-dot"></i>Conectado`
-        }</small></span>`
-      : `<span class="cm-avatar is-md is-guest">${icon("user")}</span><span class="side-account-text"><b>Entrar</b><small>Inicia sesión o crea una cuenta</small></span>`;
-    btn.title = me ? "Tu cuenta" : "Inicia sesión o crea una cuenta";
+    btn.textContent = me ? me.username : "Entrar";
+    btn.title = me ? (cloudStatus.pending ? "Tu cuenta: quedan cambios por subir" : "Tu cuenta") : "Inicia sesión o crea una cuenta";
   }
 
   // Formulario de entrar / crear cuenta dentro de "wrap" (un modal o la

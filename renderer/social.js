@@ -44,25 +44,10 @@
     return data;
   }
 
-  // Barra lateral: amigos conectados y el contador de solicitudes
+  // Menú de arriba: el contador de solicitudes
   function paintSide() {
-    const box = document.getElementById("sideFriends");
-    const list = document.getElementById("sideFriendsList");
     const badge = document.getElementById("navCommunityCount");
     if (badge) badge.textContent = data.incoming.length ? String(data.incoming.length) : "";
-    if (!box || !list) return;
-    const online = data.friends.filter((f) => f.online);
-    box.hidden = !me() || !online.length;
-    list.innerHTML = online
-      .slice(0, 6)
-      .map(
-        (f) => `
-      <button type="button" class="side-friend" data-profile="${esc(f.username)}" title="${esc(f.username)}">
-        ${avatar(f.username, "is-sm", f)}<i class="side-friend-dot ${statusClass(f)}"></i>
-        <span><b>${esc(f.username)}</b><small>${esc(statusText(f))}</small></span>
-      </button>`
-      )
-      .join("");
   }
 
   let tabBody = null;

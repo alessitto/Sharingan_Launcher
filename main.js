@@ -343,10 +343,15 @@ ipcMain.handle("settings:set", (_e, patch = {}) => {
 // Sin la barra de Windows: los botones de minimizar/maximizar/cerrar son los
 // nativos (titleBarOverlay), transparentes sobre la app y con el color del
 // texto del tema. El resto de la franja de arriba arrastra la ventana.
-const TITLEBAR_H = 40;
+// Miden lo mismo que el menú de arriba, que crece con la ventana (--barra en
+// ojo.css: 76 de un dibujo de 1600 x 900).
+function titleBarHeight() {
+  const [w, h] = win && !win.isDestroyed() ? win.getContentSize() : [1280, 720];
+  return Math.round(76 * Math.min(1.7, Math.max(0.62, Math.min(w / 1600, h / 900))));
+}
 function titleBarColors() {
   const bg = themes.windowBg(appSettings);
-  return { color: "#00000000", symbolColor: themes.isDark(bg) ? "#f2f2f2" : "#1a1a1a", height: TITLEBAR_H };
+  return { color: "#00000000", symbolColor: themes.isDark(bg) ? "#f2f2f2" : "#1a1a1a", height: titleBarHeight() };
 }
 function updateTitleBar() {
   try {
@@ -903,6 +908,10 @@ function createWindow() {
       autoplayPolicy: "no-user-gesture-required",
     },
   });
+
+  win.on("resize", updateTitleBar);
+  win.on("maximize", updateTitleBar);
+  win.on("unmaximize", updateTitleBar);
 
   // La ventana nunca navega fuera de la app ni abre otras ventanas: los
   // enlaces https se abren en el navegador.

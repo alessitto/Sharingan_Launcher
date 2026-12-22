@@ -28,7 +28,6 @@
 :root[data-effect="retro"] h1,
 :root[data-effect="retro"] h2,
 :root[data-effect="retro"] h3,
-:root[data-effect="retro"] .topnav-title,
 :root[data-effect="retro"] .section-title,
 :root[data-effect="retro"] .sl-modal .sl-modal-title {
   font-family: var(--retro-title) !important;
@@ -41,10 +40,6 @@
   font-size: 22px;
 }
 
-:root[data-effect="retro"] .topnav-title {
-  font-size: 13px;
-}
-
 :root[data-effect="retro"] .sl-modal .sl-modal-title {
   font-size: 17px !important;
 }
@@ -54,12 +49,6 @@
 :root[data-effect="retro"] *::before,
 :root[data-effect="retro"] *::after {
   border-radius: 0 !important;
-}
-
-/* Ventanas y tarjetas: borde de 2 px y sombra dura */
-:root[data-effect="retro"] .topnav {
-  border-bottom: 3px solid var(--retro-line);
-  box-shadow: 0 4px 0 var(--retro-drop);
 }
 
 :root[data-effect="retro"] .game-card,
@@ -97,17 +86,6 @@
 :root[data-effect="retro"] .filter-btn:active {
   transform: translate(3px, 3px) !important;
   box-shadow: none !important;
-}
-
-:root[data-effect="retro"] .topnav-item {
-  border: 2px solid transparent;
-  transition: none;
-}
-
-:root[data-effect="retro"] .topnav-item.active {
-  background: var(--red-500);
-  color: var(--on-accent);
-  border-color: var(--retro-line);
 }
 
 :root[data-effect="retro"] input[type="text"],

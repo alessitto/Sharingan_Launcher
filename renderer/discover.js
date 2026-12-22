@@ -7,6 +7,35 @@
 // ===============================
 let lastSearchTimeout = null;
 
+// La rueda: los géneros; en orden A-Z o Z-A, las letras.
+const discoverPorLetras = () =>
+  ["az", "za"].includes(document.getElementById("sortFilter").value) && !document.getElementById("searchInput").value.trim() && !jarvisMode;
+
+window.addEventListener("DOMContentLoaded", () =>
+  window.Rueda.registra("popular", () => {
+    const sel = document.getElementById("genreFilter");
+    if (discoverPorLetras()) {
+      return {
+        items: INDEX_BUCKETS.map((b) => ({ id: b, label: b })),
+        on: discoverActiveLetter || (document.getElementById("sortFilter").value === "za" ? "Z" : "#"),
+        paso: 5.1,
+        clase: "is-letras",
+        repite: true,
+        onPick: jumpToDiscoverLetter,
+      };
+    }
+    return {
+      items: [...sel.options].map((o, i) => ({ id: o.value, label: i ? o.textContent : "Todos" })),
+      on: sel.value,
+      paso: 6.6,
+      onPick(id) {
+        sel.value = id;
+        loadDiscoverGames();
+      },
+    };
+  })
+);
+
 function onSearchInput() {
   const q = document.getElementById("searchInput").value.trim();
   // Easter egg: "Dartacan"
@@ -36,19 +65,51 @@ function onSearchInput() {
   }, 350);
 }
 
-// Carga la lista de géneros de IGDB una vez, para el desplegable.
+// Los géneros de IGDB vienen en inglés. El orden es el de la rueda.
+const GENEROS = {
+  "Role-playing (RPG)": "Rol",
+  Adventure: "Aventura",
+  Shooter: "Shooter",
+  Platform: "Plataformas",
+  Strategy: "Estrategia",
+  Indie: "Indie",
+  "Hack and slash/Beat 'em up": "Hack and slash",
+  Fighting: "Lucha",
+  Racing: "Carreras",
+  Sport: "Deportes",
+  Simulator: "Simulación",
+  Puzzle: "Puzles",
+  Arcade: "Arcade",
+  "Visual Novel": "Novela visual",
+  "Point-and-click": "Point and click",
+  "Turn-based strategy (TBS)": "Por turnos",
+  "Real Time Strategy (RTS)": "En tiempo real",
+  Tactical: "Táctica",
+  MOBA: "MOBA",
+  "Card & Board Game": "Cartas y tablero",
+  Music: "Música",
+  "Quiz/Trivia": "Preguntas",
+  Pinball: "Pinball",
+};
+const generoEs = (n) => GENEROS[n] || n || "";
+
+// Carga la lista de géneros de IGDB una vez: para la rueda y para el
+// desplegable (que solo se ve en orden A-Z, cuando la rueda son las letras).
 async function loadGenreOptions() {
   try {
     const genres = await window.electronAPI.getGenres();
     const select = document.getElementById("genreFilter");
     if (!select || !Array.isArray(genres)) return;
-    for (const g of genres) {
+    const orden = Object.keys(GENEROS);
+    const puesto = (g) => (orden.indexOf(g.name) + 1 || 99);
+    for (const g of genres.slice().sort((a, b) => puesto(a) - puesto(b))) {
       if (!g.name) continue;
       const opt = document.createElement("option");
       opt.value = g.id;
-      opt.textContent = g.name;
+      opt.textContent = generoEs(g.name);
       select.appendChild(opt);
     }
+    if (getActiveSectionId() === "popular") window.Rueda?.pinta();
   } catch (err) {
     console.error("No se pudieron cargar los géneros", err);
   }
@@ -94,13 +155,11 @@ function showDiscoverSkeleton() {
 async function loadDiscoverGames() {
   // Buscar, cambiar filtros o volver al catálogo sale del modo Jarvis.
   if (jarvisMode) setJarvisUi(false);
-  renderDiscoverIndexBar();
   const seq = ++discoverSeq;
   discoverOffset = 0;
   discoverSearchPool = null;
   discoverSearchShown = 0;
   discoverActiveLetter = null;
-  markDiscoverLetter(null);
   gamesTemp = [];
   currentSearchGames = [];
 
@@ -108,11 +167,12 @@ async function loadDiscoverGames() {
   const genreId = document.getElementById("genreFilter")?.value || null;
   const sort = document.getElementById("sortFilter")?.value || "popular";
 
-  // El índice de letras solo tiene sentido navegando en alfabético sin
-  // texto de búsqueda (con "más popular"/año/próximamente o buscando
-  // por nombre, saltar a una letra no corresponde a nada coherente).
-  const bar = document.getElementById("discoverIndexBar");
-  if (bar) bar.style.display = (sort === "az" || sort === "za") && !query ? "" : "none";
+  // Con las letras en la rueda, el género se elige en el desplegable; las
+  // dos piezas de arriba solo salen sin buscar.
+  const ds = document.querySelector("#popular .ds");
+  ds.classList.toggle("is-letras", discoverPorLetras());
+  ds.classList.toggle("is-buscando", !!query);
+  if (getActiveSectionId() === "popular") window.Rueda?.pinta();
 
   showDiscoverSkeleton();
   const res = await window.electronAPI
@@ -182,11 +242,7 @@ function setJarvisUi(on) {
   }
   const bar = document.getElementById("jarvisBar");
   if (bar) bar.hidden = !on;
-  if (on) {
-    const idx = document.getElementById("discoverIndexBar");
-    if (idx) idx.style.display = "none";
-    updateLoadMoreButton(false);
-  }
+  if (on) updateLoadMoreButton(false);
 }
 
 async function openJarvis(more = false) {
@@ -199,10 +255,10 @@ async function openJarvis(more = false) {
   const moreBtn = document.getElementById("jarvisMoreBtn");
   btn?.classList.add("is-loading");
   if (moreBtn) moreBtn.disabled = true;
-  document.getElementById("jarvisBarText").textContent = "Pensando en tus gustos…";
+  document.getElementById("jarvisBarText").textContent = "";
   document.getElementById("gamesList").innerHTML = `
     <div class="jarvis-loading">
-      <span class="jarvis-orb"></span>
+      <span class="ojo-gira">${window.Rueda.ojoSvg()}</span>
       <p><b>Jarvis está mirando tu biblioteca</b>Puede tardar un poco.</p>
     </div>`;
 
@@ -230,14 +286,10 @@ async function openJarvis(more = false) {
       const p = document.createElement("p");
       p.className = "jarvis-reason";
       p.textContent = g.jarvisReason;
-      card.querySelector(".card-actions")?.before(p);
-      const rank = document.createElement("span");
-      rank.className = "jarvis-rank";
-      rank.textContent = i + 1;
-      card.querySelector(".card-cover")?.appendChild(rank);
+      card.querySelector(".card-info")?.append(p);
     });
     document.getElementById("jarvisBarText").textContent = items.length
-      ? `${items.length} juegos para ti`
+      ? `Según tus ${allLibraryCount()} juegos`
       : "Nada nuevo. Prueba otra tanda.";
     updateGamepadFocus(true);
   } finally {
@@ -249,6 +301,7 @@ async function openJarvis(more = false) {
 
 function exitJarvis() {
   if (!jarvisMode) return;
+  setJarvisUi(false);
   loadDiscoverGames();
 }
 

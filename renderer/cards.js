@@ -21,8 +21,8 @@ function buildGameCard(game, mode) {
   const crownHtml = !marks
     ? ""
     : game.isPlatinum
-    ? `<span class="platinum-crown" title="Pasado con platino">${icon("crown")}</span>`
-    : `<span class="done-badge" title="Pasado">${icon("check")}</span>`;
+    ? `<em class="card-sello">Platino</em>`
+    : `<em class="card-sello">Pasado</em>`;
 
   // La portada es la tarjeta: las acciones salen encima al pasar el
   // ratón (o con el foco del mando) y el clic abre la página del juego.
@@ -73,6 +73,32 @@ function playAgo(ms) {
   return new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: days > 300 ? "numeric" : undefined });
 }
 
+// Para frases: "142 horas jugadas", "35 minutos jugados"
+function horasJugadas(secs) {
+  const m = Math.round((secs || 0) / 60);
+  if (m < 1) return "";
+  if (m < 60) return m === 1 ? "1 minuto jugado" : `${m} minutos jugados`;
+  const h = Math.floor(m / 60);
+  return h === 1 ? "1 hora jugada" : `${h.toLocaleString("es-ES")} horas jugadas`;
+}
+
+// "hoy", "ayer", "hace 13 días", "el 30 de octubre"
+function ultimaVez(ms) {
+  const t = playAgo(ms);
+  if (/^(hoy|ayer|hace)/.test(t)) return t;
+  const lejos = Date.now() - ms > 300 * 86400000;
+  return `el ${new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: lejos ? "numeric" : undefined })}`;
+}
+
+// La frase de un juego en Inicio, Jugar ahora y su página
+function fraseJuego(g) {
+  const live = playingNow.has(String(g.id));
+  const horas = horasJugadas(g.playSecs);
+  if (live) return horas ? `Jugando ahora. ${horas}.` : "Jugando ahora.";
+  if (!g.lastPlayed) return horas ? `${horas}.` : g.notInstalled ? "Sin instalar." : "Sin estrenar.";
+  return horas ? `${horas}. La última vez, ${ultimaVez(g.lastPlayed)}.` : `La última vez, ${ultimaVez(g.lastPlayed)}.`;
+}
+
 // Días seguidos jugando hasta hoy (o hasta ayer, si hoy aún no).
 function playStreak(days) {
   const set = new Set(days || []);
@@ -87,12 +113,10 @@ function playStreak(days) {
 }
 
 function playLineHtml(g) {
-  if (playingNow.has(String(g.id))) return `<span class="cp-live"><i></i>Jugando ahora · ${fmtPlaytime(g.playSecs)}</span>`;
-  if (!(g.playSecs > 0)) return canTrack(g) ? `<span class="cp-none">Sin jugar todavía</span>` : "";
+  if (playingNow.has(String(g.id))) return `<span class="cp-live">Jugando ahora</span>`;
+  if (!(g.playSecs > 0)) return g.notInstalled ? "Sin instalar" : isCompletedGame(g) ? "" : canTrack(g) ? "Sin estrenar" : "";
   const streak = playStreak(g.playDays);
-  return `${icon("clock")}<span>${fmtPlaytime(g.playSecs)} · ${playAgo(g.lastPlayed)}</span>${
-    streak >= 2 ? `<b class="cp-streak" title="${streak} días seguidos">${icon("flame")}${streak}</b>` : ""
-  }`;
+  return `${fmtPlaytime(g.playSecs)}, ${streak >= 2 ? `${streak} días seguidos` : playAgo(g.lastPlayed)}`;
 }
 
 function refreshPlayLines() {
@@ -115,14 +139,14 @@ window.electronAPI.onPlaytime?.(({ running, games }) => {
     if (!touched.has(String(g.id))) continue;
     document.querySelectorAll(`.card-play[data-play="${CSS.escape(String(g.id))}"]`).forEach((el) => (el.innerHTML = playLineHtml(g)));
   }
-  renderRecent();
   window.GamePage?.refreshPlay();
+  window.Home?.refresh();
+  if (getActiveSectionId() === "play") renderPlayList();
   window.Social?.presenceChanged();
 });
 window.electronAPI.playtimeRunning?.().then((ids) => {
   playingNow = new Set((ids || []).map(String));
   refreshPlayLines();
-  renderRecent();
 });
 // A medianoche cambian "hoy/ayer" y las rachas.
 setInterval(refreshPlayLines, 10 * 60 * 1000);
@@ -148,11 +172,11 @@ function buildDiscoverCard(game) {
   gamesTemp.push(game);
 
   const buttonsHtml = isOwnedGame(game)
-    ? `<span class="badge-owned">${icon("check")}En tu biblioteca</span>`
-    : `<button class="primary add-btn" data-index='${index}' title="Agregar a biblioteca">${icon("plus")}<span class="add-long">Agregar a biblioteca</span><span class="add-short">Agregar</span></button>`;
+    ? `<span class="badge-owned">En tu biblioteca</span>`
+    : `<button class="primary add-btn" data-index='${index}' title="Añadir a la biblioteca">Añadir a la biblioteca</button>`;
   const year = releaseYear(game);
-  const genre = game.genres?.[0]?.name;
-  const meta = [year, genre].filter(Boolean).map((x) => escapeHtml(String(x))).join(" · ");
+  const genre = generoEs(game.genres?.[0]?.name);
+  const meta = [year, genre].filter(Boolean).map((x) => escapeHtml(String(x))).join(", ");
 
   div.innerHTML = `
     <div class="card-cover">
@@ -187,61 +211,12 @@ function letterBucket(str) {
   return "#";
 }
 
-function renderLibraryIndexBar(keysShown) {
-  const bar = document.getElementById("libraryIndexBar");
-  if (!bar) return;
-
-  const present = new Set(keysShown.map((k) => letterBucket(k)));
-  bar.innerHTML = INDEX_BUCKETS.map((b) => {
-    const has = present.has(b);
-    return `<button type="button" class="index-btn" data-bucket="${b}" ${has ? "" : "disabled"}>${b}</button>`;
-  }).join("");
-
-  bar.querySelectorAll(".index-btn:not([disabled])").forEach((btn) => {
-    btn.onclick = () => {
-      // Primero el juego suelto con esa letra; si solo hay una saga, la saga.
-      const sel = `[data-letter="${CSS.escape(btn.dataset.bucket)}"]`;
-      const target =
-        document.querySelector(`#libraryList > .game-card${sel}`) ||
-        document.querySelector(`#libraryList > ${sel}`);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-  });
-}
-
-// Índice de Descubrir: aquí NO se sabe de antemano qué letras existen
-// (hay paginación, tanto server-side como sobre el pool de búsqueda),
-// así que nunca se deshabilita ningún botón - al pulsar una letra que
-// aún no está pintada, se van pidiendo más páginas (o revelando más
-// del pool ya descargado en el caso de búsqueda) hasta encontrarla o
-// agotar los resultados.
-let discoverIndexBarBuilt = false;
-
-function renderDiscoverIndexBar() {
-  const bar = document.getElementById("discoverIndexBar");
-  if (!bar || discoverIndexBarBuilt) return;
-  discoverIndexBarBuilt = true;
-
-  bar.innerHTML = INDEX_BUCKETS.map(
-    (b) => `<button type="button" class="index-btn" data-bucket="${b}">${b}</button>`
-  ).join("");
-
-  bar.querySelectorAll(".index-btn").forEach((btn) => {
-    btn.onclick = () => jumpToDiscoverLetter(btn.dataset.bucket);
-  });
-}
-
 // IGDB soporta un filtro de prefijo ("name = \"P\"*") que devuelve
 // solo los juegos que empiezan por esa letra en una única petición,
 // sea cual sea el tamaño del catálogo - por eso esto es instantáneo y
 // no puede "no encontrar" una letra que sí existe (antes se pedían
 // páginas en serie desde donde se había quedado la búsqueda, lo que
 // con catálogos grandes podía tardar mucho y acabar fallando igual).
-// La letra elegida se queda marcada en el índice.
-function markDiscoverLetter(bucket) {
-  document.querySelectorAll("#discoverIndexBar .index-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.bucket === bucket));
-}
-
 async function jumpToDiscoverLetter(bucket) {
   const genreId = document.getElementById("genreFilter")?.value || null;
   const sort = document.getElementById("sortFilter")?.value || "popular";
@@ -253,7 +228,6 @@ async function jumpToDiscoverLetter(bucket) {
   discoverSearchShown = 0;
   gamesTemp = [];
   currentSearchGames = [];
-  markDiscoverLetter(bucket);
 
   const res = await window.electronAPI
     .discoverGames({ query: "", genreId, sort, offset: 0, letterPrefix: bucket, pageSize: DISCOVER_PAGE_SIZE })
@@ -261,11 +235,7 @@ async function jumpToDiscoverLetter(bucket) {
   if (seq !== discoverSeq) return;
   await applyDiscoverPage(res, true, seq);
 
-  if (res?.items?.length) {
-    document.getElementById("gamesList")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  } else {
-    showNotification(`No hay ningún juego por "${bucket}" con estos filtros.`, "error");
-  }
+  if (!res?.items?.length) showNotification(`No hay ningún juego por "${bucket}" con estos filtros.`, "error");
 }
 
 function displayGames(containerId, games, mode) {
@@ -289,7 +259,7 @@ function displayGames(containerId, games, mode) {
           showOnlyLinked && allLibraryCount()
             ? `<button class="primary" onclick="toggleLinkedFilter()">Quitar el filtro</button>`
             : `<button class="primary" onclick="openImportModal()">Importar instalados</button>
-               <button onclick="showSection('popular', document.querySelectorAll('.topnav-item')[0])">Ir a Descubrir</button>`
+               <button onclick="showSection('popular')">Ir a Descubrir</button>`
         }</div>
       </div>
     `;
@@ -327,7 +297,7 @@ function displayGames(containerId, games, mode) {
   container.classList.toggle("has-sagas-only", hasSagas && !hasLoose);
   layoutSagaGrid(container);
 
-  if (mode === "library") renderLibraryIndexBar(entries.map((e) => e.key));
+  if (mode === "library") libLetters = [...new Set(entries.map((e) => letterBucket(e.key)))];
 }
 
 function buildLibraryEntries(list) {

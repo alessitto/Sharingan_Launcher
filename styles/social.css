@@ -1,78 +1,6 @@
 /* Amigos, perfiles públicos y opciones de la cuenta (renderer/social.js) */
 
 /* Barra lateral: amigos conectados */
-.side-friend {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: transparent;
-  text-align: left;
-  color: var(--washi-200);
-}
-
-.side-friend:hover {
-  background: rgba(var(--fg-rgb), 0.06);
-  transform: none;
-}
-
-.side-friend .cm-avatar.is-sm {
-  width: 26px;
-  height: 26px;
-}
-
-.side-friend-dot {
-  position: absolute;
-  left: 27px;
-  top: 25px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #5cc98a;
-  box-shadow: 0 0 0 2px var(--ink-950);
-}
-
-.side-friend-dot.is-playing {
-  background: #4fa3ff;
-}
-
-.side-friend span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.side-friend b,
-.side-friend small {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.side-friend b {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--washi-100);
-}
-
-.side-friend small {
-  font-size: 11px;
-  color: var(--ink-300);
-}
-
-.nav-count.is-alert {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  text-align: center;
-  color: var(--on-accent);
-  background: var(--red-500);
-}
 
 .cm-user[data-profile],
 [data-profile] {
@@ -763,11 +691,6 @@
   text-align: center;
   font-size: 12.5px;
   color: var(--ink-300);
-}
-
-/* 4.3.3: escuchando en Spotify */
-.side-friend-dot.is-listening {
-  background: #1ed760;
 }
 
 .fr-who small.is-listening {

@@ -208,6 +208,9 @@
     out["--red-500"] = css(accent);
     out["--red-600"] = css(mix(accent, BLACK, 0.15));
     out["--red-500-rgb"] = triplet(accent);
+    // El trazo negro del mangekyō y de la Poké Ball. Con un acento casi negro
+    // (Groudon) no se vería: se usa el fondo del tema.
+    out["--negro"] = contrast(accent, [8, 8, 8]) < 1.6 ? css(bg) : "#080808";
     out["--on-accent"] = isDark(accent) ? "#fff" : "#000";
     // El acento cuando es TEXTO (etiquetas, enlaces, valores): mismo tono,
     // aclarado u oscurecido lo justo para leerse sobre el fondo. Los rellenos
