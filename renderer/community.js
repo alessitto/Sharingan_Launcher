@@ -385,7 +385,7 @@
       title: "Foto de perfil",
       width: 420,
       html: `
-        <div class="cm-crop">
+        <div class="cm-crop o">
           <div class="cm-crop-stage"><canvas width="${VIEW * 2}" height="${VIEW * 2}"></canvas></div>
           <label class="cm-crop-zoom"><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
           <p class="cm-crop-hint">Arrastra para encuadrar y usa la rueda para acercar.</p>

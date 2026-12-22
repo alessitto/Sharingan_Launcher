@@ -557,34 +557,6 @@ button:disabled:active {
   color: var(--accent-text);
 }
 
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--ink-800);
-  color: var(--washi-200);
-}
-
-.icon-btn svg {
-  width: 15px;
-  height: 15px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.icon-btn:hover {
-  background: var(--ink-700);
-  color: var(--washi-50);
-}
-
 /* Vacio */
 .empty-state {
   padding: 32px 24px;

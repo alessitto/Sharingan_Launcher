@@ -733,8 +733,8 @@
       width: 420,
       html: `
         <div class="pp-evo">
-          <div class="pp-evo-stage">
-            <div class="pp-evo-glow"></div>
+          <div class="pp-escena">
+            ${window.Rueda.bolaSvg(178)}
             <div class="pp-evo-from">${spriteHtml(fromSp, "", mon.shiny)}</div>
             <div class="pp-evo-to">${spriteHtml(job.to, "", mon.shiny)}</div>
           </div>
@@ -1868,15 +1868,14 @@
       width: 440,
       html: `
         <div class="pp-arrival">
-          <div class="pp-arrival-stage">
-            <div class="pp-arrival-glow"></div>
+          <div class="pp-escena">
+            ${window.Rueda.bolaSvg(178)}
             ${spriteHtml(v.sp, "pp-arrival-img")}
           </div>
-          <span class="pp-legend-badge">${legendKind(s)}</span>
           <h3 class="pp-evo-title">¡${esc(s.n)} ha venido de visita!</h3>
           <p class="pp-evo-text">${
-            memo.visits > 1 ? `Es su visita número ${memo.visits}.` : "Es la primera vez que viene a tu parque."
-          } Se quedará 8 horas con tus Pokémon. Dale bayas y cepíllalo para ganarte su amistad: cuanta más tenga, más veces volverá.</p>
+            memo.visits > 1 ? `Es su visita número ${memo.visits}` : "Es la primera vez que viene"
+          } y se queda 8 horas. Con bayas y el cepillo te ganas su amistad, y así volverá más.</p>
           <button type="button" class="sl-btn sl-btn-primary" data-close>¡Bienvenido!</button>
         </div>`,
       showConfirmButton: false,
@@ -3307,8 +3306,8 @@
       width: 480,
       html: `
         <div class="pp-trade-anim">
-          <div class="pp-ta-stage">
-            <div class="pp-ta-glow"></div>
+          <div class="pp-escena">
+            ${window.Rueda.bolaSvg(178)}
             <div class="pp-ta-mon is-mine">${spriteHtml(j.gave.sp, "", j.gave.shiny)}</div>
             <div class="pp-ta-mon is-theirs">${spriteHtml(j.got.sp, "", j.got.shiny)}</div>
             <img class="pp-ta-ball is-out" src="${ITEM_IMG("poke-ball")}" alt="">

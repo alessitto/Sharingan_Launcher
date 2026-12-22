@@ -309,7 +309,6 @@
   border-radius: 5px;
 }
 
-:root:not([data-effect]) .icon-btn,
 :root:not([data-effect]) .more-btn,
 :root:not([data-effect]) .scroll-top-btn {
   border-radius: 7px;

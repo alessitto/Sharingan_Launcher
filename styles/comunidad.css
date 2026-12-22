@@ -793,6 +793,15 @@
   font-size: calc(var(--u) * 72);
 }
 
+/* Con dos líneas de título y tres campos, algo más junto para que quepa */
+.en-form:has([name="code"]) h1 {
+  font-size: calc(var(--u) * 54);
+}
+
+.en-form:has([name="code"]) .en-campo {
+  margin-top: calc(var(--u) * 20);
+}
+
 .o .en-nota {
   margin-top: calc(var(--u) * 14);
   font-size: calc(var(--u) * 23);

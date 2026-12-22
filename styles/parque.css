@@ -1525,3 +1525,95 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ Escenas */
+/* Una visita, una evolución o un intercambio: el Pokémon, dentro de una Poké
+   Ball grande */
+.pp-evo,
+.pp-arrival,
+.pp-trade-anim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--letra);
+  text-align: center;
+}
+
+.pp-escena {
+  position: relative;
+  width: calc(var(--u) * 380);
+  height: calc(var(--u) * 380);
+  margin-bottom: calc(var(--u) * 26);
+  overflow: hidden;
+}
+
+.pp-escena > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pp-escena .pp-sprite {
+  --alto: calc(var(--u) * 176);
+  display: block;
+  height: var(--alto);
+  max-width: none;
+  margin-bottom: calc(var(--pad, 0) / var(--h, 96) * var(--alto) * -1);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.pp-escena > :is(.pp-evo-from, .pp-evo-to, .pp-arrival-img, .pp-ta-mon) {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 112);
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+}
+
+.pp-escena > .pp-arrival-img {
+  animation: ppArrivalIn 1.1s var(--ease-smooth) both;
+  translate: -50% 0;
+  transform: none;
+}
+
+.pp-evo-to {
+  opacity: 0;
+}
+
+/* Mientras cambia, solo la silueta */
+.pp-evo.is-morphing .pp-sprite {
+  filter: brightness(0);
+}
+
+.pp-evo.is-done .pp-sprite {
+  filter: none;
+}
+
+:root .pp-evo-popup .pp-evo-title {
+  margin: 0;
+  font: var(--gordo) calc(var(--u) * 40) / 1.05 var(--letra);
+  color: var(--washi-50);
+}
+
+:root .pp-evo-popup .pp-evo-text {
+  max-width: calc(var(--u) * 460);
+  margin: calc(var(--u) * 12) 0 calc(var(--u) * 24);
+  font: 500 calc(var(--u) * 23) / 1.35 var(--letra);
+  color: var(--gris);
+}
+
+/* Las cajas con nombre propio: que no se metan debajo de la caja */
+.rueda[data-disco^="bola"].is-chica:not(.is-larga) .rueda-op.is-on {
+  max-width: calc(var(--u) * 168);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root .pp-evo-popup .sl-btn {
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 15) calc(var(--u) * 40);
+  font: 800 calc(var(--u) * 25) / 1.1 var(--letra);
+}

@@ -65,15 +65,13 @@
 /* Botones: bloque con sombra que se "hunde" al pulsarlo */
 :root[data-effect="retro"] .sl-btn,
 :root[data-effect="retro"] button.primary,
-:root[data-effect="retro"] .icon-btn,
 :root[data-effect="retro"] .scroll-top-btn {
   border: 2px solid var(--retro-line) !important;
   box-shadow: 3px 3px 0 var(--retro-drop) !important;
 }
 
 :root[data-effect="retro"] .sl-btn:active,
-:root[data-effect="retro"] button.primary:active,
-:root[data-effect="retro"] .icon-btn:active {
+:root[data-effect="retro"] button.primary:active {
   transform: translate(3px, 3px) !important;
   box-shadow: none !important;
 }

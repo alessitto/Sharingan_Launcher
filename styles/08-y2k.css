@@ -71,16 +71,14 @@
   box-shadow: var(--y2k-edge), var(--y2k-glow), 0 4px 14px rgba(var(--red-500-rgb), 0.45);
 }
 
-:root[data-effect="y2k"] .sl-btn-ghost,
-:root[data-effect="y2k"] .icon-btn {
+:root[data-effect="y2k"] .sl-btn-ghost {
   border-color: transparent;
   border-radius: 999px;
   background: var(--y2k-gloss), rgba(var(--fg-rgb), 0.1);
   box-shadow: var(--y2k-edge);
 }
 
-:root[data-effect="y2k"] .sl-btn-ghost:hover,
-:root[data-effect="y2k"] .icon-btn:hover {
+:root[data-effect="y2k"] .sl-btn-ghost:hover {
   background: var(--y2k-gloss), rgba(var(--fg-rgb), 0.16);
 }
 

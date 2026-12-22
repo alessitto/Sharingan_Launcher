@@ -27,11 +27,6 @@
   min-height: 30px;
 }
 
-.card-actions button:not(.icon-btn):not(.more-btn):not(.is-icon) {
-  padding: 4px 12px;
-  line-height: 1.2;
-}
-
 .card-actions button.primary {
   font-weight: 600;
 }
@@ -336,12 +331,6 @@
   height: 15px;
 }
 
-.sl-btn-sm {
-  min-height: var(--control-h-sm);
-  padding: 0 14px;
-  font-size: 12px;
-}
-
 .sl-btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -368,16 +357,6 @@
 .sl-btn-ghost:hover {
   background: var(--ink-800);
   border-color: var(--ink-600);
-}
-
-.sl-btn.sl-btn-danger {
-  background: #c2334d;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(194, 51, 77, 0.3);
-}
-
-.sl-btn.sl-btn-danger:hover {
-  background: #a82a42;
 }
 
 .sl-btn:focus-visible {

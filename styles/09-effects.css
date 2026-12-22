@@ -108,14 +108,12 @@
   border-color: transparent;
 }
 
-:root[data-effect="cyber"] .sl-btn-ghost,
-:root[data-effect="cyber"] .icon-btn {
+:root[data-effect="cyber"] .sl-btn-ghost {
   background: rgba(var(--red-500-rgb), 0.08);
   border: 1px solid var(--cy-line);
 }
 
-:root[data-effect="cyber"] .sl-btn-ghost:hover,
-:root[data-effect="cyber"] .icon-btn:hover {
+:root[data-effect="cyber"] .sl-btn-ghost:hover {
   background: rgba(var(--red-500-rgb), 0.18);
 }
 
@@ -181,8 +179,7 @@
   box-shadow: var(--ae-edge), 0 4px 12px rgba(var(--red-500-rgb), 0.4);
 }
 
-:root[data-effect="aero"] .sl-btn-ghost,
-:root[data-effect="aero"] .icon-btn {
+:root[data-effect="aero"] .sl-btn-ghost {
   border-color: transparent;
   border-radius: 999px;
   background: var(--ae-gloss), rgba(var(--fg-rgb), 0.1);
@@ -289,14 +286,12 @@
 
 :root[data-effect="minimal"] .sl-btn,
 :root[data-effect="minimal"] button.primary,
-:root[data-effect="minimal"] .icon-btn,
 :root[data-effect="minimal"] .scroll-top-btn {
   border-radius: 8px;
   box-shadow: none;
 }
 
-:root[data-effect="minimal"] .sl-btn-ghost,
-:root[data-effect="minimal"] .icon-btn {
+:root[data-effect="minimal"] .sl-btn-ghost {
   background: transparent;
   border: 1px solid var(--ink-700);
 }
@@ -367,19 +362,16 @@
 
 :root[data-effect="terminal"] .sl-btn,
 :root[data-effect="terminal"] button.primary,
-:root[data-effect="terminal"] .icon-btn,
 :root[data-effect="terminal"] .scroll-top-btn {
   box-shadow: none;
 }
 
-:root[data-effect="terminal"] .sl-btn-ghost,
-:root[data-effect="terminal"] .icon-btn {
+:root[data-effect="terminal"] .sl-btn-ghost {
   background: transparent;
   border: 1px solid var(--tm-line);
 }
 
-:root[data-effect="terminal"] .sl-btn-ghost:hover,
-:root[data-effect="terminal"] .icon-btn:hover {
+:root[data-effect="terminal"] .sl-btn-ghost:hover {
   background: rgba(var(--fg-rgb), 0.08);
 }
 
@@ -459,8 +451,7 @@
 
 /* Botones: sello de tinta */
 :root[data-effect="paper"] .sl-btn,
-:root[data-effect="paper"] button.primary,
-:root[data-effect="paper"] .icon-btn {
+:root[data-effect="paper"] button.primary {
   border-radius: 4px;
 }
 
@@ -472,8 +463,7 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.14);
 }
 
-:root[data-effect="paper"] .sl-btn-ghost,
-:root[data-effect="paper"] .icon-btn {
+:root[data-effect="paper"] .sl-btn-ghost {
   background: transparent;
   border: 1px solid rgba(var(--fg-rgb), 0.3);
 }
