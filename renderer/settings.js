@@ -327,9 +327,26 @@ const settingsPageHtml = {
   updates: () => `
     <div class="aj-lista">
       ${ajFila(escapeHtml(window.appVersion || ""), `<span id="settingsUpdateText">Es la que tienes instalada.</span>`, `<button type="button" id="settingsUpdateBtn" class="o-link">Buscar actualizaciones</button>`)}
+      ${ajFila("Sprites del PokéPark", "Los dibujan aficionados de todo el mundo.", `<button type="button" id="settingsCreditsBtn" class="o-link">Ver quiénes</button>`)}
     </div>
     <div class="st-historial"><p class="o-gris">Cargando el historial…</p></div>`,
 };
+
+// Autores de los sprites (completo en assets/pokepark/CREDITOS.md)
+function verCreditos() {
+  const autores =
+    "Tenshi of War, DPertierra, Skyflyer, Hellfire_raptor, Antiant, AshnixsLaw, AyanoCloud, Azrita, BR0DE0, Caruban, Creobnil, DanEx, Diegotoon20, dimbly, ekurepu, Ebaru, EricLostie, Falcon7, Federico97_ez, Fleimer_, Franark122k, Hellfire0raptor, HM100, HyperactiveFlummi, iametrine, Involuntary-Twitch, ItsYugen, jinta, justnyxnow, KingOfThe-X-Roads, kiriaura, Legitimate Username, localghost, lucasomi, MallowOut, mangalos810, MCH4R1Z4RD, N-Kin, NoelleMBrooks, Noobiess, Nolo33, OldSoulja, OmegalingYT, PKMarioG, PomPomKing, Poki Papillon, PumpkinPastel, RetroNC, RadicalCharizard, seleccion, SelenaArmorclaw, SkidMarc25, Snivy101, Sopita_Yorita, SoulWardenInfinity, TheAetherPlayer, TheCynicalPoet, Typhlito, uppababy, Regis, Rod y kayzering";
+  openModal({
+    title: "Sprites del PokéPark",
+    width: 620,
+    html: `<div style="text-align:left">
+      <p>De Pokémon Showdown y PokeAPI, y del paquete «Animated Pokemon System» de Lucidious89, basado en el de Golisopod User y en EBDX de Luka S.J.</p>
+      <p>1ª a 5ª generación: Luka S.J. De 6ª a 9ª: los proyectos de sprites de Smogon (X/Y, Sun/Moon, Sword/Shield y Scarlet/Violet).</p>
+      <p>${autores}.</p>
+      <p>Pokémon es de Nintendo, Game Freak y The Pokémon Company. Esta app es de fans y gratuita.</p></div>`,
+    confirmButtonText: "Cerrar",
+  });
+}
 
 // Marca la opción pulsada de un grupo
 function marcaOpcion(grupo, elegida) {
@@ -422,6 +439,7 @@ function bindSettingsPage(id, page) {
     page.querySelector("#settingsBackupBtn").addEventListener("click", () => openBackupModal());
     page.querySelector("#settingsWipeBtn").addEventListener("click", () => wipeAllData());
   } else if (id === "updates") {
+    page.querySelector("#settingsCreditsBtn").onclick = verCreditos;
     const updateBtn = page.querySelector("#settingsUpdateBtn");
     const updateText = page.querySelector("#settingsUpdateText");
     pintaHistorial(page.querySelector(".st-historial"));

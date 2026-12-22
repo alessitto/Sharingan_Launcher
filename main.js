@@ -1538,7 +1538,20 @@ const spriteMem = new Map();
 
 ipcMain.handle("pokepark:sprite", (_e, url) => spriteDataUrl(url));
 
+// Los animados que Showdown no tiene van en la app: "propio:650" o "propio:650:shiny".
+async function spritePropio(ref) {
+  const [, nombre, shiny] = /^propio:([a-z0-9-]+)(:shiny)?$/.exec(ref) || [];
+  if (!nombre) return null;
+  try {
+    const buf = await fs.promises.readFile(path.join(__dirname, "assets", "pokepark", shiny ? "ani-shiny" : "ani", `${nombre}.webp`));
+    return `data:image/webp;base64,${buf.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 async function spriteDataUrl(url) {
+  if (typeof url === "string" && url.startsWith("propio:")) return spritePropio(url);
   if (typeof url !== "string" || !/^https:\/\/(play\.pokemonshowdown\.com|raw\.githubusercontent\.com)\//.test(url)) return null;
   if (spriteMem.has(url)) return spriteMem.get(url);
   const ext = url.toLowerCase().endsWith(".gif") ? "gif" : "png";

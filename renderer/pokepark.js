@@ -476,7 +476,8 @@
     if (!s) return Promise.resolve(null);
     const key = `${s.id}${shiny ? "s" : ""}`;
     if (spriteCache.has(key)) return spriteCache.get(key);
-    const tries = s.sd ? [...(s.a ? [[SPRITE_ANI(s.sd, shiny), true]] : []), [SPRITE_PNG(s.sd, shiny), false]] : [];
+    const tries = s.w ? [[`propio:${s.w}${shiny ? ":shiny" : ""}`, true]] : [];
+    if (s.sd) tries.push(...(s.a ? [[SPRITE_ANI(s.sd, shiny), true]] : []), [SPRITE_PNG(s.sd, shiny), false]);
     if (s.sprite) tries.push([shiny ? s.sprite.replace("/pokemon/", "/pokemon/shiny/") : s.sprite, false]);
     const p = (async () => {
       for (const [url, ani] of tries) {
@@ -525,7 +526,7 @@
         img.classList.toggle("is-static", !r.ani);
         // Algunos PNG fijos (sobre todo de 8ª-9ª gen) llenan todo el lienzo
         // aunque el Pokémon sea pequeño: "z" en pokedex.json los encoge.
-        const z = !r.ani && species(sp)?.z;
+        const z = r.ani ? species(sp)?.zw : species(sp)?.z;
         if (z) img.style.setProperty("--z", z);
         else img.style.removeProperty("--z");
         img.src = r.src;
@@ -4524,7 +4525,7 @@
     megas = (dex.megas || []).map((m, i) => ({ ...m, id: 20000 + i }));
     for (const m of megas) {
       const base = species(m.sp);
-      byId.set(m.id, { id: m.id, n: m.n, slug: `${base.slug}-mega${m.id}`, t: m.t, s: m.s, g: base.g, sd: m.sd, a: m.a, sprite: m.sprite, mega: true, base: m.sp });
+      byId.set(m.id, { id: m.id, n: m.n, slug: `${base.slug}-mega${m.id}`, t: m.t, s: m.s, g: base.g, sd: m.sd, a: m.a, w: m.w, sprite: m.sprite, mega: true, base: m.sp });
     }
     megaStones = new Set(megas.filter((m) => m.stone).map((m) => m.stone));
     // Objetos solo de legendarios/formas regionales fuera del reparto.
