@@ -45,6 +45,42 @@
   fill: currentColor;
 }
 
+/* La portada de lo que suena, desenfocada (opcional, en Ajustes) */
+.sp-fondo:empty {
+  display: none;
+}
+
+.sp-fondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sp-fondo img {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(calc(var(--u) * 70));
+}
+
+.sp-fondo .is-empty {
+  display: none;
+}
+
+.sp-fondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--bg-rgb), 0.62);
+}
+
+:root[data-tone="light"] .sp-fondo::after {
+  background: rgba(var(--bg-rgb), 0.74);
+}
+
 /* ------------------------------------------------------------ El disco */
 .sp-disco {
   position: absolute;
@@ -597,6 +633,12 @@
   margin-top: calc(var(--u) * -500);
   transform: rotate(var(--giro, 0deg));
   transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* En los temas claros el menú es oscuro: el disco se corta debajo de él */
+:root[data-tone="light"] .sp:not(:fullscreen) .sp-cola {
+  -webkit-mask-image: linear-gradient(transparent calc(var(--barra) - var(--u) * 14), #000 var(--barra));
+  mask-image: linear-gradient(transparent calc(var(--barra) - var(--u) * 14), #000 var(--barra));
 }
 
 .sp-mega-gira {

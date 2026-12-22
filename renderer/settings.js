@@ -518,6 +518,7 @@ async function renderSpotifySettings(box) {
       ${c.connected ? ajFila("Desconectar", "Tu app se queda guardada.", link("disconnect", "Desconectar")) : ""}
       ${id && c.source === "settings" ? ajFila("Quitar mi app", "Borra el Client ID y la sesión de este PC.", link("forget", "Quitar")) : ""}
       ${ajFila("Spotify en el menú de arriba", "", `<input type="checkbox" class="st-switch" data-sp="button" ${S.buttonShown() ? "checked" : ""}>`, "label")}
+      ${ajFila("Portada desenfocada de fondo", "Detrás del disco, la letra y la cola.", `<input type="checkbox" class="st-switch" data-sp="fondo" ${S.fondoShown() ? "checked" : ""}>`, "label")}
       ${ajFila("Enseñar a tus amigos lo que escuchas", "", `<input type="checkbox" class="st-switch" data-sp="share" ${S.shareShown() ? "checked" : ""}>`, "label")}
     </div>`;
   box.onclick = async (e) => {
@@ -531,6 +532,7 @@ async function renderSpotifySettings(box) {
     }
   };
   box.querySelector('[data-sp="button"]').onchange = (e) => S.showButton(e.target.checked);
+  box.querySelector('[data-sp="fondo"]').onchange = (e) => S.showFondo(e.target.checked);
   box.querySelector('[data-sp="share"]').onchange = (e) => S.setShare(e.target.checked);
 }
 

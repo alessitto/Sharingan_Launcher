@@ -86,6 +86,14 @@
       return true;
     }
   })();
+  // La portada desenfocada detrás del reproductor (Ajustes › Spotify).
+  let fondoOn = (() => {
+    try {
+      return localStorage.getItem("spFondo") === "1";
+    } catch {
+      return false;
+    }
+  })();
   let state = null; // lo que suena (o null si no hay nada)
   let last = null; // sin nada sonando: lo último que has escuchado ({ name, artists, thumb, playedAt })
   let needsScope = false; // el token es de antes de algún permiso nuevo (hay que reconectar)
@@ -355,6 +363,7 @@
         ${errorLine}`;
     } else {
       view.innerHTML = `
+        <div class="sp-fondo" aria-hidden="true"></div>
         <div class="sp-disco"><div class="sp-cover" title="Clic: cambiar de vista. Si mantienes pulsado el CD, se rompe."></div></div>
         <section class="sp-lyrics" aria-label="Letra"></section>
         ${buscarHtml}
@@ -402,7 +411,17 @@
     }
   }
 
+  function pintaFondo() {
+    const el = q(".sp-fondo");
+    if (!el) return;
+    const src = (fondoOn && state?.item?.cover) || "";
+    if ((el.dataset.src || "") === src) return;
+    el.dataset.src = src;
+    el.innerHTML = src ? coverImg(src) : "";
+  }
+
   function fillPlayer() {
+    pintaFondo();
     const it = state.item;
     if (it) {
       const coverKey = it.cover || "none";
@@ -1400,6 +1419,14 @@
         localStorage.setItem("spShare", shareOn ? "1" : "0");
       } catch {}
       notifyListening();
+    },
+    fondoShown: () => fondoOn,
+    showFondo: (on) => {
+      fondoOn = !!on;
+      try {
+        localStorage.setItem("spFondo", fondoOn ? "1" : "0");
+      } catch {}
+      pintaFondo();
     },
     refresh: () => refreshConfig(),
     buttonShown: () => showBtn,
