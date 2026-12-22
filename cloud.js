@@ -39,6 +39,7 @@ const MESSAGES = {
   username_taken: "Ese nombre de usuario ya existe.",
   invalid_username: "El usuario debe tener de 3 a 20 caracteres: letras, números, punto, guion o guion bajo.",
   invalid_password: "La contraseña debe tener al menos 8 caracteres.",
+  bad_password: "Esa no es tu contraseña de ahora.",
   too_many_attempts: "Demasiados intentos fallidos. Espera unos minutos.",
   too_many_accounts: "Se han creado demasiadas cuentas desde tu conexión. Prueba dentro de una hora.",
   unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
@@ -472,6 +473,12 @@ function createCloud(hooks) {
     setPrivacy: async (priv) => api("account/privacy", { body: { private: !!priv } }),
     forgot: async (login) => api("auth/forgot", { body: { login }, auth: false }),
     resetPassword: async (login, code, password) => enterWith(await api("auth/reset", { body: { login, code, password }, auth: false })),
+    // Cierra las demás sesiones; esta sigue con el token nuevo
+    changePassword: async (current, password) => {
+      const res = await api("account/password", { body: { current, password } });
+      setSession(res.token, settings.cloudUser);
+      return {};
+    },
     exportData: async () => api("account/export"),
     // Borrar la cuenta: en el servidor se va todo; aquí se cierra la sesión
     // sin subir nada (ya no hay a dónde).

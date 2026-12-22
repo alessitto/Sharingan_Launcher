@@ -386,6 +386,7 @@
         : ajFila("Correo", "Sin él, si olvidas la contraseña no podrás recuperar la cuenta.", btn("email", "Añadir correo"));
     return `
       ${email}
+      ${ajFila("Contraseña", "Al cambiarla se cierra tu sesión en los demás PC.", btn("password", "Cambiar"))}
       ${ajFila("Perfil privado", "Solo tus amigos ven tus juegos y estadísticas.", `<input type="checkbox" class="st-switch" data-p="privacy" ${u.profilePrivate ? "checked" : ""}>`, "label")}
       ${ajFila("Descargar mis datos", "Todo lo que guarda tu cuenta, en un archivo.", btn("export", "Descargar"))}
       ${ajFila("Política de privacidad", "Qué se guarda, para qué y tus derechos.", btn("privacy-policy", "Leer"))}
@@ -406,6 +407,29 @@
     if (act === "privacy-policy") return void window.electronAPI.openPrivacidad().then((ok) => ok || showNotification("La web vuelve en unos días."));
     if (act === "my-profile") return void openUserProfile(me()?.username);
     if (act === "privacy") return after(await api("setPrivacy", el.checked), el.checked ? "Tu perfil ahora es privado." : "Tu perfil ahora es público.");
+    if (act === "password") {
+      const campo = (id, texto, auto) => `<input type="password" id="${id}" class="swal2-input sl-input" placeholder="${texto}" aria-label="${texto}" maxlength="200" autocomplete="${auto}">`;
+      const r = await openModal({
+        title: "Cambiar la contraseña",
+        width: 440,
+        html: campo("pwAhora", "La de ahora", "current-password") + campo("pwNueva", "La nueva (8 o más)", "new-password") + campo("pwOtra", "Repite la nueva", "new-password"),
+        focusConfirm: false,
+        didOpen: () => document.getElementById("pwAhora").focus(),
+        showCancelButton: true,
+        confirmButtonText: "Cambiar",
+        cancelButtonText: "Cancelar",
+        preConfirm: async () => {
+          const [ahora, nueva, otra] = ["pwAhora", "pwNueva", "pwOtra"].map((id) => document.getElementById(id).value);
+          const mal = (m) => (Swal.showValidationMessage(m), false);
+          if (!ahora) return mal("Escribe la contraseña de ahora.");
+          if (nueva !== otra) return mal("Las contraseñas no coinciden.");
+          const res = await api("changePassword", ahora, nueva);
+          return res.ok || mal(res.error);
+        },
+      });
+      if (r.isConfirmed) showNotification("Contraseña cambiada.");
+      return false;
+    }
     if (act === "email") {
       const r = await openModal({
         title: "Correo para recuperar la cuenta",

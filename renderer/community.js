@@ -256,7 +256,7 @@
     box.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-p]");
       if (!b) return;
-      if (["email", "email-verify", "email-off", "privacy", "privacy-policy", "my-profile", "export", "delete"].includes(b.dataset.p)) {
+      if (["password", "email", "email-verify", "email-off", "privacy", "privacy-policy", "my-profile", "export", "delete"].includes(b.dataset.p)) {
         const changed = await window.Social?.handleAccountAction(b.dataset.p, b, box);
         if (!changed) return;
         if (b.dataset.p === "delete") return back?.();
