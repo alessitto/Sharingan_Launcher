@@ -910,6 +910,12 @@ function createWindow() {
     },
   });
 
+  // SteamGridDB no deja leer los píxeles de sus logotipos, y hacen falta para
+  // saber si se ven sobre el fondo (Arte.logo, en renderer/ojo.js).
+  win.webContents.session.webRequest.onHeadersReceived({ urls: ["https://cdn2.steamgriddb.com/*"] }, (d, cb) =>
+    cb({ responseHeaders: { ...d.responseHeaders, "Access-Control-Allow-Origin": ["*"] } })
+  );
+
   win.on("resize", updateTitleBar);
   win.on("maximize", updateTitleBar);
   win.on("unmaximize", updateTitleBar);
