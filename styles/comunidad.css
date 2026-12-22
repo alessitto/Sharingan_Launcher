@@ -1,0 +1,873 @@
+/* =====================================================================
+   Comunidad (chat, reportes, amigos, perfiles y logros) y Entrar
+   ===================================================================== */
+
+/* Foto de perfil, o la inicial sobre un color */
+:root .cm-avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 50);
+  height: calc(var(--u) * 50);
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c);
+  box-shadow: none;
+  font: 900 calc(var(--u) * 25) / 1 var(--letra);
+  color: #111;
+}
+
+.cm-avatar > i {
+  font-style: normal;
+}
+
+.cm-avatar > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root .cm-avatar.is-xl {
+  width: calc(var(--u) * 128);
+  height: calc(var(--u) * 128);
+  font-size: calc(var(--u) * 64);
+}
+
+.cm-admin {
+  margin-left: 0.5em;
+  padding: 0 0.4em 0.05em;
+  border-radius: 3px;
+  background: var(--red-500);
+  color: var(--on-accent);
+  font: 800 calc(var(--u) * 17) / 1.35 var(--letra);
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+[data-profile] {
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ Chat */
+.ch {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--u) * 846);
+}
+
+.cm-chat > .ch {
+  overflow: hidden;
+  padding-bottom: calc(var(--u) * 26);
+}
+
+.cm-chat .o-cab {
+  margin-bottom: calc(var(--u) * 10);
+}
+
+.ch .o-tabs button {
+  font-size: calc(var(--u) * 24);
+}
+
+.ch-mensajes {
+  min-height: 0;
+  margin: calc(var(--u) * 6) 0 calc(var(--u) * 20);
+  overflow: auto;
+}
+
+.ch-nada {
+  padding: calc(var(--u) * 40) 0;
+  font-size: calc(var(--u) * 24);
+  color: var(--gris);
+}
+
+.ch-msg {
+  position: relative;
+  display: flex;
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 13) calc(var(--u) * 90) 0 0;
+  font-size: calc(var(--u) * 24);
+  line-height: 1.3;
+}
+
+.ch-msg > div {
+  min-width: 0;
+}
+
+.ch-msg.is-junto {
+  padding-top: calc(var(--u) * 5);
+  padding-left: calc(var(--u) * 68);
+}
+
+.ch-msg b {
+  font-weight: 900;
+}
+
+.ch-msg b:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.ch-msg time {
+  margin-left: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 19);
+  color: var(--gris);
+}
+
+.ch-texto {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ch-texto a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:root .ch-borra {
+  position: absolute;
+  right: calc(var(--u) * 8);
+  bottom: 0;
+  font-size: calc(var(--u) * 19);
+  opacity: 0;
+}
+
+:root .ch-msg:hover .ch-borra,
+:root .ch-borra:focus-visible {
+  opacity: 1;
+}
+
+.ch-escribe {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 24);
+  padding-top: calc(var(--u) * 14);
+}
+
+.ch-escribe:has(textarea) {
+  border-top: 3px solid var(--washi-50);
+}
+
+:root .ch-escribe textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(var(--u) * 150);
+  padding: calc(var(--u) * 4) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  font: 500 calc(var(--u) * 26) / 1.3 var(--letra);
+  color: var(--washi-50);
+}
+
+.ch-escribe textarea::placeholder,
+.en-campo :is(input, textarea)::placeholder {
+  color: var(--gris);
+  opacity: 1;
+}
+
+:root .ch-enviar {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 4) 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 800 calc(var(--u) * 26) / 1.3 var(--letra);
+  color: var(--washi-50);
+  cursor: pointer;
+}
+
+:root .ch-enviar:hover {
+  background: none;
+  color: var(--accent-text);
+}
+
+/* Al lado, los amigos conectados */
+.o-pag > .ch-amigos.ch-amigos {
+  position: absolute;
+  left: calc(var(--u) * 1190);
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 100) 0 0;
+  overflow: hidden;
+}
+
+.o-pag > .ch-amigos.ch-amigos[hidden] {
+  display: none;
+}
+
+.ch-amigos h2 {
+  padding: 0 var(--der) calc(var(--u) * 14) calc(var(--u) * 24);
+}
+
+.ch-amigos .am-fila {
+  flex: none;
+  margin: 0 var(--der) 0 calc(var(--u) * 24);
+}
+
+.ch-amigos .am-escena {
+  flex: 1;
+  margin-top: calc(var(--u) * 4);
+}
+
+.ch-amigos .am-fila + .am-escena {
+  margin-top: calc(var(--u) * 14);
+}
+
+/* ------------------------------------------------------------ Amigos */
+.cm-friends {
+  padding-right: 0;
+}
+
+.cm-friends > .o-cab {
+  padding-right: var(--der);
+}
+
+.am-escenas {
+  display: flex;
+  gap: calc(var(--u) * 4);
+  height: calc(var(--u) * 396);
+  margin-bottom: calc(var(--u) * 28);
+}
+
+:root .am-escena {
+  position: relative;
+  flex: 1;
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--suave);
+  box-shadow: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+}
+
+.am-escena > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.am-escena > img:not([src]) {
+  visibility: hidden;
+}
+
+.am-escena::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.85));
+}
+
+.am-escena:focus-visible {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+  outline-offset: calc(var(--u) * -5);
+}
+
+.am-escena > span {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--u) * 24);
+  right: calc(var(--u) * 20);
+  white-space: normal;
+}
+
+.am-quien {
+  bottom: calc(var(--u) * 16);
+  font: 500 calc(var(--u) * 21) / 1.2 var(--letra);
+}
+
+.am-quien b {
+  display: block;
+  font-size: calc(var(--u) * 28);
+  font-weight: 900;
+}
+
+.am-escenas .am-quien b {
+  font-size: calc(var(--u) * 36);
+}
+
+.am-juego {
+  top: calc(var(--u) * 22);
+  font: 900 calc(var(--u) * 34) / 1 var(--letra);
+  text-shadow: 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.7);
+  text-wrap: balance;
+}
+
+.am-juego .logo-juego {
+  max-width: 100%;
+  max-height: calc(var(--u) * 92);
+}
+
+.am-filas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 calc(var(--u) * 40);
+  margin-right: var(--der);
+}
+
+.am-fila {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  height: calc(var(--u) * 76);
+  border-top: 1px solid var(--linea);
+}
+
+:root .am-fila > button[data-profile] {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 19) / 1.2 var(--letra);
+  color: var(--gris);
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+}
+
+.am-fila > button > span:last-child {
+  min-width: 0;
+}
+
+.am-fila :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-fila b {
+  font-size: calc(var(--u) * 24);
+  font-weight: 700;
+  color: var(--washi-50);
+}
+
+.am-fila small {
+  font-size: inherit;
+}
+
+.am-fila > button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+:root .am-fila .o-link {
+  font-size: calc(var(--u) * 21);
+}
+
+.am-nadie {
+  max-width: calc(var(--u) * 700);
+  font-size: calc(var(--u) * 25);
+  color: var(--gris);
+}
+
+.am-pie {
+  margin-top: calc(var(--u) * 44);
+}
+
+.am-busca {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 30);
+}
+
+.am-busca .o-busca {
+  width: calc(var(--u) * 420);
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ Perfil de alguien */
+.pe-volver {
+  position: absolute;
+  z-index: 3;
+  right: var(--der);
+  top: calc(var(--u) * 92);
+}
+
+.o-pag > .pe-volver.pe-volver {
+  flex: none;
+  overflow: visible;
+  padding: 0;
+}
+
+.pe {
+  padding-right: var(--der);
+  margin: calc(var(--u) * -92) 0 0 calc(var(--izq) * -1);
+  padding-top: calc(var(--u) * 200);
+  padding-left: var(--izq);
+}
+
+.pe > :not(.pe-fondo) {
+  position: relative;
+}
+
+.pe-fondo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--u) * 522);
+}
+
+.pe-fondo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pe-fondo img:not([src]) {
+  visibility: hidden;
+}
+
+.pe-fondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(var(--bg-rgb)) 14%, rgba(var(--bg-rgb), 0.55) 46%, rgba(var(--bg-rgb), 0) 74%), linear-gradient(rgb(var(--bg-rgb)), rgba(var(--bg-rgb), 0) 22%), linear-gradient(rgba(var(--bg-rgb), 0) 40%, rgb(var(--bg-rgb)));
+}
+
+.pe-quien {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 28);
+}
+
+.pe-quien h1 {
+  font-size: calc(var(--u) * 76);
+}
+
+.pe-quien p {
+  margin-top: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 26);
+}
+
+.o .pe-quien .pe-musica {
+  font-size: calc(var(--u) * 21);
+}
+
+:root .pe-musica .o-link {
+  font-size: inherit;
+}
+
+.pe > .o-acc {
+  margin-top: calc(var(--u) * 34);
+}
+
+.o .pe-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 6) calc(var(--u) * 40);
+  margin-top: calc(var(--u) * 36);
+  font-size: calc(var(--u) * 24);
+  color: var(--gris);
+}
+
+.pe-datos b {
+  font-weight: 900;
+  color: var(--washi-50);
+}
+
+.pe h2 {
+  margin: calc(var(--u) * 38) 0 calc(var(--u) * 12);
+}
+
+.pe .pk-seis {
+  width: calc(var(--u) * 910);
+  padding: 0;
+}
+
+.pe .pk-seis > div {
+  cursor: default;
+}
+
+.pe .pk-seis img {
+  image-rendering: pixelated;
+}
+
+.o .pe-privado {
+  margin-top: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 25);
+  color: var(--gris);
+}
+
+.pe-portadas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: calc(var(--u) * 20);
+}
+
+.pe-portadas > div {
+  position: relative;
+  min-width: 0;
+}
+
+.pe-portadas img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  margin-bottom: calc(var(--u) * 8);
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.pe-portadas :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.pe-portadas small {
+  font-size: calc(var(--u) * 19);
+  color: var(--gris);
+}
+
+.pe-resenas > div {
+  max-width: calc(var(--u) * 900);
+  padding: calc(var(--u) * 16) 0 calc(var(--u) * 20);
+  border-top: 1px solid var(--linea);
+}
+
+.pe-resenas b {
+  font-size: calc(var(--u) * 24);
+}
+
+.pe-nota {
+  margin-left: calc(var(--u) * 14);
+  color: var(--accent-text);
+}
+
+.pe-nota i {
+  font-style: normal;
+  color: var(--linea);
+}
+
+/* ------------------------------------------------------------ Reportes */
+.o-pag > .re-barra.re-barra {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 34);
+  overflow: visible;
+  margin-top: calc(var(--u) * -8);
+  padding-bottom: calc(var(--u) * 20);
+}
+
+.re-barra .o-tabs button {
+  font-size: calc(var(--u) * 24);
+}
+
+.re-barra .o-jugar {
+  margin-left: auto;
+}
+
+:root .re-fila {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 130) minmax(0, 1fr) calc(var(--u) * 210) calc(var(--u) * 150);
+  align-items: center;
+  width: 100%;
+  height: calc(var(--u) * 78);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--linea);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 21) / 1.2 var(--letra);
+  color: var(--gris);
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+}
+
+.re-fila b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--u) * 24);
+  font-weight: 800;
+  color: var(--washi-50);
+}
+
+.re-fila .is-hecho {
+  font-weight: 700;
+  color: var(--washi-50);
+}
+
+:root .re-fila:hover {
+  background: none;
+}
+
+.re-fila:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.re-hilo > *,
+.re-nuevo {
+  max-width: calc(var(--u) * 900);
+}
+
+.re-hilo h2 {
+  font-size: calc(var(--u) * 38);
+}
+
+.re-hilo h3 {
+  margin-top: calc(var(--u) * 34);
+  padding-top: calc(var(--u) * 20);
+  border-top: 1px solid var(--linea);
+  font-size: calc(var(--u) * 24);
+}
+
+.re-hilo .o-acc {
+  margin: calc(var(--u) * 18) 0 0 calc(var(--u) * 68);
+}
+
+.re-hilo .ch-escribe {
+  margin-top: calc(var(--u) * 34);
+}
+
+/* ------------------------------------------------------------ Logros */
+.cm-achievements .o-cab small {
+  line-height: 1.2;
+}
+
+.logros h2 {
+  margin-bottom: calc(var(--u) * 16);
+}
+
+.logro-grupo {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: calc(var(--u) * 22) calc(var(--u) * 18);
+  margin-bottom: calc(var(--u) * 34);
+}
+
+:root .logro-uno {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 18) / 1.15 var(--letra);
+  color: var(--gris);
+  text-align: center;
+  white-space: normal;
+  outline: none;
+  transform: none;
+}
+
+:root .logro-uno:hover {
+  background: none;
+}
+
+.logro-disco {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 104);
+  height: calc(var(--u) * 104);
+  margin: 0 auto calc(var(--u) * 9);
+  border-radius: 50%;
+}
+
+.logro-disco > * {
+  grid-area: 1 / 1;
+}
+
+.logro-disco > svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.logro-disco circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--washi-50) 22%, rgb(var(--bg-rgb)));
+  stroke-width: 6;
+}
+
+.logro-disco .logro-va {
+  stroke: var(--accent-text);
+}
+
+.logro-disco .i {
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+}
+
+.is-hecho .logro-disco circle {
+  fill: var(--red-500);
+  stroke: var(--red-500);
+}
+
+.is-hecho .logro-disco .i {
+  color: var(--on-accent);
+}
+
+.logro-uno:is(:hover, :focus-visible) .logro-disco {
+  outline: calc(var(--u) * 4) solid var(--washi-50);
+}
+
+.logro-uno :is(b, small) {
+  display: block;
+}
+
+.logro-uno b {
+  font-size: calc(var(--u) * 20);
+  font-weight: 700;
+}
+
+.logro-uno small {
+  font-size: inherit;
+}
+
+.logro-uno.is-hecho {
+  color: var(--washi-50);
+}
+
+/* ------------------------------------------------------------ Entrar */
+.en {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--u) * 128) 0 calc(var(--u) * 40) calc(var(--u) * 560);
+  overflow: auto;
+}
+
+.en-ojo {
+  width: calc(var(--u) * 92);
+  height: calc(var(--u) * 92);
+  margin-bottom: calc(var(--u) * 22);
+}
+
+.en-ojo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.en-form {
+  width: calc(var(--u) * 480);
+}
+
+.en-form.re-nuevo {
+  width: 100%;
+}
+
+.en-form h1 {
+  font-size: calc(var(--u) * 72);
+}
+
+.o .en-nota {
+  margin-top: calc(var(--u) * 14);
+  font-size: calc(var(--u) * 23);
+  color: var(--gris);
+}
+
+.en-campo {
+  display: block;
+  margin-top: calc(var(--u) * 30);
+  font-size: calc(var(--u) * 23);
+  font-weight: 700;
+}
+
+:root .en-campo.en-campo :is(input, textarea):not(#_) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: calc(var(--u) * 4) 0 calc(var(--u) * 8);
+  border: 0;
+  border-bottom: 3px solid var(--washi-50);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  font: 500 calc(var(--u) * 32) / 1.25 var(--letra);
+  color: var(--washi-50);
+}
+
+:root .en-campo textarea {
+  resize: vertical;
+  font-size: calc(var(--u) * 26);
+}
+
+:root .en-campo.en-campo :is(input, textarea):not(#_):focus {
+  border-color: var(--accent-text);
+}
+
+.o .en-error {
+  min-height: 1.35em;
+  margin-top: calc(var(--u) * 14);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.en-form .o-acc {
+  margin-top: calc(var(--u) * 14);
+}
+
+:root .o .en-pie {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin-top: calc(var(--u) * 32);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 21) / 1.35 var(--letra);
+  color: var(--gris);
+}
+
+:root .o button.en-pie {
+  cursor: pointer;
+}
+
+:root .o .en-pie .en-pie {
+  margin: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:root .o button.en-pie:hover {
+  background: none;
+  color: var(--washi-50);
+}

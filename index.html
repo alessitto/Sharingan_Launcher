@@ -15,23 +15,22 @@
     <link rel="stylesheet" href="styles/04-jarvis.css" />
     <link rel="stylesheet" href="styles/05-refresh.css" />
     <link rel="stylesheet" href="styles/06-retro.css" />
-    <link rel="stylesheet" href="styles/07-theme-picker.css" />
     <link rel="stylesheet" href="styles/08-y2k.css" />
     <link rel="stylesheet" href="styles/09-effects.css" />
-    <link rel="stylesheet" href="styles/10-settings.css" />
     <link rel="stylesheet" href="styles/11-motion.css" />
     <link rel="stylesheet" href="styles/12-play-free-shortcuts.css" />
     <link rel="stylesheet" href="styles/13-glass-extra.css" />
     <link rel="stylesheet" href="styles/pokepark.css" />
-    <link rel="stylesheet" href="styles/community.css" />
     <link rel="stylesheet" href="styles/spotify.css" />
     <link rel="stylesheet" href="styles/spotify-setup.css" />
     <link rel="stylesheet" href="styles/launcher.css" />
-    <link rel="stylesheet" href="styles/social.css" />
     <link rel="stylesheet" href="styles/ojo.css" />
     <link rel="stylesheet" href="styles/ficha.css" />
     <link rel="stylesheet" href="styles/torres.css" />
     <link rel="stylesheet" href="styles/parque.css" />
+    <link rel="stylesheet" href="styles/comunidad.css" />
+    <link rel="stylesheet" href="styles/ajustes.css" />
+    <link rel="stylesheet" href="styles/avisos.css" />
   </head>
   <body class="is-guest pantalla-llena" data-seccion="home">
     <div class="theme-bg" aria-hidden="true"></div>
@@ -69,7 +68,7 @@
           <button type="button" id="spotifyBtn" class="topnav-boton needs-account" hidden aria-haspopup="dialog" aria-expanded="false"></button>
           <!-- Cuenta (community.js pone el nombre) y ajustes -->
           <button type="button" id="accountBtn" class="topnav-boton" title="Tu cuenta">Entrar</button>
-          <button type="button" id="settingsBtn" class="topnav-boton" onclick="openSettingsModal()">Ajustes</button>
+          <button type="button" id="settingsBtn" class="topnav-boton" onclick="openSettings()">Ajustes</button>
         </div>
       </nav>
 
@@ -187,6 +186,16 @@
         <!-- Comunidad: chat, reportes y logros (lógica en community.js) -->
         <section id="community" class="section">
           <div class="cm-root" id="cmRoot"></div>
+        </section>
+
+        <!-- Ajustes (renderer/settings.js) -->
+        <section id="settings" class="section">
+          <div class="st-root" id="stRoot"></div>
+        </section>
+
+        <!-- Entrar, crear cuenta y recuperar la contraseña (community.js) -->
+        <section id="entrar" class="section">
+          <div class="en-root" id="enRoot"></div>
         </section>
 
         <!-- Estadísticas (renderer/stats.js) -->

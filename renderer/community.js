@@ -1,9 +1,10 @@
 // =====================================================================
 // Cuenta y Comunidad
 // =====================================================================
-// - Botón de cuenta (arriba a la derecha): entrar / crear cuenta / perfil.
+// - Botón de cuenta (arriba a la derecha): sin sesión, la página Entrar;
+//   con ella, Ajustes › Cuenta.
 // - Sección Comunidad: chat por canales, reportes (bugs, sugerencias y
-//   dudas) y logros.
+//   dudas), amigos y perfiles (social.js) y logros. Se cambia con la rueda.
 // - Puntuaciones: se ponen en la página del juego (Reseñas, con comentario
 //   opcional); en Juegos pasados se ve tu nota en la portada.
 // - Foto de perfil: se encuadra aquí y se sube recortada.
@@ -26,9 +27,9 @@
     { id: "ayuda", name: "Ayuda", desc: "Dudas rápidas sobre la app" },
   ];
   const TYPES = {
-    bug: { name: "Bug", plural: "Bugs", icon: "bug" },
-    suggestion: { name: "Sugerencia", plural: "Sugerencias", icon: "lightbulb" },
-    question: { name: "Duda", plural: "Dudas", icon: "help" },
+    bug: { name: "Bug", plural: "Bugs" },
+    suggestion: { name: "Sugerencia", plural: "Sugerencias" },
+    question: { name: "Duda", plural: "Dudas" },
   };
   const STATUS = {
     bug: { open: "Abierto", solved: "Solucionado" },
@@ -37,10 +38,13 @@
   };
 
   // ------------------------------------------------------------ Utilidades
-  function hue(name) {
+  // Sin foto, la inicial sobre uno de estos seis colores (siempre el mismo
+  // para la misma persona).
+  const COLORES = ["#E0A93B", "#6FA8DC", "#E58FB1", "#7DC08A", "#C7B8F0", "#F08A5D"];
+  function color(name) {
     let h = 0;
-    for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360;
-    return h;
+    for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 9973;
+    return COLORES[h % COLORES.length];
   }
 
   // Foto de perfil (si la persona tiene) o su inicial sobre un color propio.
@@ -49,12 +53,12 @@
   const avatarUrl = (u) => (apiUrl && u?.id && u?.avatarV ? `${apiUrl}?r=avatar&u=${encodeURIComponent(u.id)}&v=${encodeURIComponent(u.avatarV)}` : null);
   function avatar(name, cls = "", user = null) {
     const url = avatarUrl(user);
-    return `<span class="cm-avatar ${cls}${url ? " has-img" : ""}" style="--h:${hue(name)}"><i>${esc(String(name).charAt(0).toUpperCase())}</i>${
+    return `<span class="cm-avatar ${cls}${url ? " has-img" : ""}" style="--c:${color(name)}"><i>${esc(String(name).charAt(0).toUpperCase())}</i>${
       url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-img');this.remove()">` : ""
     }</span>`;
   }
 
-  const adminBadge = () => `<span class="cm-admin" title="Administrador">${icon("crown")}Admin</span>`;
+  const adminBadge = () => `<span class="cm-admin">Admin</span>`;
 
   function when(iso) {
     if (!iso) return "";
@@ -100,129 +104,151 @@
     btn.title = me ? (cloudStatus.pending ? "Tu cuenta: quedan cambios por subir" : "Tu cuenta") : "Inicia sesión o crea una cuenta";
   }
 
-  // Formulario de entrar / crear cuenta dentro de "wrap" (un modal o la
-  // página Cuenta de Ajustes). onDone(res, modo) al entrar bien.
-  function bindAuth(wrap, { mode = "login", why = "", onDone, autofocus = true } = {}) {
-    let current = mode;
-    // En "Entrar", el campo de repetir la contraseña, la pista y la línea de
-    // error ocupan su sitio sin verse: cambiar de pestaña o que salga un
-    // error no cambia el tamaño de la ventana.
-    const form = () => `
-      <div class="cm-auth">
-        ${why ? `<p class="cm-auth-why">${esc(why)}</p>` : ""}
-        <div class="cm-seg">
-          <button type="button" data-mode="login" class="${current === "login" ? "is-active" : ""}">Entrar</button>
-          <button type="button" data-mode="register" class="${current === "register" ? "is-active" : ""}">Crear cuenta</button>
+  // Entrar, crear cuenta y recuperar la contraseña: un solo formulario que
+  // cambia de paso. Va en su página (openAuth) y en Ajustes › Cuenta.
+  // onDone(res) al entrar bien.
+  const PASOS = {
+    login: { titulo: "Entrar", boton: "Entrar", espera: "Entrando…" },
+    register: { titulo: "Crear cuenta", boton: "Crear cuenta", espera: "Creando la cuenta…" },
+    forgot: { titulo: "Recuperar la contraseña", boton: "Enviar código", espera: "Enviando…" },
+    code: { titulo: "Contraseña nueva", boton: "Cambiar y entrar", espera: "Cambiando…" },
+  };
+
+  function bindAuth(box, { mode = "login", why = "", onDone, autofocus = true, conTitulo = true } = {}) {
+    let paso = mode;
+    let usuario = "";
+    let enviadoA = "";
+    const wrap = document.createElement("form");
+    wrap.className = "en-form";
+    wrap.noValidate = true;
+    box.replaceChildren(wrap);
+
+    const campo = (name, texto, tipo = "text", mas = "") => `<label class="en-campo"><span>${texto}</span><input type="${tipo}" name="${name}" ${mas}></label>`;
+    const pinta = (foco = true) => {
+      const p = PASOS[paso];
+      const nota = {
+        login: why,
+        register: why,
+        forgot: "Escribe tu usuario o el correo de tu cuenta. Si tiene un correo confirmado, te llegará un código.",
+        code: `${enviadoA ? `Te hemos mandado un código a ${esc(enviadoA)}.` : "Si la cuenta tiene un correo confirmado, te habrá llegado un código."} Caduca en 30 minutos.`,
+      }[paso];
+      const campos = {
+        login: campo("user", "Usuario", "text", `maxlength="20" autocomplete="username" spellcheck="false"`) + campo("pass", "Contraseña", "password", `maxlength="200" autocomplete="current-password"`),
+        register:
+          campo("user", "Usuario", "text", `maxlength="20" autocomplete="username" spellcheck="false" placeholder="De 3 a 20 caracteres"`) +
+          campo("pass", "Contraseña", "password", `maxlength="200" autocomplete="new-password" placeholder="8 o más"`) +
+          campo("pass2", "Repite la contraseña", "password", `maxlength="200" autocomplete="new-password"`),
+        forgot: campo("user", "Usuario o correo", "text", `spellcheck="false"`),
+        code:
+          campo("code", "Código", "text", `inputmode="numeric" maxlength="6" autocomplete="one-time-code"`) +
+          campo("pass", "Contraseña nueva", "password", `maxlength="200" autocomplete="new-password" placeholder="8 o más"`) +
+          campo("pass2", "Repítela", "password", `maxlength="200" autocomplete="new-password"`),
+      }[paso];
+      const otro = { login: ["register", "Crear cuenta"], register: ["login", "Ya tengo cuenta"], forgot: ["login", "Volver"], code: ["forgot", "Pedir otro código"] }[paso];
+      wrap.innerHTML = `
+        ${conTitulo || paso !== mode ? `<h1>${p.titulo}</h1>` : ""}
+        ${nota ? `<p class="en-nota">${nota}</p>` : ""}
+        ${campos}
+        <p class="en-error" role="alert"></p>
+        <div class="o-acc">
+          <button type="submit" class="sl-btn sl-btn-primary o-jugar">${p.boton}</button>
+          <button type="button" class="o-link" data-paso="${otro[0]}">${otro[1]}</button>
         </div>
-        <label class="cm-field"><span>Usuario</span><input type="text" class="cm-in-user" maxlength="20" autocomplete="username" spellcheck="false"></label>
-        <label class="cm-field"><span>Contraseña</span><input type="password" class="cm-in-pass" maxlength="200" autocomplete="${current === "login" ? "current-password" : "new-password"}"></label>
-        <label class="cm-field${current === "register" ? "" : " is-ghost"}" ${current === "register" ? "" : 'aria-hidden="true"'}><span>Repite la contraseña</span><input type="password" class="cm-in-pass2" maxlength="200" autocomplete="new-password" ${current === "register" ? "" : 'tabindex="-1" disabled'}></label>
-        <p class="cm-auth-hint${current === "register" ? "" : " is-ghost"}" ${current === "register" ? "" : 'aria-hidden="true"'}>Usuario de 3 a 20 caracteres y contraseña de 8 o más.</p>
-        <p class="cm-auth-error" role="alert"></p>
-        <button type="button" class="sl-btn sl-btn-primary cm-auth-go">${current === "register" ? "Crear cuenta" : "Entrar"}</button>
-        <p class="cm-auth-foot">${
-          current === "register"
-            ? `Al crear la cuenta aceptas la <button type="button" class="cm-link" data-privacy>política de privacidad</button>.`
-            : `<button type="button" class="cm-link" data-forgot>¿Has olvidado la contraseña?</button>`
-        }</p>
-      </div>`;
-
-    wrap.innerHTML = form();
-    const bind = (focus) => {
-      if (focus) wrap.querySelector(".cm-in-user").focus();
-      wrap.querySelectorAll("input").forEach((i) =>
-        i.addEventListener("keydown", (e) => e.key === "Enter" && wrap.querySelector(".cm-auth-go").click())
-      );
+        ${paso === "login" ? `<button type="button" class="en-pie" data-paso="forgot">¿Has olvidado la contraseña?</button>` : ""}
+        ${paso === "register" ? `<p class="en-pie">Al crear la cuenta aceptas la <button type="button" class="en-pie" data-privacy>política de privacidad</button>.</p>` : ""}`;
+      if (wrap.user) wrap.user.value = usuario;
+      if (foco) (wrap.user && !usuario ? wrap.user : wrap.code || wrap.pass || wrap.user).focus();
     };
-    bind(autofocus);
-    wrap.addEventListener("click", async (e) => {
-      if (e.target.closest("[data-forgot]")) return window.Social?.openForgot(wrap.querySelector(".cm-in-user")?.value.trim() || "");
+    pinta(autofocus);
+
+    wrap.addEventListener("click", (e) => {
       if (e.target.closest("[data-privacy]")) return window.electronAPI.openExternal("https://alejandrodev.es/sharingan_launcher/privacidad.html");
-      const seg = e.target.closest("[data-mode]");
-      if (seg) {
-        const user = wrap.querySelector(".cm-in-user").value;
-        current = seg.dataset.mode;
-        wrap.innerHTML = form();
-        wrap.querySelector(".cm-in-user").value = user;
-        bind(true);
-        return;
-      }
-      const go = e.target.closest(".cm-auth-go");
-      if (!go) return;
-      const err = wrap.querySelector(".cm-auth-error");
-      const username = wrap.querySelector(".cm-in-user").value.trim();
-      const password = wrap.querySelector(".cm-in-pass").value;
-      const show = (msg) => {
-        err.textContent = msg;
-        err.hidden = false;
+      const b = e.target.closest("[data-paso]");
+      if (!b) return;
+      if (wrap.user) usuario = wrap.user.value.trim();
+      paso = b.dataset.paso;
+      pinta();
+    });
+
+    wrap.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = wrap.querySelector("[type=submit]");
+      const err = wrap.querySelector(".en-error");
+      const aviso = (m) => {
+        err.textContent = m;
+        boton.disabled = false;
+        boton.textContent = PASOS[paso].boton;
       };
-      if (!username || !password) return show("Rellena el usuario y la contraseña.");
-      if (current === "register" && password !== wrap.querySelector(".cm-in-pass2").value) return show("Las contraseñas no coinciden.");
-      go.disabled = true;
-      go.textContent = current === "register" ? "Creando cuenta…" : "Entrando…";
-      const res = await api(current, username, password);
-      if (!res.ok) {
-        go.disabled = false;
-        go.textContent = current === "register" ? "Crear cuenta" : "Entrar";
-        return show(res.error);
+      if (wrap.user) usuario = wrap.user.value.trim();
+      const pass = wrap.pass?.value;
+      if (wrap.user && !usuario) return aviso(paso === "forgot" ? "Escribe tu usuario o tu correo." : "Escribe tu usuario.");
+      if (wrap.pass && !pass) return aviso("Escribe la contraseña.");
+      if (wrap.pass2 && pass !== wrap.pass2.value) return aviso("Las contraseñas no coinciden.");
+      err.textContent = "";
+      boton.disabled = true;
+      boton.textContent = PASOS[paso].espera;
+      const res =
+        paso === "forgot" ? await api("forgot", usuario) : paso === "code" ? await api("resetPassword", usuario, wrap.code.value.trim(), pass) : await api(paso, usuario, pass);
+      if (!wrap.isConnected) return;
+      if (!res.ok) return aviso(res.error);
+      if (paso === "forgot") {
+        enviadoA = res.sentTo || "";
+        paso = "code";
+        return pinta();
       }
-      showNotification(current === "register" ? `¡Bienvenido, ${res.user.username}! Tu cuenta está lista.` : `Hola de nuevo, ${res.user.username}.`);
-      onDone?.(res, current);
+      showNotification(
+        paso === "register" ? `¡Bienvenido, ${res.user.username}! Tu cuenta está lista.` : paso === "code" ? `Contraseña cambiada. Hola de nuevo, ${res.user.username}.` : `Hola de nuevo, ${res.user.username}.`
+      );
+      onDone?.(res);
     });
   }
 
-  async function openAuth(mode = "login", why = "") {
-    await openModal({
-      eyebrow: "Cuenta",
-      title: "Sharingan Launcher",
-      width: 440,
-      html: `<div class="cm-auth-wrap"></div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      didOpen: (popup) => bindAuth(popup.querySelector(".cm-auth-wrap"), { mode, why, onDone: () => Swal.close() }),
-    });
+  // La página Entrar. Al terminar (o con Esc) se vuelve a donde se estaba.
+  let volver = null;
+  function openAuth(mode = "login", why = "") {
+    if (Swal.isVisible()) Swal.close();
+    if (getActiveSectionId() !== "entrar") volver = vueltaAqui();
+    showSection("entrar");
+    const box = document.getElementById("enRoot");
+    box.innerHTML = `<div class="en o"><div class="en-ojo">${window.Rueda.ojoSvg()}</div><div></div></div>`;
+    bindAuth(box.querySelector(".en > :last-child"), { mode, why, onDone: () => cierraAuth() });
   }
+  function cierraAuth() {
+    const v = volver;
+    volver = null;
+    document.getElementById("enRoot").innerHTML = "";
+    if (v) v();
+    else showSection("home");
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && getActiveSectionId() === "entrar" && !Swal.isVisible()) cierraAuth();
+  });
 
+  // Ajustes › Cuenta con la sesión iniciada
   function profileHtml() {
     const list = window.Achievements?.list() || [];
     const got = list.filter((a) => a.unlockedAt).length;
-    // Cabecera (tú), dos tarjetas iguales (logros y nube) y después los
-    // grupos de ajustes de la cuenta, con el mismo aspecto que el resto.
     return `
-        <div class="cm-profile acc">
-          <div class="acc-head">
-            <button type="button" class="cm-avatar-edit" data-p="photo" title="Cambiar foto de perfil">
-              ${avatar(me.username, "is-lg", me)}
-              <span class="cm-avatar-cam">${icon("pencil")}</span>
-            </button>
-            <div class="acc-id">
-              <p class="cm-profile-name">${esc(me.username)} ${me.admin ? adminBadge() : ""}</p>
-              <p class="cm-profile-meta">Miembro desde ${me.createdAt ? new Date(me.createdAt).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "hoy"}</p>
-              <p class="acc-photo">
-                <button type="button" class="acc-link" data-p="photo">${me.avatarV ? "Cambiar foto" : "Poner foto"}</button>
-                ${me.avatarV ? `<span aria-hidden="true">·</span><button type="button" class="acc-link" data-p="photo-off">Quitar</button>` : ""}
-              </p>
-            </div>
-            <div class="acc-head-actions">
-              ${window.Social ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-p="my-profile">${icon("user")}Ver mi perfil</button>` : ""}
-              <button type="button" class="sl-btn sl-btn-danger-ghost sl-btn-sm" data-p="logout">${icon("logout")}Cerrar sesión</button>
-            </div>
-          </div>
-          <div class="acc-stats">
-            <div class="acc-stat">
-              <span class="acc-stat-label">${icon("trophy")}Logros</span>
-              <b class="acc-stat-value">${got} <small>/ ${list.length}</small></b>
-              <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-p="ach">Ver logros</button>
-            </div>
-            <div class="acc-stat">
-              <span class="acc-stat-label">${icon("refresh")}Sincronización</span>
-              <b class="acc-stat-value cm-sync-text">${cloudStatus.pending ? "Pendiente de subir" : `Al día · ${ago(cloudStatus.lastSync)}`}</b>
-              <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-p="sync">Sincronizar ahora</button>
-            </div>
-          </div>
-          ${window.Social?.accountExtrasHtml(me) || ""}
-        </div>`;
+      <div class="cu-yo">
+        <button type="button" class="cu-foto" data-p="photo" title="${me.avatarV ? "Cambiar la foto" : "Poner una foto"}">${avatar(me.username, "is-xl", me)}</button>
+        <div>
+          <h2>${esc(me.username)}${me.admin ? adminBadge() : ""}</h2>
+          <p class="o-gris">Miembro desde ${me.createdAt ? new Date(me.createdAt).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "hoy"}</p>
+        </div>
+      </div>
+      <div class="o-acc">
+        <button type="button" class="o-link" data-p="my-profile">Ver mi perfil</button>
+        <button type="button" class="o-link" data-p="photo">${me.avatarV ? "Cambiar foto" : "Poner foto"}</button>
+        ${me.avatarV ? `<button type="button" class="o-link" data-p="photo-off">Quitar foto</button>` : ""}
+        <button type="button" class="o-link" data-p="logout">Cerrar sesión</button>
+      </div>
+      <div class="aj-lista">
+        ${ajFila("Logros", `${got} de ${list.length}`, `<button type="button" class="o-link" data-p="ach">Ver logros</button>`)}
+        ${ajFila("Sincronización", `<span class="cm-sync-text">${syncText()}</span>`, `<button type="button" class="o-link" data-p="sync">Sincronizar ahora</button>`)}
+        ${window.Social?.accountExtrasHtml(me) || ""}
+      </div>`;
   }
+  const syncText = () => (cloudStatus.pending ? "Quedan cambios por subir" : `Al día, ${ago(cloudStatus.lastSync)}`);
 
   // Botones del perfil. La confirmación de cerrar sesión es otro modal:
   // al acabar se llama a "back" para volver a donde se estaba (Ajustes).
@@ -250,9 +276,8 @@
         b.disabled = true;
         const res = await api("syncNow");
         b.disabled = false;
-        box.querySelector(".cm-sync-text").textContent = res.ok ? `Al día · ${ago(res.lastSync)}` : res.error;
+        box.querySelector(".cm-sync-text").textContent = res.ok ? `Al día, ${ago(res.lastSync)}` : res.error;
       } else if (b.dataset.p === "ach") {
-        Swal.close();
         openCommunity("achievements");
       } else if (b.dataset.p === "logout") {
         const ok = await confirmDialog({
@@ -319,7 +344,7 @@
   }
 
   async function removeAvatar() {
-    const ok = await confirmDialog({ title: "¿Quitar tu foto de perfil?", text: "Volverá a salir tu inicial.", confirmText: "Quitar", iconName: "user" });
+    const ok = await confirmDialog({ title: "¿Quitar tu foto de perfil?", text: "Volverá a salir tu inicial.", confirmText: "Quitar" });
     if (!ok) return false;
     const res = await api("setAvatar", null);
     if (!res.ok) {
@@ -357,14 +382,13 @@
       draw(canvas.getContext("2d"), canvas.width);
     };
     return openModal({
-      eyebrow: "Tu cuenta",
       title: "Foto de perfil",
       width: 420,
       html: `
         <div class="cm-crop">
           <div class="cm-crop-stage"><canvas width="${VIEW * 2}" height="${VIEW * 2}"></canvas></div>
-          <label class="cm-crop-zoom">${icon("search")}<input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
-          <p class="cm-crop-hint">Arrastra para encuadrar · rueda para acercar</p>
+          <label class="cm-crop-zoom"><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
+          <p class="cm-crop-hint">Arrastra para encuadrar y usa la rueda para acercar.</p>
         </div>`,
       showCancelButton: true,
       confirmButtonText: "Guardar foto",
@@ -411,17 +435,8 @@
     }).then((r) => (r.isConfirmed ? r.value : null));
   }
 
-  async function openProfile() {
-    if (!me) return openAuth();
-    await openModal({
-      title: "Tu cuenta",
-      width: 560,
-      html: profileHtml(),
-      showConfirmButton: false,
-      showCloseButton: true,
-      didOpen: (popup) => bindProfile(popup),
-    });
-  }
+  // El menú de arriba, con tu nombre: Ajustes › Cuenta
+  const openProfile = () => (me ? openSettings("account") : openAuth());
 
   // Página "Cuenta" de Ajustes: el perfil o, sin sesión, el formulario.
   function renderAccount(box, back) {
@@ -429,7 +444,7 @@
       box.innerHTML = profileHtml();
       bindProfile(box, back);
     } else {
-      bindAuth(box, { autofocus: false, onDone: () => back?.() });
+      bindAuth(box, { autofocus: false, conTitulo: false, onDone: () => back?.() });
     }
   }
 
@@ -437,44 +452,48 @@
   let root = null;
   let visible = false;
   let tab = "chat";
+  let body = null; // la página que se está viendo
+  const TABS = [
+    ["chat", "Chat"],
+    ["reports", "Reportes"],
+    ["friends", "Amigos"],
+    ["achievements", "Logros"],
+  ];
 
   function openCommunity(t) {
     if (t) tab = t;
-    const nav = [...document.querySelectorAll(".topnav-item")].find((x) => x.dataset.section === "community");
-    showSection("community", nav);
+    if (visible) switchTab(tab);
+    else showSection("community");
   }
 
-  function shell() {
-    root.innerHTML = `
-      <div class="cm-head page-head">
-        <div class="page-head-title">
-          <span class="section-eyebrow">Comunidad</span>
-          <h2 class="section-title cm-title">Comunidad</h2>
-        </div>
-        <div class="cm-tabs">
-          <button type="button" data-tab="chat">${icon("message")}Chat</button>
-          <button type="button" data-tab="reports">${icon("flag")}Reportes</button>
-          <button type="button" data-tab="friends">${icon("users")}Amigos</button>
-          <button type="button" data-tab="achievements">${icon("trophy")}Logros</button>
-        </div>
-      </div>
-      <div class="cm-body"></div>`;
-    root.querySelector(".cm-tabs").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-tab]");
-      if (b) switchTab(b.dataset.tab);
-    });
-  }
+  window.Rueda.registra("community", () => ({
+    items: TABS.map(([id, label]) => {
+      const n = id === "friends" ? window.Social?.solicitudes() : 0;
+      return n ? { id, html: `${label}<i class="nav-count">${n}</i>` } : { id, label };
+    }),
+    on: tab,
+    repite: true, // pulsar la elegida vuelve a su principio (de un perfil a Amigos)
+    onPick: (id, misma) => {
+      if (misma && id === "friends") window.Social?.cierraPerfil();
+      if (misma && id === "reports") rep.view = null;
+      switchTab(id);
+    },
+  }));
 
   function switchTab(t) {
     tab = t;
-    root.querySelectorAll(".cm-tabs [data-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === t));
     stopChat();
-    const body = root.querySelector(".cm-body");
-    if (t === "chat") renderChat(body);
-    else if (t === "reports") renderReports(body);
+    root.innerHTML = `<div class="o-pag o cm-${t}"></div>`;
+    body = root.firstElementChild;
+    if (t === "chat") renderChat();
+    else if (t === "reports") renderReports();
     else if (t === "friends") window.Social?.renderFriendsTab(body);
-    else renderAchievements(body);
+    else renderAchievements();
+    window.Rueda.pinta();
   }
+
+  // Barra con el título de la página y, a la derecha, lo que se le diga
+  const cab = (titulo, nota = "", herr = "") => `<header class="o-cab"><h1>${titulo}${nota ? `<small>${nota}</small>` : ""}</h1>${herr ? `<span class="o-herr">${herr}</span>` : ""}</header>`;
 
   // ------------------------------------------------------------ Chat
   let channel = "general";
@@ -487,25 +506,20 @@
     chatTimer = null;
   }
 
-  function renderChat(body) {
+  function renderChat() {
     body.innerHTML = `
-      <div class="cm-chat">
-        <aside class="cm-channels">
-          ${CHANNELS.map(
-            (c) => `<button type="button" class="cm-channel" data-ch="${c.id}">${icon("hash")}<span><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span></button>`
-          ).join("")}
-        </aside>
-        <section class="cm-room">
-          <header class="cm-room-head"></header>
-          <div class="cm-messages"></div>
-          <div class="cm-composer"></div>
-        </section>
-      </div>`;
-    body.querySelector(".cm-channels").addEventListener("click", (e) => {
+      ${cab("Chat")}
+      <div class="ch">
+        <div class="o-tabs" role="tablist">${CHANNELS.map((c) => `<button type="button" role="tab" data-ch="${c.id}" title="${esc(c.desc)}">${esc(c.name)}</button>`).join("")}</div>
+        <div class="ch-mensajes"></div>
+        <div class="ch-escribe"></div>
+      </div>
+      <aside class="ch-amigos"></aside>`;
+    body.querySelector(".o-tabs").addEventListener("click", (e) => {
       const b = e.target.closest("[data-ch]");
       if (b) selectChannel(b.dataset.ch);
     });
-    body.querySelector(".cm-messages").addEventListener("click", async (e) => {
+    body.querySelector(".ch-mensajes").addEventListener("click", async (e) => {
       const del = e.target.closest("[data-del]");
       if (!del) return;
       const res = await api("deleteChat", Number(del.dataset.del));
@@ -514,20 +528,21 @@
       if (st) st.list = st.list.filter((m) => m.id !== Number(del.dataset.del));
       paintMessages(false);
     });
+    window.Social?.pintaConectados(body.querySelector(".ch-amigos"));
     selectChannel(channel);
   }
 
   function renderComposer() {
-    const box = root.querySelector(".cm-composer");
+    const box = root.querySelector(".ch-escribe");
     if (!box) return;
     if (!me) {
-      box.innerHTML = `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-login>${icon("user")}Inicia sesión para escribir</button>`;
-      box.querySelector("[data-login]").onclick = () => openAuth("login", "Inicia sesión para escribir.");
+      box.innerHTML = `<button type="button" class="o-link" data-login>Entrar para escribir</button>`;
+      box.querySelector("[data-login]").onclick = () => openAuth("login", "Entra para escribir en el chat.");
       return;
     }
     box.innerHTML = `
-      <textarea class="cm-input" rows="1" maxlength="500" placeholder="Escribe en #${esc(CHANNELS.find((c) => c.id === channel)?.name || channel)}…"></textarea>
-      <button type="button" class="cm-send" title="Enviar (Intro)" aria-label="Enviar">${icon("send")}</button>`;
+      <textarea class="cm-input" rows="1" maxlength="500" placeholder="Escribe en ${esc(CHANNELS.find((c) => c.id === channel)?.name || channel)}"></textarea>
+      <button type="button" class="ch-enviar">Enviar</button>`;
     const input = box.querySelector(".cm-input");
     const send = async () => {
       const text = input.value.trim();
@@ -551,14 +566,15 @@
       input.style.height = "";
       input.style.height = `${Math.min(140, input.scrollHeight)}px`;
     });
-    box.querySelector(".cm-send").onclick = send;
+    box.querySelector(".ch-enviar").onclick = send;
   }
 
   function selectChannel(id) {
     channel = id;
-    const c = CHANNELS.find((x) => x.id === id);
-    root.querySelectorAll(".cm-channel").forEach((b) => b.classList.toggle("is-active", b.dataset.ch === id));
-    root.querySelector(".cm-room-head").innerHTML = `${icon("hash")}<b>${esc(c.name)}</b><span>${esc(c.desc)}</span>`;
+    body.querySelectorAll("[data-ch]").forEach((b) => {
+      b.classList.toggle("is-on", b.dataset.ch === id);
+      b.setAttribute("aria-selected", b.dataset.ch === id);
+    });
     renderComposer();
     paintMessages(true);
     pollChat(true);
@@ -577,16 +593,16 @@
     st.lastId = Math.max(st.lastId, ...st.list.map((m) => m.id), 0);
     chatState.set(ch, st);
     if (st.list.length !== before || gone.size) paintMessages(stick);
-    else if (!root.querySelector(".cm-msg, .cm-empty-chat")) paintMessages(stick);
+    else if (!root.querySelector(".ch-msg, .ch-nada")) paintMessages(stick);
   }
 
   function paintMessages(forceBottom) {
-    const box = root?.querySelector(".cm-messages");
+    const box = root?.querySelector(".ch-mensajes");
     if (!box) return;
     const st = chatState.get(channel);
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     if (!st || !st.list.length) {
-      box.innerHTML = `<p class="cm-empty-chat">${st ? "Aún no hay mensajes. ¡Rompe el hielo!" : "Cargando…"}</p>`;
+      box.innerHTML = `<p class="ch-nada">${st ? "Aún no hay mensajes. ¡Rompe el hielo!" : "Cargando…"}</p>`;
       return;
     }
     let prev = null;
@@ -597,13 +613,13 @@
         prev = m;
         const canDelete = me && (me.username === m.author || me.admin);
         return `
-          <div class="cm-msg ${grouped ? "is-grouped" : ""} ${m.admin ? "is-admin" : ""}">
-            ${grouped ? `<span class="cm-msg-time-side">${when(m.createdAt).slice(-5)}</span>` : avatar(m.author, "", { id: m.authorId, avatarV: m.avatarV })}
-            <div class="cm-msg-main">
-              ${grouped ? "" : `<p class="cm-msg-head"><b class="cm-user" data-profile="${esc(m.author)}">${esc(m.author)}</b>${m.admin ? adminBadge() : ""}<time>${when(m.createdAt)}</time></p>`}
-              <p class="cm-msg-body">${linkify(m.body)}</p>
+          <div class="ch-msg${grouped ? " is-junto" : ""}">
+            ${grouped ? "" : avatar(m.author, "", { id: m.authorId, avatarV: m.avatarV })}
+            <div>
+              ${grouped ? "" : `<p><b data-profile="${esc(m.author)}">${esc(m.author)}</b>${m.admin ? adminBadge() : ""}<time>${when(m.createdAt)}</time></p>`}
+              <p class="ch-texto"${grouped ? ` title="${when(m.createdAt)}"` : ""}>${linkify(m.body)}</p>
             </div>
-            ${canDelete ? `<button type="button" class="cm-msg-del" data-del="${m.id}" title="Borrar mensaje">${icon("trash")}</button>` : ""}
+            ${canDelete ? `<button type="button" class="o-link ch-borra" data-del="${m.id}">Borrar</button>` : ""}
           </div>`;
       })
       .join("");
@@ -613,194 +629,163 @@
   // ------------------------------------------------------------ Reportes
   const rep = { type: "", state: "", view: null, seq: 0 };
 
-  async function renderReports(body) {
-    if (rep.view) return renderReportDetail(body, rep.view);
+  const vuelveAReportes = `<button type="button" class="o-link" data-volver>Volver a los reportes</button>`;
+  const cierraReporte = () => {
+    rep.view = null;
+    renderReports();
+  };
+
+  async function renderReports() {
+    if (rep.view === "nuevo") return renderNewReport();
+    if (rep.view) return renderReportDetail(rep.view);
     body.innerHTML = `
-      <div class="cm-reports">
-        <div class="cm-rep-bar">
-          <div class="cm-chips">
-            <button type="button" data-type="">Todos</button>
-            ${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-type="${k}">${icon(t.icon)}${t.plural}</button>`).join("")}
-          </div>
-          <select class="cm-rep-state">
-            <option value="">Todos los estados</option>
-            <option value="open">Abiertos</option>
-            <option value="closed">Cerrados</option>
-          </select>
-          <button type="button" class="sl-btn sl-btn-primary sl-btn-sm cm-rep-new">${icon("plus")}Nuevo reporte</button>
+      ${cab("Reportes")}
+      <div class="re-barra">
+        <div class="o-tabs">
+          <button type="button" data-type="">Todos</button>
+          ${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-type="${k}">${t.plural}</button>`).join("")}
         </div>
-        <div class="cm-rep-list"><p class="cm-muted">Cargando…</p></div>
-      </div>`;
-    body.querySelectorAll(".cm-chips [data-type]").forEach((b) => b.classList.toggle("is-active", b.dataset.type === rep.type));
-    body.querySelector(".cm-rep-state").value = rep.state;
-    body.querySelector(".cm-chips").addEventListener("click", (e) => {
+        <select class="o-elige" aria-label="Estado">
+          <option value="">Cualquier estado</option>
+          <option value="open">Abiertos</option>
+          <option value="closed">Cerrados</option>
+        </select>
+        <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-nuevo>Nuevo reporte</button>
+      </div>
+      <div class="re-lista"><p class="o-gris">Cargando…</p></div>`;
+    body.querySelectorAll("[data-type]").forEach((b) => b.classList.toggle("is-on", b.dataset.type === rep.type));
+    const estado = body.querySelector("select");
+    estado.value = rep.state;
+    body.querySelector(".o-tabs").addEventListener("click", (e) => {
       const b = e.target.closest("[data-type]");
       if (!b) return;
       rep.type = b.dataset.type;
-      renderReports(body);
+      renderReports();
     });
-    body.querySelector(".cm-rep-state").addEventListener("change", (e) => {
-      rep.state = e.target.value;
-      renderReports(body);
+    estado.addEventListener("change", () => {
+      rep.state = estado.value;
+      renderReports();
     });
-    body.querySelector(".cm-rep-new").addEventListener("click", () => newReport(body));
+    body.querySelector("[data-nuevo]").addEventListener("click", () => {
+      if (!needLogin("Para enviar un reporte necesitas una cuenta.")) return;
+      rep.view = "nuevo";
+      renderReports();
+    });
 
     const seq = ++rep.seq;
     const res = await api("reports", rep.type ? { type: rep.type } : {});
-    const listBox = body.querySelector(".cm-rep-list");
-    if (!listBox || seq !== rep.seq) return;
-    if (!res.ok) return (listBox.innerHTML = `<p class="cm-muted">${esc(res.error)}</p>`);
+    const lista = body.querySelector(".re-lista");
+    if (!lista || seq !== rep.seq) return;
+    if (!res.ok) return (lista.innerHTML = `<p class="o-gris">${esc(res.error)}</p>`);
     const items = res.reports.filter((r) => !rep.state || (rep.state === "open" ? r.status === "open" : r.status !== "open"));
-    listBox.innerHTML = items.length
+    lista.innerHTML = items.length
       ? items
           .map(
             (r) => `
-          <button type="button" class="cm-rep" data-id="${r.id}">
-            <span class="cm-rep-type is-${r.type}">${icon(TYPES[r.type].icon)}${TYPES[r.type].name}</span>
-            <span class="cm-rep-main">
-              <b>${esc(r.title)}</b>
-              <small>${esc(r.author)}${r.authorAdmin ? " · admin" : ""} · ${when(r.createdAt)}${r.replies ? ` · ${r.replies} ${r.replies === 1 ? "respuesta" : "respuestas"}` : ""}</small>
-            </span>
-            ${r.adminReplied ? `<span class="cm-rep-adminreply" title="El administrador ha respondido">${icon("crown")}Respondido</span>` : ""}
-            <span class="cm-status is-${r.status}">${STATUS[r.type][r.status]}</span>
+          <button type="button" class="re-fila" data-id="${r.id}" title="De ${esc(r.author)}, ${when(r.createdAt)}">
+            <span>${TYPES[r.type].name}</span>
+            <b>${esc(r.title)}</b>
+            <span class="${r.status === "open" ? "" : "is-hecho"}">${STATUS[r.type][r.status]}</span>
+            <span${r.adminReplied ? ` class="is-hecho" title="Ha respondido el administrador"` : ""}>${r.replies ? `${r.replies} ${r.replies === 1 ? "respuesta" : "respuestas"}` : "Sin respuestas"}</span>
           </button>`
           )
           .join("")
-      : `<p class="cm-muted">No hay reportes con estos filtros.</p>`;
-    listBox.addEventListener("click", (e) => {
+      : `<p class="o-gris">No hay reportes de este tipo.</p>`;
+    lista.addEventListener("click", (e) => {
       const b = e.target.closest("[data-id]");
       if (!b) return;
       rep.view = Number(b.dataset.id);
-      renderReportDetail(body, rep.view);
+      renderReports();
     });
   }
 
-  async function newReport(body) {
-    if (!needLogin("Para enviar un reporte necesitas una cuenta.")) return;
+  function renderNewReport() {
     let type = rep.type || "bug";
-    let created = null;
-    await openModal({
-      eyebrow: "Comunidad",
-      title: "Nuevo reporte",
-      width: 560,
-      html: `
-        <div class="cm-new">
-          <div class="cm-seg cm-new-type">
-            ${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}" class="${k === type ? "is-active" : ""}">${icon(t.icon)}${t.name}</button>`).join("")}
-          </div>
-          <p class="cm-new-help"></p>
-          <label class="cm-field"><span>Título</span><input type="text" class="cm-new-title" maxlength="120"></label>
-          <label class="cm-field"><span>Descripción</span><textarea class="cm-new-body" rows="6" maxlength="5000"></textarea></label>
-          <p class="cm-auth-error" role="alert"></p>
-        </div>`,
-      showCancelButton: true,
-      confirmButtonText: "Enviar",
-      cancelButtonText: "Cancelar",
-      didOpen: (popup) => {
-        const help = {
-          bug: "Qué hacías y qué pasó.",
-          suggestion: "¿Qué echas en falta?",
-          question: "",
-        };
-        const setType = (t) => {
-          type = t;
-          popup.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("is-active", b.dataset.t === t));
-          popup.querySelector(".cm-new-help").textContent = help[t];
-        };
-        setType(type);
-        popup.querySelector(".cm-new-type").addEventListener("click", (e) => {
-          const b = e.target.closest("[data-t]");
-          if (b) setType(b.dataset.t);
-        });
-        popup.querySelector(".cm-new-title").focus();
-      },
-      preConfirm: async () => {
-        const popup = Swal.getPopup();
-        const err = popup.querySelector(".cm-auth-error");
-        const res = await api("createReport", {
-          type,
-          title: popup.querySelector(".cm-new-title").value,
-          body: popup.querySelector(".cm-new-body").value,
-          appVersion: window.appVersion || "",
-        });
-        if (!res.ok) {
-          err.textContent = res.error;
-          err.hidden = false;
-          return false;
-        }
-        created = res.id;
-        return true;
-      },
+    const pista = { bug: "Qué hacías y qué pasó.", suggestion: "Qué echas en falta.", question: "Qué quieres saber." };
+    body.innerHTML = `
+      ${cab("Nuevo reporte", "", vuelveAReportes)}
+      <form class="en-form re-nuevo" novalidate>
+        <div class="o-tabs">${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}">${t.name}</button>`).join("")}</div>
+        <label class="en-campo"><span>Título</span><input type="text" name="titulo" maxlength="120"></label>
+        <label class="en-campo"><span>Descripción</span><textarea name="texto" rows="6" maxlength="5000"></textarea></label>
+        <p class="en-error" role="alert"></p>
+        <div class="o-acc"><button type="submit" class="sl-btn sl-btn-primary o-jugar is-media">Enviar</button></div>
+      </form>`;
+    const form = body.querySelector("form");
+    const pon = (t) => {
+      type = t;
+      form.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("is-on", b.dataset.t === t));
+      form.texto.placeholder = pista[t];
+    };
+    pon(type);
+    form.titulo.focus();
+    body.querySelector("[data-volver]").onclick = cierraReporte;
+    form.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-t]");
+      if (b) pon(b.dataset.t);
     });
-    if (!created) return;
-    window.Achievements?.track("reports");
-    showNotification("Reporte enviado. ¡Gracias!");
-    rep.view = created;
-    renderReportDetail(body, created);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = form.querySelector("[type=submit]");
+      boton.disabled = true;
+      const res = await api("createReport", { type, title: form.titulo.value, body: form.texto.value, appVersion: window.appVersion || "" });
+      if (!form.isConnected) return;
+      if (!res.ok) {
+        boton.disabled = false;
+        form.querySelector(".en-error").textContent = res.error;
+        return;
+      }
+      window.Achievements?.track("reports");
+      showNotification("Reporte enviado. ¡Gracias!");
+      rep.view = res.id;
+      renderReports();
+    });
   }
 
-  async function renderReportDetail(body, id) {
-    body.innerHTML = `<p class="cm-muted">Cargando…</p>`;
+  async function renderReportDetail(id) {
+    body.innerHTML = `${cab("Reporte", "", vuelveAReportes)}<p class="o-gris">Cargando…</p>`;
+    body.querySelector("[data-volver]").onclick = cierraReporte;
     const res = await api("report", id);
-    if (rep.view !== id || tab !== "reports") return;
+    if (rep.view !== id || tab !== "reports" || !visible) return;
     if (!res.ok) {
-      body.innerHTML = `<p class="cm-muted">${esc(res.error)}</p>`;
+      body.querySelector("p").textContent = res.error;
       return;
     }
     const r = res.report;
-    const t = TYPES[r.type];
-    // Las respuestas del administrador van primero y destacadas.
+    // Las respuestas del administrador van primero.
     const replies = [...r.replies.filter((x) => x.admin), ...r.replies.filter((x) => !x.admin)];
     const adminActions = !me?.admin
-      ? ""
+      ? []
       : {
           bug: r.status === "solved" ? [["open", "Reabrir"]] : [["solved", "Marcar como solucionado"]],
           suggestion: r.status === "open" ? [["accepted", "Aceptar"], ["rejected", "Desechar"]] : [["open", "Volver a pendiente"]],
           question: r.status === "solved" ? [["open", "Reabrir"]] : [["solved", "Marcar como resuelta"]],
-        }[r.type]
-          .map(([st, label]) => `<button type="button" class="sl-btn ${st === "rejected" ? "sl-btn-danger-ghost" : st === "open" ? "sl-btn-ghost" : "sl-btn-primary"} sl-btn-sm" data-status="${st}">${label}</button>`)
-          .join("");
-
-    body.innerHTML = `
-      <div class="cm-detail">
-        <button type="button" class="pp-link cm-back">${icon("arrowLeft")}Volver a reportes</button>
-        <div class="cm-detail-card">
-          <div class="cm-detail-top">
-            <span class="cm-rep-type is-${r.type}">${icon(t.icon)}${t.name}</span>
-            <span class="cm-status is-${r.status}">${STATUS[r.type][r.status]}</span>
-            ${adminActions ? `<span class="cm-detail-admin">${adminActions}</span>` : ""}
-          </div>
-          <h3>${esc(r.title)}</h3>
-          <p class="cm-detail-meta">${avatar(r.author, "is-sm")}${esc(r.author)}${r.authorAdmin ? adminBadge() : ""} · ${when(r.createdAt)}${r.appVersion ? ` · v${esc(r.appVersion)}` : ""}</p>
-          <p class="cm-detail-body">${linkify(r.body)}</p>
-        </div>
-        <h4 class="cm-replies-title">${replies.length ? `${replies.length} ${replies.length === 1 ? "respuesta" : "respuestas"}` : "Sin respuestas todavía"}</h4>
-        <div class="cm-replies">
-          ${replies
-            .map(
-              (x) => `
-            <div class="cm-reply ${x.admin ? "is-admin" : ""}">
-              ${x.admin ? `<span class="cm-reply-flag">${icon("crown")}Respuesta del administrador</span>` : ""}
-              <p class="cm-detail-meta">${avatar(x.author, "is-sm")}<b>${esc(x.author)}</b>${x.admin ? adminBadge() : ""} · ${when(x.createdAt)}</p>
-              <p class="cm-detail-body">${linkify(x.body)}</p>
-            </div>`
-            )
-            .join("")}
-        </div>
-        <div class="cm-reply-box">
-          ${
-            me
-              ? `<textarea class="cm-reply-input" rows="3" maxlength="5000" placeholder="${r.type === "question" ? "Responde a esta duda…" : "Añade un comentario…"}"></textarea>
-                 <button type="button" class="sl-btn sl-btn-primary sl-btn-sm cm-reply-send">${icon("send")}Responder</button>`
-              : `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-login>${icon("user")}Inicia sesión para responder</button>`
-          }
+        }[r.type];
+    const msg = (x, extra = "") => `
+      <div class="ch-msg">
+        ${avatar(x.author)}
+        <div>
+          <p><b data-profile="${esc(x.author)}">${esc(x.author)}</b>${x.admin || x.authorAdmin ? adminBadge() : ""}<time>${when(x.createdAt)}${extra}</time></p>
+          <p class="ch-texto">${linkify(x.body)}</p>
         </div>
       </div>`;
 
-    body.querySelector(".cm-back").onclick = () => {
-      rep.view = null;
-      renderReports(body);
-    };
+    body.innerHTML = `
+      ${cab(TYPES[r.type].name, STATUS[r.type][r.status], vuelveAReportes)}
+      <div class="re-hilo">
+        <h2>${esc(r.title)}</h2>
+        ${msg(r, r.appVersion ? `, con la ${esc(r.appVersion)}` : "")}
+        ${adminActions.length ? `<div class="o-acc">${adminActions.map(([st, label]) => `<button type="button" class="o-link" data-status="${st}">${label}</button>`).join("")}</div>` : ""}
+        <h3>${replies.length ? `${replies.length} ${replies.length === 1 ? "respuesta" : "respuestas"}` : "Sin respuestas todavía"}</h3>
+        ${replies.map((x) => msg(x)).join("")}
+        <div class="ch-escribe">${
+          me
+            ? `<textarea class="cm-input" rows="1" maxlength="5000" placeholder="${r.type === "question" ? "Responde a esta duda" : "Añade un comentario"}"></textarea><button type="button" class="ch-enviar">Responder</button>`
+            : `<button type="button" class="o-link" data-login>Entrar para responder</button>`
+        }</div>
+      </div>`;
+
+    body.querySelector("[data-volver]").onclick = cierraReporte;
     body.querySelector("[data-login]")?.addEventListener("click", () => openAuth("login", "Para responder necesitas una cuenta."));
     body.querySelectorAll("[data-status]").forEach((b) =>
       b.addEventListener("click", async () => {
@@ -811,79 +796,81 @@
           return showNotification(out.error, "error");
         }
         showNotification(`Marcado como «${STATUS[r.type][b.dataset.status]}».`);
-        renderReportDetail(body, r.id);
+        renderReportDetail(r.id);
       })
     );
-    body.querySelector(".cm-reply-send")?.addEventListener("click", async (e) => {
-      const input = body.querySelector(".cm-reply-input");
+    const input = body.querySelector(".cm-input");
+    input?.addEventListener("input", () => {
+      input.style.height = "";
+      input.style.height = `${input.scrollHeight}px`;
+    });
+    body.querySelector(".ch-enviar")?.addEventListener("click", async (e) => {
       const text = input.value.trim();
       if (text.length < 2) return;
-      e.currentTarget.disabled = true;
+      const boton = e.currentTarget;
+      boton.disabled = true;
       const out = await api("replyReport", r.id, text);
       if (!out.ok) {
-        e.currentTarget.disabled = false;
+        boton.disabled = false;
         return showNotification(out.error, "error");
       }
       if (r.type === "question" && r.author !== me.username) window.Achievements?.track("answers");
-      renderReportDetail(body, r.id);
+      renderReportDetail(r.id);
     });
   }
 
   // ------------------------------------------------------------ Logros
-  function renderAchievements(body) {
+  // Cada logro es un disco: macizo si está conseguido y, si no, un aro que
+  // se va llenando. Al pasar por encima, arriba sale cómo se consigue.
+  function insigniaHtml(a, tester) {
+    const q = a.max > 1 ? Math.min(1, a.cur / a.max) : 0;
+    const L = 2 * Math.PI * 46;
+    const hecho = !!a.unlockedAt;
+    return `
+      <${tester ? "button type=\"button\"" : "div"} class="logro-uno${hecho ? " is-hecho" : ""}" data-ach="${a.id}" tabindex="0">
+        <span class="logro-disco">
+          <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46"/>${!hecho && q ? `<circle class="logro-va" cx="52" cy="52" r="46" stroke-dasharray="${q * L} ${L}" transform="rotate(-90 52 52)"/>` : ""}</svg>
+          ${icon(a.icon)}
+        </span>
+        <b>${esc(a.name)}</b>
+        <small>${hecho ? "Conseguido" : a.max > 1 ? `${a.cur} de ${a.max}` : a.done && !me ? "Entra para tenerlo" : "Pendiente"}</small>
+      </${tester ? "button" : "div"}>`;
+  }
+
+  function renderAchievements() {
     const A = window.Achievements;
-    if (!A) return (body.innerHTML = "");
+    if (!A) return;
+    const scroll = body.querySelector(".logros")?.scrollTop || 0;
     const list = A.list();
     const got = list.filter((a) => a.unlockedAt).length;
+    const tester = A.isTester();
     body.innerHTML = `
-      <div class="cm-ach">
-        <div class="cm-ach-summary">
-          <div>
-            <b>${got} de ${list.length} logros</b>
-            <span>${A.isTester() ? "Modo tester" : me ? "" : "Inicia sesión para desbloquearlos."}</span>
-          </div>
-          ${me ? "" : `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-login>${icon("user")}Entrar o crear cuenta</button>`}
-          <i class="cm-ach-bar"><em style="width:${(got / list.length) * 100}%"></em></i>
-        </div>
+      ${cab(`${got} de ${list.length} logros`, " ", me ? "" : `<button type="button" class="o-link" data-login>Entra para conseguirlos</button>`)}
+      <div class="logros">
         ${A.CATEGORIES.map((c) => {
           const items = list.filter((a) => a.cat === c.id);
-          return `
-          <section class="cm-ach-cat">
-            <h4>${esc(c.name)} <small>${items.filter((a) => a.unlockedAt).length}/${items.length}</small></h4>
-            <div class="cm-ach-grid">
-              ${items
-                .map(
-                  (a) => `
-                <div class="cm-ach-card ${a.unlockedAt ? "is-done" : ""}">
-                  <span class="cm-ach-icon">${icon(a.icon)}</span>
-                  <span class="cm-ach-text">
-                    <b>${esc(a.name)}</b>
-                    <small>${esc(a.desc)}</small>
-                    ${
-                      a.unlockedAt
-                        ? `<em>Conseguido el ${new Date(a.unlockedAt).toLocaleDateString("es-ES")}</em>`
-                        : a.max > 1
-                          ? `<i><span style="width:${(a.cur / a.max) * 100}%"></span></i><em>${a.cur} / ${a.max}</em>`
-                          : `<em>${a.done && !me ? "Listo: entra para desbloquearlo" : "Pendiente"}</em>`
-                    }
-                  </span>
-                  ${A.isTester() ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm cm-ach-toggle" data-ach-toggle="${a.id}">${a.unlockedAt ? "Quitar" : "Dar"}</button>` : ""}
-                </div>`
-                )
-                .join("")}
-            </div>
-          </section>`;
+          return `<h2>${esc(c.name)}<small>${items.filter((a) => a.unlockedAt).length} de ${items.length}</small></h2><div class="logro-grupo">${items.map((a) => insigniaHtml(a, tester)).join("")}</div>`;
         }).join("")}
       </div>`;
+    body.querySelector(".logros").scrollTop = scroll;
+    const nota = body.querySelector(".o-cab small");
+    const cuenta = (e) => {
+      const a = list.find((x) => x.id === e.target.closest("[data-ach]")?.dataset.ach);
+      nota.textContent = a ? `${a.desc}${a.unlockedAt ? ` Conseguido el ${new Date(a.unlockedAt).toLocaleDateString("es-ES")}.` : ""}` : " ";
+    };
+    const lo = body.querySelector(".logros");
+    lo.addEventListener("mouseover", cuenta);
+    lo.addEventListener("focusin", cuenta);
+    lo.addEventListener("mouseleave", cuenta);
     body.querySelector("[data-login]")?.addEventListener("click", () => openAuth("register"));
-    body.querySelectorAll("[data-ach-toggle]").forEach((b) =>
-      b.addEventListener("click", async () => {
-        const a = A.list().find((x) => x.id === b.dataset.achToggle);
+    // Testers: pulsar un logro lo da o lo quita
+    if (tester)
+      lo.addEventListener("click", async (e) => {
+        const a = A.list().find((x) => x.id === e.target.closest("[data-ach]")?.dataset.ach);
         if (!a) return;
         await A.setUnlocked(a.id, !a.unlockedAt);
-        renderAchievements(body);
-      })
-    );
+        renderAchievements();
+      });
   }
 
   // ------------------------------------------------------------ Puntuaciones
@@ -974,10 +961,9 @@
 
   async function init() {
     root = document.getElementById("cmRoot");
-    document.getElementById("accountBtn")?.addEventListener("click", () => (me ? openProfile() : openAuth()));
-    if (root) shell();
+    document.getElementById("accountBtn")?.addEventListener("click", openProfile);
     window.Achievements?.onChange(() => {
-      if (visible && tab === "achievements") renderAchievements(root.querySelector(".cm-body"));
+      if (visible && tab === "achievements") renderAchievements();
     });
 
     window.electronAPI.onCloudStatus(applyStatus);
@@ -1011,9 +997,15 @@
   window.Community = {
     setVisible(on) {
       visible = on;
-      if (on) switchTab(tab);
-      else stopChat();
+      if (on) return switchTab(tab);
+      stopChat();
+      window.Social?.cierraPerfil();
     },
+    get tab() {
+      return tab;
+    },
+    cab,
+
     openAuth,
     openProfile,
     renderAccount,

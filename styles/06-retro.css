@@ -28,16 +28,11 @@
 :root[data-effect="retro"] h1,
 :root[data-effect="retro"] h2,
 :root[data-effect="retro"] h3,
-:root[data-effect="retro"] .section-title,
 :root[data-effect="retro"] .sl-modal .sl-modal-title {
   font-family: var(--retro-title) !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
   line-height: 1.5;
-}
-
-:root[data-effect="retro"] .section-title {
-  font-size: 22px;
 }
 
 :root[data-effect="retro"] .sl-modal .sl-modal-title {
@@ -71,7 +66,6 @@
 :root[data-effect="retro"] .sl-btn,
 :root[data-effect="retro"] button.primary,
 :root[data-effect="retro"] .icon-btn,
-:root[data-effect="retro"] .filter-btn,
 :root[data-effect="retro"] .scroll-top-btn {
   border: 2px solid var(--retro-line) !important;
   box-shadow: 3px 3px 0 var(--retro-drop) !important;
@@ -79,8 +73,7 @@
 
 :root[data-effect="retro"] .sl-btn:active,
 :root[data-effect="retro"] button.primary:active,
-:root[data-effect="retro"] .icon-btn:active,
-:root[data-effect="retro"] .filter-btn:active {
+:root[data-effect="retro"] .icon-btn:active {
   transform: translate(3px, 3px) !important;
   box-shadow: none !important;
 }
@@ -91,10 +84,6 @@
 :root[data-effect="retro"] .swal2-input.sl-input {
   border: 2px solid var(--retro-line) !important;
   box-shadow: inset 3px 3px 0 var(--retro-drop) !important;
-}
-
-:root[data-effect="retro"] .settings-slider::-webkit-slider-thumb {
-  border: 2px solid var(--retro-line);
 }
 
 /* Líneas de escaneo de pantalla antigua, solo en el fondo */

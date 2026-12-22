@@ -5,7 +5,7 @@
 // ===============================
 // Historial de versiones
 // ===============================
-// Versión instalada (se enseña en Ajustes > Actualizaciones).
+// Versión instalada (se enseña en Ajustes > Versión).
 window.appVersion = "";
 async function loadAppVersion() {
   try {
@@ -81,7 +81,7 @@ function renderUpdateToast(state) {
     btn.onclick = () => {
       const act = btn.dataset.act;
       if (act === "install") window.electronAPI.installUpdate();
-      if (act === "notes") openChangelogModal();
+      if (act === "notes") openSettings("updates");
       if (act === "later") {
         updateDismissedVersion = version;
         el.classList.remove("show");
@@ -120,49 +120,21 @@ function changelogHtml(body) {
   return html;
 }
 
-async function openChangelogModal() {
+// El historial, debajo de la versión en Ajustes › Versión
+async function pintaHistorial(box) {
   const version = window.appVersion;
-  let root = null;
-
-  openModal({
-    eyebrow: "Sharingan Launcher",
-    title: "Historial de versiones",
-    html: `<div class="cl-root"><div class="sl-loading"><span class="sl-spinner"></span></div></div>`,
-    showConfirmButton: false,
-    showCloseButton: true,
-    width: 600,
-    didOpen: (popup) => (root = popup.querySelector(".cl-root")),
-  });
-
-  let releases = [];
-  try {
-    releases = (await window.electronAPI.getChangelog()) || [];
-  } catch (err) {
-    console.error(err);
-  }
-  if (!root || !root.isConnected) return;
-
+  const releases = (await window.electronAPI.getChangelog().catch(() => null)) || [];
+  if (!box.isConnected) return;
   if (!releases.length) {
-    root.innerHTML = `<p class="sl-hint cl-empty">No se ha podido cargar el historial.</p>`;
+    box.innerHTML = `<p class="o-gris">No se ha podido cargar el historial.</p>`;
     return;
   }
-
-  root.innerHTML = releases
+  box.innerHTML = releases
     .map((r) => {
-      const date = r.publishedAt
-        ? new Date(r.publishedAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })
-        : "";
-      const isCurrent = version && String(r.tag || "").replace(/^v/, "") === version;
+      const date = r.publishedAt ? new Date(r.publishedAt).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
+      const instalada = version && String(r.tag || "").replace(/^v/, "") === version;
       const lines = changelogHtml(r.body || "");
-      return `
-      <article class="cl-release ${isCurrent ? "is-current" : ""}">
-        <header class="cl-head">
-          <span class="cl-name">${escapeHtml(r.name)}</span>
-          ${isCurrent ? `<span class="cl-badge">Instalada</span>` : ""}
-          <span class="cl-date">${date}</span>
-        </header>
-        ${lines ? `<ul class="cl-list">${lines}</ul>` : ""}
-      </article>`;
+      return `<article><h2>${escapeHtml(r.name)}<small>${date}${instalada ? ". Es la que tienes" : ""}</small></h2>${lines ? `<ul>${lines}</ul>` : ""}</article>`;
     })
     .join("");
 }
@@ -183,8 +155,7 @@ function setReduceTransparency(reduced) {
   if (reduced === reduceTransparency) return;
   reduceTransparency = reduced;
   applyTheme({ theme: themeState.palette, themeEffect: themeState.effect });
-  // Si Ajustes > Tema está abierto (y no cerrándose), se repinta.
-  if (document.querySelector(".swal2-popup.st-modal:not(.swal2-hide) .st-theme-page")) openSettingsModal("theme");
+  if (enAjustes("theme")) pintaAjustes();
 }
 window.electronAPI.systemTransparency?.().then((r) => setReduceTransparency(r?.reduced)).catch(() => {});
 window.electronAPI.onSystemTransparency?.((r) => setReduceTransparency(r?.reduced));
@@ -229,37 +200,31 @@ function smoothTheme(settings) {
   document.startViewTransition(() => applyTheme(settings));
 }
 
-// Liquid Glass: Transparente o Tintado, con un control segmentado como
-// los de iOS (la píldora se desliza a la opción elegida).
+// Liquid Glass: transparente o tintado
 function glassTintHtml() {
   const sel = reduceTransparency ? "tinted" : themeState.tint;
-  const opt = (id, name, desc) => `
-    <button type="button" class="lg-seg-opt${sel === id ? " is-on" : ""}" role="radio" aria-checked="${sel === id}" data-tint="${id}" ${reduceTransparency ? "disabled" : ""}>
-      <span class="lg-seg-prev is-${id}" aria-hidden="true"><i></i></span>
-      <span class="lg-seg-text"><b>${name}</b><small>${desc}</small></span>
-    </button>`;
-  return `
-    <div class="lg-seg" role="radiogroup" aria-label="Cristal" data-sel="${sel}">
-      <span class="lg-seg-thumb" aria-hidden="true"></span>
-      ${opt("clear", "Transparente", "Se ve el fondo a través del cristal.")}
-      ${opt("tinted", "Tintado", "Más opaco y con más contraste: se lee mejor.")}
-    </div>
-    ${reduceTransparency ? `<p class="st-glass-note">${icon("info")}<span>Windows tiene quitados los efectos de transparencia, así que se usa Tintado.</span></p>` : ""}`;
+  const opt = (id, name) => `<button type="button" role="radio" aria-checked="${sel === id}" class="${sel === id ? "is-on" : ""}" data-tint="${id}" ${reduceTransparency ? "disabled" : ""}>${name}</button>`;
+  return ajFila(
+    "Cristal",
+    reduceTransparency ? "Windows tiene quitados los efectos de transparencia, así que va tintado." : "Tintado es más opaco y se lee mejor.",
+    `<div class="o-tabs" role="radiogroup" aria-label="Cristal">${opt("clear", "Transparente")}${opt("tinted", "Tintado")}</div>`
+  );
 }
 
+// Un color: su fondo con el ojo en su acento. Si el acento es más oscuro que
+// el fondo (Groudon), las aspas van del color del fondo.
 function themeSwatchHtml(p, selected) {
-  return `
-    <div class="theme-swatch${selected ? " is-selected" : ""}" data-theme-id="${p.id}" title="${p.name}">
-      <span class="theme-swatch-preview" style="background:${p.bg};">
-        <span class="theme-swatch-accent" style="background:${p.accent};"></span>
-      </span>
-      <span class="theme-swatch-name">${p.name}</span>
-    </div>`;
+  const negro = window.SLThemes.isDark(p.accent) && !window.SLThemes.isDark(p.bg) ? p.bg : "#080808";
+  return `<button type="button" role="radio" aria-checked="${selected}" class="${selected ? "is-on" : ""}" data-theme-id="${p.id}"><span style="background:${p.bg};--red-500:${p.accent};--negro:${negro}">${window.Rueda.ojoSvg()}</span>${p.name}</button>`;
 }
 
-// Cada ajuste se aplica y se guarda al momento (como un panel de
-// ajustes de Linear/Notion) - no hay Guardar/Cancelar, solo cerrar
-// con la × o Esc, porque no queda nada pendiente de confirmar.
+// Fila de Ajustes: título y explicación a la izquierda, el control a la
+// derecha. Con etiqueta "label" toda la fila pulsa el interruptor.
+function ajFila(titulo, texto, control, etiqueta = "div") {
+  return `<${etiqueta} class="aj"><span><b>${titulo}</b>${texto ? `<small>${texto}</small>` : ""}</span><span class="aj-ctl">${control}</span></${etiqueta}>`;
+}
+
+// Cada ajuste se aplica y se guarda al momento: no hay Guardar.
 async function persistSetting(patch) {
   try {
     return await window.electronAPI.setSettings(patch);
@@ -268,21 +233,21 @@ async function persistSetting(patch) {
   }
 }
 
-// Ajustes por páginas: menú a la izquierda y una página a la derecha,
-// sin scroll. Se vuelve a la última página que se miró.
+// Ajustes es una pantalla más y sus páginas van en la rueda. Se vuelve a la
+// última que se miró.
 const SETTINGS_PAGES = [
-  { id: "account", name: "Cuenta", icon: "user" },
-  { id: "general", name: "General", icon: "maximize" },
-  { id: "stores", name: "Tiendas", icon: "link", account: true },
-  { id: "theme", name: "Tema", icon: "palette", account: true },
-  { id: "discover", name: "Descubrir", icon: "grid", account: true },
-  { id: "spotify", name: "Spotify", icon: "music", account: true },
-  { id: "shortcuts", name: "Atajos de teclado", icon: "keyboard", account: true },
-  { id: "data", name: "Datos", icon: "save" },
-  { id: "updates", name: "Actualizaciones", icon: "download" },
+  { id: "account", name: "Cuenta" },
+  { id: "general", name: "General" },
+  { id: "stores", name: "Tiendas", account: true },
+  { id: "theme", name: "Tema", account: true },
+  { id: "discover", name: "Descubrir", account: true },
+  { id: "spotify", name: "Spotify", account: true },
+  { id: "shortcuts", name: "Atajos", account: true },
+  { id: "data", name: "Datos" },
+  { id: "updates", name: "Versión" },
 ];
-let settingsPage = "account";
-const OLD_SETTINGS_PAGES = { color: "theme", style: "theme" };
+let settingsPage = "general";
+const enAjustes = (pagina) => getActiveSectionId() === "settings" && (!pagina || pagina === settingsPage);
 
 // Lo personal (PokéPark, Comunidad, IA, Spotify, tiendas) solo se ve
 // con la sesión iniciada: body.is-guest oculta todo lo .needs-account.
@@ -292,17 +257,15 @@ const visibleSettingsPages = () => SETTINGS_PAGES.filter((p) => !p.account || !i
 function applyAccountGate(loggedIn) {
   if (isGuest() === !loggedIn) return;
   document.body.classList.toggle("is-guest", !loggedIn);
-  // Ajustes abiertos: se repinta el menú con las páginas que tocan.
-  if (document.querySelector(".st-modal .st-nav")) {
-    openSettingsModal(visibleSettingsPages().some((p) => p.id === settingsPage) ? settingsPage : "account");
-  }
+  // Ajustes abiertos: se repinta con las páginas que tocan.
+  if (enAjustes()) openSettings(visibleSettingsPages().some((p) => p.id === settingsPage) ? settingsPage : "account");
   if (loggedIn) return;
   loadAppSettings(); // el aspecto vuelve al de serie
   if (jarvisMode) exitJarvis();
   window.SpotifyUI?.close?.();
   const active = document.querySelector(".section.active")?.id;
   if (active === "pokepark" || active === "community") {
-    showSection("popular", document.querySelector(".topnav-item"));
+    showSection("home");
   }
 }
 window.electronAPI.onCloudStatus?.((s) => applyAccountGate(!!s?.user));
@@ -310,150 +273,93 @@ window.electronAPI.onCloudStatus?.((s) => applyAccountGate(!!s?.user));
 window.electronAPI.onCloudProfile?.(async () => {
   await loadAppSettings();
   window.SpotifyUI?.refresh?.();
-  if (document.querySelector(".st-modal .st-nav")) openSettingsModal(settingsPage);
+  if (enAjustes()) pintaAjustes();
 });
 // Al arrancar, la sesión guardada (sin esperar a la API: vale sin conexión).
 window.electronAPI.cloud("status").then((s) => applyAccountGate(!!s?.user)).catch(() => {});
+
+const interruptor = (pref, on) => `<input type="checkbox" class="st-switch" data-pref="${pref}" ${on ? "checked" : ""}>`;
+
+// Cómo quedan las dos páginas del juego, en pequeño y con el arte de uno tuyo
+const miniFicha = (modo, nombre, elegida) => `
+  <button type="button" role="radio" data-ficha="${modo}" class="${elegida ? "is-on" : ""}" aria-checked="${elegida}">
+    <span class="mini is-${modo}" aria-hidden="true"><img data-ancho="mini" alt=""><i class="mini-disco">${window.Rueda.ojoSvg()}</i><i class="mini-panel"><i></i><i></i><i></i><i></i></i></span>${nombre}
+  </button>`;
 
 const settingsPageHtml = {
   account: () => `<div class="st-account"></div>`,
   shortcuts: () => `<div class="st-shortcuts"></div>`,
   // Ventana y arranque (solo de este PC, no van con la cuenta)
   general: (s) => `
-    <div class="settings-data st-general">
-      <div class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Página del juego</p>
-          <p class="settings-update-text">Pestañas: el arte arriba y las secciones en la rueda. Mitades: el arte a la izquierda y lo demás en un panel.</p>
-        </div>
-        <div class="o-tabs st-ficha" role="radiogroup" aria-label="Página del juego">
-          ${[["pestanas", "Pestañas"], ["mitades", "Mitades"]]
-            .map(([k, l]) => `<button type="button" role="radio" data-ficha="${k}" class="${(s.gamePage || "pestanas") === k ? "is-on" : ""}" aria-checked="${(s.gamePage || "pestanas") === k}">${l}</button>`)
-            .join("")}
-        </div>
-      </div>
-      <label class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Al cerrar, seguir en la bandeja</p>
-          <p class="settings-update-text">La × esconde la ventana y el launcher sigue en la bandeja del sistema (junto al reloj). Para salir del todo: clic derecho en el icono › Salir.</p>
-        </div>
-        <input type="checkbox" class="st-switch" data-pref="closeToTray" ${s.closeToTray !== false ? "checked" : ""}>
-      </label>
-      <label class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Arrancar con Windows</p>
-          <p class="settings-update-text">Se abre en la bandeja al encender el PC, sin ventana.</p>
-        </div>
-        <input type="checkbox" class="st-switch" data-pref="startWithWindows" ${s.startWithWindows ? "checked" : ""}>
-      </label>
-      <label class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Minimizar al jugar</p>
-          <p class="settings-update-text">Al lanzar un juego, la ventana del launcher se minimiza.</p>
-        </div>
-        <input type="checkbox" class="st-switch" data-pref="minimizeOnLaunch" ${s.minimizeOnLaunch ? "checked" : ""}>
-      </label>
-      <label class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Tengo un Ayn Thor</p>
-          <p class="settings-update-text">En cada juego podrás marcar que lo vas a jugar en el Ayn Thor, y filtrarlos en la biblioteca.</p>
-        </div>
-        <input type="checkbox" class="st-switch" data-pref="hasAynThor" ${s.hasAynThor ? "checked" : ""}>
-      </label>
+    <h2>Página del juego</h2>
+    <div class="st-ficha" role="radiogroup" aria-label="Página del juego">
+      ${miniFicha("pestanas", "Pestañas", s.gamePage !== "mitades")}
+      ${miniFicha("mitades", "Mitades", s.gamePage === "mitades")}
+    </div>
+    <div class="aj-lista">
+      ${ajFila("Al cerrar, seguir en la bandeja", "La ventana se esconde junto al reloj. Para salir del todo: clic derecho en el icono y Salir.", interruptor("closeToTray", s.closeToTray !== false), "label")}
+      ${ajFila("Arrancar con Windows", "Se abre en la bandeja, sin ventana.", interruptor("startWithWindows", s.startWithWindows), "label")}
+      ${ajFila("Minimizar al jugar", "La ventana se minimiza al abrir un juego.", interruptor("minimizeOnLaunch", s.minimizeOnLaunch), "label")}
+      ${ajFila("Tengo un Ayn Thor", "Marca los juegos que vas a jugar en él y fíltralos en la biblioteca.", interruptor("hasAynThor", s.hasAynThor), "label")}
     </div>`,
   stores: () => `<div class="st-stores"></div>`,
-  // Tema: colores y estilos en la misma página (con scroll propio).
   theme: () => {
     const T = window.SLThemes;
     return `
-      <section class="st-theme-sec">
-        <p class="st-theme-head">Color</p>
-      <div class="st-colors" id="themeColors">${T.CATEGORIES.map(
-        (cat) => `
-          <div class="tp-cat">
-            <p class="tp-cat-title">${cat.name}</p>
-            ${cat.groups
-              .map(
-                (g) => `
-                  ${g.name ? `<p class="tp-sub">${g.name}</p>` : ""}
-                  <div class="theme-grid">${g.items.map((p) => themeSwatchHtml(p, p.id === themeState.palette)).join("")}</div>`
-              )
-              .join("")}
-          </div>`
+      <div class="st-colores" id="themeColors" role="radiogroup" aria-label="Color">${T.PALETTES.map((p) => themeSwatchHtml(p, p.id === themeState.palette)).join("")}</div>
+      <h2>Estilo</h2>
+      <div class="st-estilos" id="themeEffects" role="radiogroup" aria-label="Estilo">${T.EFFECTS.map(
+        (e) => `<button type="button" role="radio" aria-checked="${e.id === themeState.effect}" class="${e.id === themeState.effect ? "is-on" : ""}" data-effect-id="${e.id}" title="${escapeHtml(e.desc)}"><i>Aa</i>${e.name}</button>`
       ).join("")}</div>
-      </section>
-      <section class="st-theme-sec">
-        <p class="st-theme-head">Estilo</p>
-    <div class="tp-effects" id="themeEffects">${window.SLThemes.EFFECTS.map(
-      (e) => `
-        <div class="tp-effect${e.id === themeState.effect ? " is-selected" : ""}" data-effect-id="${e.id}">
-          <span class="tp-fx tp-fx-${e.id}" aria-hidden="true"><span class="tp-fx-pill"></span><span class="tp-fx-text">Aa</span></span>
-          <span class="tp-effect-name">${e.name}</span>
-          <span class="tp-effect-desc">${e.desc}</span>
-        </div>`
-    ).join("")}</div>
-      </section>
-      <section class="st-theme-sec st-glass-sec" ${themeState.effect === "glass" ? "" : "hidden"}>
-        <p class="st-theme-head">Cristal</p>
-        ${glassTintHtml()}
-      </section>
-      <p class="tp-soon">${icon("sparkles")}Más colores y estilos llegarán en próximas actualizaciones.</p>`;
+      <div class="aj-lista st-cristal" ${themeState.effect === "glass" ? "" : "hidden"}>${glassTintHtml()}</div>
+      <p class="o-gris">Más colores y estilos llegarán en próximas actualizaciones.</p>`;
   },
   discover: (s) => `
-    <div class="st-field">
-      <div class="settings-row-head">
-        <label for="settingsGamesPerPage">Juegos por página</label>
-        <span id="settingsGamesPerPageValue" class="settings-value">${s.gamesPerPage}</span>
-      </div>
-      <input id="settingsGamesPerPage" class="settings-slider" type="range" min="12" max="200" step="1" value="${s.gamesPerPage}" />
-      <div class="settings-row-ends"><span>12</span><span>200</span></div>
-    </div>
-    <div class="st-field">
-      <div class="settings-row-head">
-        <label for="settingsGridColumns">Juegos por fila</label>
-        <span id="settingsGridColumnsValue" class="settings-value">${s.gridColumns}</span>
-      </div>
-      <input id="settingsGridColumns" class="settings-slider" type="range" min="3" max="10" step="1" value="${s.gridColumns}" />
-      <div class="settings-row-ends"><span>3</span><span>10</span></div>
+    <div class="aj-lista">
+      ${ajFila("Juegos por página", "", `<input id="settingsGamesPerPage" type="range" min="12" max="200" step="1" value="${s.gamesPerPage}" aria-label="Juegos por página"><output>${s.gamesPerPage}</output>`)}
+      ${ajFila("Juegos por fila", "También en la biblioteca.", `<input id="settingsGridColumns" type="range" min="3" max="10" step="1" value="${s.gridColumns}" aria-label="Juegos por fila"><output>${s.gridColumns}</output>`)}
     </div>`,
   spotify: () => `<div class="st-spotify"></div>`,
   data: () => `
-    <div class="settings-data">
-      <div class="settings-data-row needs-account">
-        <div><p class="settings-data-title">Copia de partidas</p></div>
-        <button type="button" id="settingsBackupBtn" class="sl-btn sl-btn-ghost">${icon("save")}Hacer copia</button>
-      </div>
-      <div class="settings-data-row">
-        <div>
-          <p class="settings-data-title">Borrar todos los datos</p>
-          <p class="settings-update-text">Biblioteca, pasados y sagas.</p>
-        </div>
-        <button type="button" id="settingsWipeBtn" class="sl-btn sl-btn-danger-ghost">${icon("trash")}Borrar todo</button>
-      </div>
+    <div class="aj-lista">
+      <div class="needs-account">${ajFila("Copia de partidas", "Busca tus partidas guardadas y las copia donde digas.", `<button type="button" id="settingsBackupBtn" class="o-link">Hacer copia</button>`)}</div>
+      ${ajFila("Borrar todos los datos", "Biblioteca, pasados y sagas. También los de tu cuenta.", `<button type="button" id="settingsWipeBtn" class="o-link">Borrar todo</button>`)}
     </div>`,
   updates: () => `
-    <div class="st-version">
-      <span class="st-version-num">v${escapeHtml(window.appVersion || "")}</span>
-      <p id="settingsUpdateText" class="settings-update-text">Versión instalada</p>
+    <div class="aj-lista">
+      ${ajFila(escapeHtml(window.appVersion || ""), `<span id="settingsUpdateText">Es la que tienes instalada.</span>`, `<button type="button" id="settingsUpdateBtn" class="o-link">Buscar actualizaciones</button>`)}
     </div>
-    <div class="st-actions">
-      <button type="button" id="settingsUpdateBtn" class="sl-btn sl-btn-primary">${icon("download")}Buscar actualizaciones</button>
-      <button type="button" id="settingsNotesBtn" class="sl-btn sl-btn-ghost">${icon("calendar")}Historial de versiones</button>
-    </div>`,
+    <div class="st-historial"><p class="o-gris">Cargando el historial…</p></div>`,
 };
+
+// Marca la opción pulsada de un grupo
+function marcaOpcion(grupo, elegida) {
+  grupo.querySelectorAll("[role=radio]").forEach((x) => {
+    x.classList.toggle("is-on", x === elegida);
+    x.setAttribute("aria-checked", x === elegida);
+  });
+}
 
 function bindSettingsPage(id, page) {
   if (id === "general") {
-    page.querySelectorAll(".st-ficha [data-ficha]").forEach((b) =>
-      b.addEventListener("click", () => {
-        page.querySelectorAll(".st-ficha [data-ficha]").forEach((x) => {
-          x.classList.toggle("is-on", x === b);
-          x.setAttribute("aria-checked", x === b);
-        });
-        persistSetting({ gamePage: b.dataset.ficha });
-        window.GamePage?.setModo(b.dataset.ficha);
-      })
-    );
+    const fichas = page.querySelector(".st-ficha");
+    fichas.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ficha]");
+      if (!b) return;
+      marcaOpcion(fichas, b);
+      persistSetting({ gamePage: b.dataset.ficha });
+      window.GamePage?.setModo(b.dataset.ficha);
+    });
+    // El último juego jugado o, si no hay, el primero de la biblioteca
+    const juegos = [...libraryGamesCache, ...completedGamesCache];
+    const g = [...juegos].sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0))[0];
+    if (g)
+      window.Arte.ancho(g).then((a) =>
+        fichas.querySelectorAll("img").forEach((im) => {
+          im.src = a.url;
+          im.style.objectPosition = `${a.foco}% 50%`;
+        })
+      );
     page.querySelectorAll("[data-pref]").forEach((el) =>
       el.addEventListener("change", () => {
         window.electronAPI.setSettings({ [el.dataset.pref]: el.checked });
@@ -463,56 +369,51 @@ function bindSettingsPage(id, page) {
   } else if (id === "shortcuts") {
     window.Shortcuts?.renderSettings(page.querySelector(".st-shortcuts"));
   } else if (id === "account") {
-    window.Community?.renderAccount(page.querySelector(".st-account"), () => openSettingsModal("account"));
+    window.Community?.renderAccount(page.querySelector(".st-account"), () => openSettings("account"));
   } else if (id === "theme") {
+    // Lo elegido aquí: el tema tarda un poco en aplicarse y puede haber otro
+    // clic antes de que themeState lo sepa.
+    const puesto = { theme: themeState.palette, themeEffect: themeState.effect };
     const colorsEl = page.querySelector("#themeColors");
     colorsEl.addEventListener("click", (e) => {
-      const sw = e.target.closest(".theme-swatch");
+      const sw = e.target.closest("[data-theme-id]");
       if (!sw) return;
       const theme = sw.dataset.themeId;
-      colorsEl.querySelectorAll(".theme-swatch").forEach((el) => el.classList.toggle("is-selected", el === sw));
-      smoothTheme({ theme, themeEffect: themeState.effect });
+      marcaOpcion(colorsEl, sw);
+      puesto.theme = theme;
+      smoothTheme({ ...puesto });
       persistSetting({ theme });
     });
     const effectsEl = page.querySelector("#themeEffects");
+    const cristal = page.querySelector(".st-cristal");
     effectsEl.addEventListener("click", (e) => {
-      const card = e.target.closest(".tp-effect");
+      const card = e.target.closest("[data-effect-id]");
       if (!card) return;
       const themeEffect = card.dataset.effectId;
-      effectsEl.querySelectorAll(".tp-effect").forEach((el) => el.classList.toggle("is-selected", el === card));
-      smoothTheme({ theme: themeState.palette, themeEffect });
+      marcaOpcion(effectsEl, card);
+      puesto.themeEffect = themeEffect;
+      smoothTheme({ ...puesto });
       persistSetting({ themeEffect });
-      const glassSec = page.querySelector(".st-glass-sec");
-      if (glassSec) glassSec.hidden = themeEffect !== "glass";
+      cristal.hidden = themeEffect !== "glass";
     });
-    page.querySelector(".st-glass-sec")?.addEventListener("click", (e) => {
-      const b = e.target.closest(".lg-seg-opt");
+    cristal.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tint]");
       if (!b || b.disabled) return;
       const glassTint = b.dataset.tint;
-      const seg = b.closest(".lg-seg");
-      seg.dataset.sel = glassTint;
-      seg.querySelectorAll(".lg-seg-opt").forEach((o) => {
-        o.classList.toggle("is-on", o === b);
-        o.setAttribute("aria-checked", String(o === b));
-      });
-      smoothTheme({ theme: themeState.palette, themeEffect: themeState.effect, glassTint });
+      marcaOpcion(cristal, b);
+      smoothTheme({ ...puesto, glassTint });
       persistSetting({ glassTint });
     });
   } else if (id === "discover") {
+    page.querySelectorAll("input[type=range]").forEach((r) => r.addEventListener("input", () => (r.nextElementSibling.textContent = r.value)));
     const pageInput = page.querySelector("#settingsGamesPerPage");
-    const pageValue = page.querySelector("#settingsGamesPerPageValue");
-    pageInput.addEventListener("input", () => (pageValue.textContent = pageInput.value));
     pageInput.addEventListener("change", async () => {
       const saved = await persistSetting({ gamesPerPage: Math.round(Number(pageInput.value)) });
       if (saved) DISCOVER_PAGE_SIZE = saved.gamesPerPage;
-      if (document.getElementById("popular")?.classList.contains("active")) await loadDiscoverGames();
+      loadDiscoverGames();
     });
     const colsInput = page.querySelector("#settingsGridColumns");
-    const colsValue = page.querySelector("#settingsGridColumnsValue");
-    colsInput.addEventListener("input", () => {
-      colsValue.textContent = colsInput.value;
-      applyGridColumns(colsInput.value);
-    });
+    colsInput.addEventListener("input", () => applyGridColumns(colsInput.value));
     colsInput.addEventListener("change", () => persistSetting({ gridColumns: Math.round(Number(colsInput.value)) }));
   } else if (id === "stores") {
     renderStoresSettings(page.querySelector(".st-stores"));
@@ -524,7 +425,7 @@ function bindSettingsPage(id, page) {
   } else if (id === "updates") {
     const updateBtn = page.querySelector("#settingsUpdateBtn");
     const updateText = page.querySelector("#settingsUpdateText");
-    page.querySelector("#settingsNotesBtn").addEventListener("click", () => openChangelogModal());
+    pintaHistorial(page.querySelector(".st-historial"));
     updateBtn.addEventListener("click", async () => {
       updateBtn.disabled = true;
       updateText.textContent = "Buscando actualizaciones…";
@@ -552,55 +453,39 @@ async function renderStoresSettings(box, msg = "") {
   const st = (await window.electronAPI.stores("status").catch(() => null)) || {};
   const anyLinked = Object.values(st).some((x) => x?.linked);
   box.innerHTML = `
-    <div class="settings-data">
+    <div class="aj-lista">
       ${Object.entries(STORE_NAMES)
         .map(([k, name]) => {
           const s = st[k] || {};
-          return `
-            <div class="settings-data-row st-store${s.linked ? " is-on" : ""}">
-              <span class="st-store-icon">${storeLogo(k)}<span class="st-store-dot"></span></span>
-              <div>
-                <p class="settings-data-title">${name}</p>
-                <p class="settings-update-text">${s.linked ? `Vinculada${s.name ? ` · ${escapeHtml(s.name)}` : ""}` : "Sin vincular"}</p>
-              </div>
-              ${
-                s.linked
-                  ? `<button type="button" class="sl-btn sl-btn-ghost" data-store="${k}" data-act="unlink">Desvincular</button>`
-                  : `<button type="button" class="sl-btn sl-btn-primary" data-store="${k}" data-act="link">${icon("link")}Vincular</button>`
-              }
-            </div>`;
+          return ajFila(
+            name,
+            s.linked ? `Vinculada${s.name ? ` como ${escapeHtml(s.name)}` : ""}` : "Sin vincular",
+            `<button type="button" class="o-link" data-store="${k}" data-act="${s.linked ? "unlink" : "link"}">${s.linked ? "Desvincular" : "Vincular"}</button>`
+          );
         })
         .join("")}
     </div>
     ${
       anyLinked
-        ? `<p class="settings-update-text st-store-note">Vincular una cuenta no añade nada a tu biblioteca: elige tú qué juegos quieres o búscalos en Descubrir.</p>
-           <div class="st-actions">
-             <button type="button" class="sl-btn sl-btn-primary" data-act="owned">${icon("plus")}Elegir juegos de mis cuentas</button>
-             <button type="button" class="sl-btn sl-btn-ghost" data-act="import">${icon("download")}Importar instalados</button>
+        ? `<p class="o-gris">Vincular una cuenta no añade nada a tu biblioteca: elige tú qué juegos quieres.</p>
+           <div class="o-acc">
+             <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-act="owned">Elegir juegos de mis cuentas</button>
+             <button type="button" class="o-link" data-act="import">Importar los instalados</button>
            </div>`
         : ""
     }
-    <p class="settings-ai-msg">${escapeHtml(msg)}</p>`;
+    <p class="en-error" role="alert">${escapeHtml(msg)}</p>`;
   box.onclick = async (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b || box.classList.contains("is-busy")) return;
     const { act, store } = b.dataset;
-    if (act === "import") {
-      Swal.close();
-      setTimeout(() => openImportModal(), 120);
-      return;
-    }
-    if (act === "owned") {
-      Swal.close();
-      setTimeout(() => openOwnedPicker(), 120);
-      return;
-    }
+    if (act === "import") return openImportModal();
+    if (act === "owned") return openOwnedPicker();
     box.classList.add("is-busy");
     b.disabled = true;
     try {
       if (act === "link") {
-        b.lastChild.textContent = "Esperando…";
+        b.textContent = "Esperando…";
         const res = await window.electronAPI.stores("link", store);
         if (res?.ok) showNotification(`${STORE_NAMES[store]} vinculada. No se ha añadido ningún juego: elige tú cuáles.`);
         await renderStoresSettings(box, res?.ok || res?.cancelled ? "" : res?.error || "No se ha podido vincular.");
@@ -622,65 +507,25 @@ async function renderSpotifySettings(box) {
   const c = (await S.config()) || {};
   const id = c.clientId || "";
   const short = id ? `${id.slice(0, 4)}…${id.slice(-4)}` : "";
-  const state = c.connected ? "on" : id ? "half" : "off";
-  const openSp = (step, opts) => {
-    Swal.close();
-    setTimeout(() => S.open(step, opts), 120);
-  };
+  const link = (k, t) => `<button type="button" class="o-link" data-sp="${k}">${t}</button>`;
   box.innerHTML = `
-    <div class="st-sp-status is-${state}">
-      <span class="st-sp-dot"></span>
-      <div>
-        <p class="settings-data-title">${{ on: "Conectado", half: "Sin conectar", off: "Sin configurar" }[state]}</p>
-        <p class="settings-update-text">${
-          id ? `Tu app: <code>${escapeHtml(short)}</code>${c.source === "account" ? " (de tu cuenta)" : ""}` : "Conéctalo en 2 minutos con el asistente."
-        }</p>
-      </div>
-      ${
-        c.connected
-          ? `<button type="button" class="sl-btn sl-btn-primary" data-sp="player">${icon("music")}Abrir reproductor</button>`
-          : `<button type="button" class="sl-btn sl-btn-primary" data-sp="setup">${icon("music")}${id ? "Conectar" : "Empezar"}</button>`
-      }
-    </div>
-    <div class="settings-data">
-      ${
-        id
-          ? `<div class="settings-data-row">
-              <div><p class="settings-data-title">Cambiar de app</p><p class="settings-update-text">Usa otro Client ID.</p></div>
-              <button type="button" class="sl-btn sl-btn-ghost" data-sp="change">Cambiar Client ID</button>
-            </div>`
-          : ""
-      }
-      ${
-        c.connected
-          ? `<div class="settings-data-row">
-              <div><p class="settings-data-title">Desconectar</p><p class="settings-update-text">Tu app se queda guardada.</p></div>
-              <button type="button" class="sl-btn sl-btn-ghost" data-sp="disconnect">Desconectar</button>
-            </div>`
-          : ""
-      }
-      ${
-        id && c.source === "settings"
-          ? `<div class="settings-data-row">
-              <div><p class="settings-data-title">Quitar mi app</p><p class="settings-update-text">Borra el Client ID y la sesión de este PC.</p></div>
-              <button type="button" class="sl-btn sl-btn-danger-ghost" data-sp="forget">${icon("trash")}Quitar</button>
-            </div>`
-          : ""
-      }
-      <label class="settings-data-row st-sp-toggle">
-        <div><p class="settings-data-title">Botón en la barra lateral</p></div>
-        <input type="checkbox" class="st-switch" data-sp="button" ${S.buttonShown() ? "checked" : ""}>
-      </label>
-      <label class="settings-data-row st-sp-toggle">
-        <div><p class="settings-data-title">Enseñar a tus amigos lo que escuchas</p></div>
-        <input type="checkbox" class="st-switch" data-sp="share" ${S.shareShown() ? "checked" : ""}>
-      </label>
+    <div class="aj-lista">
+      ${ajFila(
+        c.connected ? "Conectado" : id ? "Sin conectar" : "Sin configurar",
+        id ? `Tu app: ${escapeHtml(short)}${c.source === "account" ? ", guardada en tu cuenta" : ""}` : "Conéctalo en 2 minutos con el asistente.",
+        c.connected ? link("player", "Abrir el reproductor") : `<button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-sp="setup">${id ? "Conectar" : "Empezar"}</button>`
+      )}
+      ${id ? ajFila("Cambiar de app", "Usa otro Client ID.", link("change", "Cambiar Client ID")) : ""}
+      ${c.connected ? ajFila("Desconectar", "Tu app se queda guardada.", link("disconnect", "Desconectar")) : ""}
+      ${id && c.source === "settings" ? ajFila("Quitar mi app", "Borra el Client ID y la sesión de este PC.", link("forget", "Quitar")) : ""}
+      ${ajFila("Spotify en el menú de arriba", "", `<input type="checkbox" class="st-switch" data-sp="button" ${S.buttonShown() ? "checked" : ""}>`, "label")}
+      ${ajFila("Enseñar a tus amigos lo que escuchas", "", `<input type="checkbox" class="st-switch" data-sp="share" ${S.shareShown() ? "checked" : ""}>`, "label")}
     </div>`;
   box.onclick = async (e) => {
     const act = e.target.closest("button[data-sp]")?.dataset.sp;
-    if (act === "player") openSp();
-    else if (act === "setup") openSp(id ? 4 : 1);
-    else if (act === "change") openSp(3, { setup: true });
+    if (act === "player") S.open();
+    else if (act === "setup") S.open(id ? 4 : 1);
+    else if (act === "change") S.open(3, { setup: true });
     else if (act === "disconnect" || act === "forget") {
       await window.electronAPI.spotify(act);
       renderSpotifySettings(box);
@@ -690,59 +535,37 @@ async function renderSpotifySettings(box) {
   box.querySelector('[data-sp="share"]').onchange = (e) => S.setShare(e.target.checked);
 }
 
-async function openSettingsModal(start) {
-  if (start) settingsPage = start;
-  settingsPage = OLD_SETTINGS_PAGES[settingsPage] || settingsPage;
+let settingsSeq = 0;
+async function pintaAjustes() {
+  const seq = ++settingsSeq;
   const settings = (await window.electronAPI.getSettings()) || {};
+  if (seq !== settingsSeq || !enAjustes()) return;
+  const pages = visibleSettingsPages();
+  const def = pages.find((p) => p.id === settingsPage) || pages[0];
+  settingsPage = def.id;
   const values = {
+    ...settings,
     gamesPerPage: settings.gamesPerPage || DISCOVER_PAGE_SIZE || 60,
     gridColumns: Number(getComputedStyle(document.documentElement).getPropertyValue("--grid-cols")) || settings.gridColumns || 5,
-    closeToTray: settings.closeToTray,
-    startWithWindows: settings.startWithWindows,
-    minimizeOnLaunch: settings.minimizeOnLaunch,
-    hasAynThor: settings.hasAynThor,
-    gamePage: settings.gamePage,
   };
-
-  await openModal({
-    showConfirmButton: false,
-    showCloseButton: true,
-    allowEscapeKey: true,
-    allowOutsideClick: true,
-    width: 880,
-    customClass: { popup: "st-modal" },
-    html: `
-      <div class="st settings-panel theme-picker">
-        <nav class="st-nav" aria-label="Secciones de ajustes">
-          <p class="st-nav-title">Ajustes</p>
-          ${visibleSettingsPages().map(
-            (p) => `<button type="button" class="st-tab" data-page="${p.id}">${icon(p.icon)}<span>${p.name}</span></button>`
-          ).join("")}
-        </nav>
-        <section class="st-page" aria-live="polite"></section>
-      </div>`,
-    didOpen: (popup) => {
-      const pageEl = popup.querySelector(".st-page");
-      const show = (id) => {
-        const pages = visibleSettingsPages();
-        const def = pages.find((p) => p.id === id) || pages[0];
-        settingsPage = def.id;
-        popup.querySelectorAll(".st-tab").forEach((t) => {
-          const on = t.dataset.page === def.id;
-          t.classList.toggle("is-active", on);
-          t.setAttribute("aria-current", on ? "page" : "false");
-        });
-        pageEl.innerHTML = `<h3 class="st-title">${def.name}</h3><div class="st-body st-${def.id}-page">${settingsPageHtml[def.id](values)}</div>`;
-        pageEl.classList.remove("is-entering");
-        void pageEl.offsetWidth;
-        pageEl.classList.add("is-entering");
-        bindSettingsPage(def.id, pageEl);
-      };
-      popup.querySelector(".st-nav").addEventListener("click", (e) => {
-        const tab = e.target.closest(".st-tab");
-        if (tab && tab.dataset.page !== settingsPage) show(tab.dataset.page);
-      });
-      show(settingsPage);
-    },
-  });
+  const root = document.getElementById("stRoot");
+  root.innerHTML = `<div class="o-pag o"><header class="o-cab"><h1>${def.name}</h1></header><div class="st st-${def.id}-page">${settingsPageHtml[def.id](values)}</div></div>`;
+  bindSettingsPage(def.id, root);
 }
+
+function openSettings(page) {
+  if (page) settingsPage = page;
+  if (enAjustes()) {
+    window.Rueda.pinta();
+    marcaTuyo();
+    pintaAjustes();
+  } else showSection("settings");
+}
+
+window.Rueda.registra("settings", () => ({
+  clase: "is-chica",
+  paso: 5.6,
+  items: visibleSettingsPages().map((p) => ({ id: p.id, label: p.name })),
+  on: visibleSettingsPages().some((p) => p.id === settingsPage) ? settingsPage : "account",
+  onPick: (id) => openSettings(id),
+}));

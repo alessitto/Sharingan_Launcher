@@ -755,12 +755,6 @@ html.sp-full-open .main-content {
   text-align: center;
 }
 
-.sp-center-logo .sp-logo {
-  width: 56px;
-  height: 56px;
-  color: var(--washi-50);
-}
-
 .sp-center-title {
   margin: 0;
   font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
@@ -773,11 +767,6 @@ html.sp-full-open .main-content {
   margin: 0;
   font-size: 13px;
   color: var(--washi-400);
-}
-
-.sp-connect .sp-logo {
-  width: 17px;
-  height: 17px;
 }
 
 .sp-idle {
@@ -1467,67 +1456,6 @@ html.sp-full-open .main-content {
   margin-top: -4px;
   background: var(--red-500);
   box-shadow: none;
-}
-
-/* Botón "Letra" de arriba */
-.sp-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  border: 1px solid rgba(var(--fg-rgb), 0.16);
-  border-radius: 999px;
-  background: rgba(var(--fg-rgb), 0.06);
-  color: var(--washi-200);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth), color 0.2s var(--ease-smooth);
-}
-
-.sp-pill[hidden] {
-  display: none;
-}
-
-.sp-pill .sp-i {
-  width: 15px;
-  height: 15px;
-}
-
-.sp-pill:hover {
-  background: rgba(var(--fg-rgb), 0.12);
-  color: var(--washi-50);
-}
-
-.sp-pill.is-on {
-  border-color: var(--red-500);
-  background: var(--red-500);
-  color: var(--on-accent);
-}
-
-/* La quiere ver, pero esta canción no tiene */
-.sp-pill.is-on.is-empty {
-  background: transparent;
-  color: var(--washi-400);
-  border-style: dashed;
-}
-
-.sp-pill:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(var(--red-500-rgb), 0.45);
-}
-
-:root[data-effect="retro"] .sp-pill,
-:root[data-effect="terminal"] .sp-pill,
-:root[data-effect="cyber"] .sp-pill {
-  border-radius: 0;
-}
-
-:root[data-effect="glass"] .sp-pill:not(.is-on) {
-  border-color: transparent;
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim);
 }
 
 @media (prefers-reduced-motion: reduce) {

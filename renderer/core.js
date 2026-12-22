@@ -236,7 +236,7 @@ function lockModalSize(popup) {
 }
 
 function openModal(opts = {}) {
-  const { eyebrow, title, customClass = {}, didOpen, didClose, ...rest } = opts;
+  const { title, customClass = {}, didOpen, didClose, ...rest } = opts;
   return Swal.fire({
     didOpen: (popup) => {
       lockModalSize(popup);
@@ -254,9 +254,7 @@ function openModal(opts = {}) {
     closeButtonHtml: icon("x"),
     showClass: { popup: "sl-modal-in" },
     hideClass: { popup: "sl-modal-out" },
-    title: title
-      ? `${eyebrow ? `<span class="sl-modal-eyebrow">${escapeHtml(eyebrow)}</span>` : ""}${escapeHtml(title)}`
-      : undefined,
+    title: title ? escapeHtml(title) : undefined,
     ...rest,
     customClass: {
       popup: `sl-modal ${customClass.popup || ""}`,
@@ -276,37 +274,30 @@ function openModal(opts = {}) {
 
 // Confirmación corta con icono propio (sin los iconos animados de
 // SweetAlert, que no pegan con el resto de la app).
-async function confirmDialog({ title, text, confirmText = "Aceptar", danger = false, iconName }) {
+async function confirmDialog({ title, text, confirmText = "Aceptar", danger = false }) {
   const { isConfirmed } = await openModal({
-    width: 420,
-    html: `
-      <div class="sl-confirm">
-        <span class="sl-confirm-icon ${danger ? "is-danger" : ""}">${icon(iconName || (danger ? "trash" : "info"))}</span>
-        <h3 class="sl-confirm-title">${escapeHtml(title)}</h3>
-        ${text ? `<p class="sl-confirm-text">${escapeHtml(text)}</p>` : ""}
-      </div>`,
+    title,
+    width: 480,
+    html: text ? `<p>${escapeHtml(text)}</p>` : "",
     showCancelButton: true,
     confirmButtonText: confirmText,
     cancelButtonText: "Cancelar",
     focusCancel: danger,
-    customClass: { popup: "sl-modal-sm", confirmButton: danger ? "sl-btn-danger" : "" },
   });
   return isConfirmed;
 }
 
+// Un aviso con un solo botón
+const avisoDialog = (title, text = "") => openModal({ title, width: 480, html: `<p>${escapeHtml(text)}</p>`, confirmButtonText: "Cerrar" });
+
 function loadingModal(title, text = "") {
   return openModal({
-    width: 400,
-    html: `
-      <div class="sl-loading">
-        <span class="sl-spinner"></span>
-        <h3 class="sl-confirm-title">${escapeHtml(title)}</h3>
-        <p class="sl-confirm-text" id="slLoadingText">${escapeHtml(text)}</p>
-      </div>`,
+    title,
+    width: 480,
+    html: `<p id="slLoadingText">${escapeHtml(text)}</p><div class="sl-cargando"></div>`,
     showConfirmButton: false,
     allowOutsideClick: false,
     allowEscapeKey: false,
-    customClass: { popup: "sl-modal-sm" },
   });
 }
 
@@ -354,17 +345,35 @@ function showSection(id, el) {
   if (id === "library") focusedContainerId = "libraryList";
   if (id === "play") focusedContainerId = "playList";
   document.body.dataset.seccion = id;
-  document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark"].includes(id));
+  document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark", "community", "settings", "entrar"].includes(id));
   document.body.classList.toggle("in-pokepark", id === "pokepark");
   if (id === "pokepark") window.PokePark?.onShow();
   else window.PokePark?.onHide?.();
   document.body.classList.toggle("in-community", id === "community");
   window.Community?.setVisible(id === "community");
+  marcaTuyo(id);
   if (id === "home") window.Home?.onShow();
   if (id === "stats") window.Stats?.onShow();
+  if (id === "settings") pintaAjustes();
   window.Rueda?.pinta();
   focusedIndex = 0;
   updateGamepadFocus(true);
+}
+
+// A la derecha del menú: tu nombre (Entrar o Ajustes › Cuenta) y Ajustes
+function marcaTuyo(id = getActiveSectionId()) {
+  const cuenta = id === "entrar" || (id === "settings" && settingsPage === "account" && !isGuest());
+  document.getElementById("accountBtn")?.classList.toggle("is-open", cuenta);
+  document.getElementById("settingsBtn")?.classList.toggle("is-open", id === "settings" && !cuenta);
+}
+
+// Para volver aquí desde una pantalla que se abre encima de cualquier otra
+// (Entrar, el perfil de alguien): devuelve la función que lo hace.
+function vueltaAqui() {
+  const id = getActiveSectionId();
+  if (id !== "game") return () => showSection(id);
+  const g = window.GamePage.actual();
+  return () => window.GamePage.open(g.id, { tab: g.tab, vuelta: true });
 }
 
 function playIntroOut(screen) {

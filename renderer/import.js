@@ -63,7 +63,6 @@ async function openImportModal() {
       title: "No se ha podido completar la búsqueda",
       text: String(err?.message || err),
       confirmText: "Reintentar",
-      iconName: "alert",
     });
     if (retry) openImportModal();
     return;
@@ -100,7 +99,7 @@ function mergeImportReport(prev, next) {
 async function openOwnedPicker(platform = null) {
   loadingModal("Buscando en tus cuentas", platform ? STORE_NAMES[platform] : "Steam, Epic Games y GOG");
   const res = await window.electronAPI.stores("available", { platforms: platform ? [platform] : undefined }).catch(() => null);
-  if (!Swal.isVisible() || !document.querySelector(".sl-loading")) return;
+  if (!Swal.isVisible() || !document.querySelector(".sl-cargando")) return;
   const list = res?.list || [];
   if (!res?.ok || !list.length) {
     Swal.close();
@@ -109,14 +108,13 @@ async function openOwnedPicker(platform = null) {
   }
   const chosen = new Set();
   const r = await openModal({
-    eyebrow: platform ? STORE_NAMES[platform] : "Tus cuentas",
     title: "Elige qué juegos añadir",
     width: 620,
     html: `
-      <div class="own-pick">
+      <div class="own-pick o">
         <div class="own-tools">
-          <label class="search-field">${icon("search")}<input type="text" class="own-q" placeholder="Buscar en tus ${list.length} juegos…" aria-label="Buscar"></label>
-          <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-all>Marcar todos</button>
+          <label class="o-busca"><input type="text" class="own-q" placeholder="Buscar en ${list.length} juegos" aria-label="Buscar" spellcheck="false"></label>
+          <button type="button" class="o-link" data-all>Marcar todos</button>
         </div>
         <div class="own-list">${list
           .map(
@@ -125,11 +123,11 @@ async function openOwnedPicker(platform = null) {
             <input type="checkbox" value="${escapeHtml(g.key)}">
             <img src="${escapeHtml(g.coverUrl || noCoverSvg(g.name))}" alt="" loading="lazy" onerror="this.onerror=null;this.src=noCoverSvg('')">
             <span>${escapeHtml(g.name)}</span>
-            ${platform ? "" : `<i title="${STORE_NAMES[g.platform]}">${storeLogo(g.platform)}</i>`}
+            ${platform ? "" : `<small>${STORE_NAMES[g.platform]}</small>`}
           </label>`
           )
           .join("")}</div>
-        <p class="sl-hint">Se añaden sin instalar, con el botón <b>Descargar</b>. También te saldrán al buscarlos en Descubrir.</p>
+        <p class="o-gris">Se añaden sin instalar, con el botón Descargar.</p>
       </div>`,
     showCancelButton: true,
     cancelButtonText: "Cancelar",
@@ -190,14 +188,14 @@ async function renderOwnedMatches(query) {
   const list = (res?.list || []).slice(0, 12);
   box.hidden = !list.length;
   box.innerHTML = list.length
-    ? `<p class="own-strip-title">${icon("link")}En tus cuentas y sin añadir</p>
+    ? `<h2>En tus cuentas y sin añadir</h2>
        <div class="own-strip">${list
          .map(
            (g) => `
          <div class="own-chip">
            <img src="${escapeHtml(g.coverUrl || noCoverSvg(g.name))}" alt="" onerror="this.onerror=null;this.src=noCoverSvg('')">
-           <span><b>${escapeHtml(g.name)}</b><small>${storeLogo(g.platform)}${STORE_NAMES[g.platform]}</small></span>
-           <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-own-add="${escapeHtml(g.key)}">${icon("plus")}Añadir</button>
+           <span><b>${escapeHtml(g.name)}</b><small>${STORE_NAMES[g.platform]}</small></span>
+           <button type="button" class="o-link" data-own-add="${escapeHtml(g.key)}">Añadir</button>
          </div>`
          )
          .join("")}</div>`
@@ -230,64 +228,36 @@ function showImportResults(report) {
     const r = report[key];
     if (!r) return "";
 
-    let state, iconName, text;
+    // Una frase por cada cosa que se sabe de esa tienda
+    const juegos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+    const frases = [];
+    const falla = r.status !== "ok";
     if (r.status === "ok") {
       const n = r.added.length;
-      state = "ok";
-      iconName = "checkCircle";
-      text = n ? `${n} ${n === 1 ? "juego nuevo" : "juegos nuevos"}` : "Sin juegos nuevos";
-      if (r.existing) text += ` · ${r.existing} ya ${r.existing === 1 ? "estaba" : "estaban"} en tu biblioteca`;
-      if (!n && !r.existing) {
-        state = "warn";
-        iconName = "alert";
-        text = "Encontrado, pero sin juegos instalados.";
-      }
-    } else if (r.status === "error") {
-      state = "error";
-      iconName = "xCircle";
-      text = r.error || "No se ha podido leer.";
-    } else {
-      state = "missing";
-      iconName = "searchX";
-      text = p.notFound;
-    }
+      if (n) frases.push(juegos(n, "juego nuevo", "juegos nuevos"));
+      if (r.existing) frases.push(`${r.existing} ya ${r.existing === 1 ? "estaba" : "estaban"} en tu biblioteca`);
+      if (!frases.length) frases.push("Encontrado, pero sin juegos instalados");
+    } else frases.push(r.status === "error" ? r.error || "No se ha podido leer" : p.notFound);
 
     // Lo de la cuenta vinculada (sin instalar): no se añade solo, se
     // dice cuántos hay y se eligen con "Elegir".
     const acc = r.account;
     const avail = acc?.status === "ok" ? acc.available || 0 : 0;
-    if (acc?.status === "ok" && state !== "ok") {
-      state = "ok";
-      iconName = "checkCircle";
-      text = avail ? "Sin juegos instalados" : "Sin juegos nuevos en tu cuenta";
-    } else if (acc?.status === "error") {
-      if (state === "ok") state = "warn";
-      text += ` · ${acc.error}`;
-    }
-    const addedNames = [...r.added, ...(acc?.added || [])];
+    if (acc?.status === "ok" && falla) frases.splice(0, 1, avail ? "Sin juegos instalados" : "Sin juegos nuevos en tu cuenta");
+    else if (acc?.status === "error") frases.push(acc.error);
+    const nuevos = [...r.added, ...(acc?.added || [])];
 
-    const needsAction = state === "missing" || state === "error";
     return `
-      <div class="imp-row is-${state}" data-key="${key}">
-        <span class="imp-row-icon">${icon(iconName)}</span>
-        <div class="imp-row-text">
-          <span class="imp-row-name">${p.label}</span>
-          <span class="imp-row-detail">${escapeHtml(text)}</span>
-          ${r.location && r.status === "ok" ? `<span class="imp-row-path">${escapeHtml(r.location)}</span>` : ""}
-          ${
-            addedNames.length
-              ? `<details class="imp-added"><summary>Ver juegos nuevos</summary><p>${addedNames.map(escapeHtml).join(", ")}</p></details>`
-              : ""
-          }
-          ${
-            avail
-              ? `<button type="button" class="imp-owned" data-owned="${key}">${icon("download")}<span>${avail} ${avail === 1 ? "juego" : "juegos"} de tu cuenta sin añadir · <b>Elegir cuáles</b></span></button>`
-              : ""
-          }
-        </div>
-        <button type="button" class="sl-btn ${needsAction ? "sl-btn-primary" : "sl-btn-ghost"} sl-btn-sm" data-pick="${key}" title="${escapeHtml(p.pickTitle)}">
-          ${icon(needsAction ? "folderOpen" : "folderPlus")}<span>${needsAction ? "Indicar carpeta" : "Otra carpeta"}</span>
-        </button>
+      <div class="aj imp-row${falla && acc?.status !== "ok" ? " is-falla" : ""}" data-key="${key}">
+        <span>
+          <b>${p.label}</b>
+          <small${r.location && r.status === "ok" ? ` title="${escapeHtml(r.location)}"` : ""}>${escapeHtml(frases.map((f) => f.replace(/\.$/, "")).join(". "))}</small>
+          ${nuevos.length ? `<details><summary>Ver los nuevos</summary><p>${nuevos.map(escapeHtml).join(", ")}</p></details>` : ""}
+        </span>
+        <span class="aj-ctl">
+          ${avail ? `<button type="button" class="o-link" data-owned="${key}">Elegir entre ${juegos(avail, "de tu cuenta", "de tu cuenta")}</button>` : ""}
+          <button type="button" class="o-link" data-pick="${key}" title="${escapeHtml(p.pickTitle)}">${falla ? "Indicar carpeta" : "Otra carpeta"}</button>
+        </span>
       </div>`;
   }
 
@@ -297,59 +267,23 @@ function showImportResults(report) {
       .filter((g) => !linked.has(String(g.id)));
     if (!list.length) return "";
     return `
-      <div class="imp-nolaunch">
-        <div class="imp-section-title">${icon("alert")}Falta el ejecutable de ${list.length === 1 ? "1 juego" : `${list.length} juegos`}</div>
-        <p class="sl-hint">No se ha encontrado su .exe. Elígelo ahora o más tarde.</p>
-        ${list
-          .map(
-            (g) => `
-          <div class="imp-nl-row">
-            <span>${escapeHtml(g.name)}</span>
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-link="${g.id}">${icon("link")}<span>Elegir .exe</span></button>
-          </div>`
-          )
-          .join("")}
-      </div>`;
+      <h2>Falta el .exe de ${list.length === 1 ? "un juego" : `${list.length} juegos`}</h2>
+      ${list.map((g) => ajFila(escapeHtml(g.name), "", `<button type="button" class="o-link" data-link="${g.id}">Elegir .exe</button>`)).join("")}`;
   }
 
   function render() {
     const reps = Object.values(report).filter(Boolean);
     const added = reps.reduce((n, r) => n + (r.added?.length || 0) + (r.account?.added?.length || 0), 0);
     const existing = reps.reduce((n, r) => n + (r.existing || 0), 0);
-    const pending = reps.some((r) => r.status !== "ok");
 
     root.innerHTML = `
-      <div class="imp-summary">
-        <span class="imp-summary-num">${added}</span>
-        <div>
-          <span class="imp-summary-title">${added === 1 ? "juego importado" : "juegos importados"}</span>
-          <span class="imp-summary-sub">${
-            [existing ? `${existing} ya estaban en tu biblioteca` : null, pending ? "Revisa abajo lo que no se ha encontrado" : null]
-              .filter(Boolean)
-              .join(" · ") || "Todo encontrado"
-          }</span>
-        </div>
-      </div>
-      <div class="imp-rows">${["steam", "epic", "gog", "none"].map(rowHtml).join("")}</div>
+      <p class="imp-total">${added ? `${added} ${added === 1 ? "juego nuevo" : "juegos nuevos"} en tu biblioteca.` : "No hay juegos nuevos."}${existing ? ` ${existing} ya los tenías.` : ""}</p>
+      ${["steam", "epic", "gog", "none"].map(rowHtml).join("")}
       ${noLaunchHtml()}
-      ${
-        ["steam", "epic", "gog"].some((k) => !report[k]?.account)
-          ? `<button type="button" class="imp-add-none" data-stores>
-              ${icon("link")}
-              <span>
-                <b>Vincular Steam, Epic o GOG</b>
-                <small>Para ver también los que no tienes instalados.</small>
-              </span>
-            </button>`
-          : ""
-      }
-      <button type="button" class="imp-add-none" data-pick="none">
-        ${icon("folderPlus")}
-        <span>
-          <b>Añadir una carpeta de juegos sin launcher</b>
-          <small>Una subcarpeta por juego.</small>
-        </span>
-      </button>`;
+      <div class="o-acc">
+        <button type="button" class="o-link" data-pick="none" title="Una subcarpeta por juego">Añadir una carpeta de juegos</button>
+        ${["steam", "epic", "gog"].some((k) => !report[k]?.account) ? `<button type="button" class="o-link" data-stores title="Para ver también los que no tienes instalados">Vincular una tienda</button>` : ""}
+      </div>`;
   }
 
   async function pick(key) {
@@ -377,10 +311,9 @@ function showImportResults(report) {
   }
 
   openModal({
-    eyebrow: "Importar",
     title: "Juegos instalados",
     width: 640,
-    html: `<div class="imp-root"></div>`,
+    html: `<div class="imp-root o"></div>`,
     confirmButtonText: "Listo",
     showCloseButton: true,
     customClass: { popup: "import-popup" },
@@ -390,7 +323,7 @@ function showImportResults(report) {
       root.addEventListener("click", async (e) => {
         if (e.target.closest("[data-stores]")) {
           Swal.close();
-          setTimeout(() => openSettingsModal("stores"), 120);
+          setTimeout(() => openSettings("stores"), 120);
           return;
         }
         const own = e.target.closest("[data-owned]");

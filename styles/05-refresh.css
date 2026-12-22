@@ -15,38 +15,6 @@
   margin: -3px !important;
 }
 
-/* Rejilla de temas más compacta: 3 x 3, muestra y nombre en línea */
-.theme-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.theme-swatch {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-}
-
-.theme-swatch-preview {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-}
-
-.theme-swatch-name {
-  font-size: 12px;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-swatch.is-selected .theme-swatch-name {
-  opacity: 1;
-  font-weight: 700;
-  color: var(--washi-50);
-}
-
 /* Hueco de la carátula mientras carga la imagen */
 .game-card .card-cover {
   background: var(--ink-800);
@@ -58,8 +26,7 @@
 }
 
 .game-card.is-skeleton .sk-cover,
-.game-card.is-skeleton .sk-line,
-.game-card.is-skeleton .sk-btn {
+.game-card.is-skeleton .sk-line {
   display: block;
   border-radius: 10px;
   background: linear-gradient(100deg, var(--ink-800) 30%, var(--ink-700) 50%, var(--ink-800) 70%) 0 0 / 300% 100%;
@@ -79,12 +46,6 @@
 .game-card.is-skeleton .sk-line.is-short {
   width: 45%;
   margin-top: 0;
-}
-
-.game-card.is-skeleton .sk-btn {
-  height: 28px;
-  margin-top: 8px;
-  border-radius: 999px;
 }
 
 @keyframes skShimmer {
@@ -133,45 +94,12 @@
   font-weight: 600;
 }
 
-/* Chip junto a un título (platinos en Juegos pasados) */
-.section-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.title-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--gold-soft);
-  border: 1px solid color-mix(in srgb, var(--gold-400) 45%, transparent);
-  color: var(--gold-400);
-  font-family: "Zen Kaku Gothic New", system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.title-chip .i {
-  width: 14px;
-  height: 14px;
-}
-
 /* El índice A-Z fijo se pega al borde de arriba del todo: con top:0 se
    quedaba a la altura del padding y las carátulas asomaban por encima. */
 :root:not([data-effect="glass"]) .index-bar {
   top: calc(-1 * var(--page-pad-y));
   background: rgba(var(--ink-900-rgb), 0.95);
   backdrop-filter: blur(16px);
-}
-
-/* Letra activa del índice de Descubrir */
-.index-btn.is-active {
-  background: var(--red-500);
-  color: var(--on-accent);
 }
 
 /* "Cargar más" mientras carga */
@@ -203,28 +131,6 @@ body.pad-in-use .game-card.gp-focused {
 
 body.pad-in-use {
   cursor: none;
-}
-
-/* Historial de versiones: sublistas, negrita y código */
-.cl-list ul {
-  margin: 2px 0 4px;
-  padding-left: 18px;
-  list-style: circle;
-}
-
-.cl-list b {
-  color: var(--washi-50);
-}
-
-.cl-list code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--ink-800);
-  font-size: 12px;
-}
-
-.cl-release.is-current .cl-name {
-  color: var(--accent-text);
 }
 
 /* Notificaciones: no tapan nada al pasar el ratón y se leen mejor */

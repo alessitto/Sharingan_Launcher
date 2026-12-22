@@ -30,36 +30,14 @@
 :root[data-effect="y2k"] h1,
 :root[data-effect="y2k"] h2,
 :root[data-effect="y2k"] h3,
-:root[data-effect="y2k"] .section-title,
 :root[data-effect="y2k"] .sl-modal .sl-modal-title {
   font-family: var(--y2k-title) !important;
   font-weight: 400 !important;
   letter-spacing: 0.02em;
 }
 
-/* Títulos cromados: banda oscura en medio, como el metal de los logos del 2000 */
-:root[data-effect="y2k"] .section-title {
-  font-size: 28px;
-  color: transparent;
-  background: linear-gradient(180deg, rgb(var(--fg-rgb)) 0%, rgba(var(--fg-rgb), 0.92) 44%, rgba(var(--fg-rgb), 0.5) 52%, rgb(var(--fg-rgb)) 80%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(0 0 10px rgba(var(--red-500-rgb), 0.55));
-}
-
 :root[data-effect="y2k"] .sl-modal .sl-modal-title {
   font-size: 20px !important;
-}
-
-:root[data-effect="y2k"] .section-eyebrow::before {
-  content: "";
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-right: 0.35em;
-  vertical-align: -0.2em;
-  background: var(--accent-text);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 
 /* Fondo: rejilla, destellos y halos del acento */
@@ -80,8 +58,7 @@
 /* Botones de gominola */
 :root[data-effect="y2k"] button.primary,
 :root[data-effect="y2k"] .sl-btn-primary,
-:root[data-effect="y2k"] .scroll-top-btn,
-:root[data-effect="y2k"] .index-btn.is-active {
+:root[data-effect="y2k"] .scroll-top-btn {
   color: var(--on-accent);
   border-color: transparent;
   border-radius: 999px;
@@ -95,8 +72,7 @@
 }
 
 :root[data-effect="y2k"] .sl-btn-ghost,
-:root[data-effect="y2k"] .icon-btn,
-:root[data-effect="y2k"] .filter-btn {
+:root[data-effect="y2k"] .icon-btn {
   border-color: transparent;
   border-radius: 999px;
   background: var(--y2k-gloss), rgba(var(--fg-rgb), 0.1);
@@ -104,8 +80,7 @@
 }
 
 :root[data-effect="y2k"] .sl-btn-ghost:hover,
-:root[data-effect="y2k"] .icon-btn:hover,
-:root[data-effect="y2k"] .filter-btn:hover {
+:root[data-effect="y2k"] .icon-btn:hover {
   background: var(--y2k-gloss), rgba(var(--fg-rgb), 0.16);
 }
 
@@ -139,25 +114,8 @@
 }
 
 :root[data-effect="y2k"] input[type="text"],
-:root[data-effect="y2k"] .discover-toolbar select,
 :root[data-effect="y2k"] .swal2-input.sl-input {
   border-radius: 999px;
   border: 1px solid rgba(var(--fg-rgb), 0.3);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
-}
-
-:root[data-effect="y2k"] .settings-slider::-webkit-slider-thumb {
-  background: var(--y2k-gloss), var(--red-500);
-  box-shadow: var(--y2k-edge), var(--y2k-glow);
-}
-
-:root[data-effect="y2k"] .tp-effect,
-:root[data-effect="y2k"] .theme-swatch {
-  border-radius: 14px;
-  background: var(--y2k-sheen), var(--ink-800);
-}
-
-:root[data-effect="y2k"] .tp-effect.is-selected,
-:root[data-effect="y2k"] .theme-swatch.is-selected {
-  box-shadow: 0 0 0 1px var(--red-500), var(--y2k-glow);
 }

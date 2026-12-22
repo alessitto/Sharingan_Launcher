@@ -1,0 +1,475 @@
+/* =====================================================================
+   Ajustes: una pantalla con sus páginas en la rueda. Cada ajuste es una
+   fila con su control a la derecha.
+   ===================================================================== */
+.st > .o-acc,
+.st > .o-gris {
+  margin-bottom: calc(var(--u) * 26);
+}
+
+.st h2 {
+  margin: calc(var(--u) * 30) 0 calc(var(--u) * 14);
+}
+
+.st > h2:first-child {
+  margin-top: 0;
+}
+
+.aj-lista {
+  max-width: calc(var(--u) * 866);
+  margin-bottom: calc(var(--u) * 26);
+}
+
+.aj {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 30);
+  min-height: calc(var(--u) * 84);
+  padding: calc(var(--u) * 10) 0;
+  border-top: 1px solid var(--linea);
+}
+
+label.aj {
+  cursor: pointer;
+}
+
+.aj > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.aj :is(b, small) {
+  display: block;
+}
+
+.aj b {
+  font-size: calc(var(--u) * 26);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.aj small {
+  font-size: calc(var(--u) * 20);
+  color: var(--gris);
+}
+
+.aj-ctl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 24);
+}
+
+.aj output {
+  min-width: 2.2em;
+  font-size: calc(var(--u) * 26);
+  font-weight: 800;
+  text-align: right;
+}
+
+.aj.is-attention b {
+  color: var(--accent-text);
+}
+
+:root .aj .ac-code {
+  width: calc(var(--u) * 120);
+  height: auto;
+  padding: 0 0 calc(var(--u) * 4);
+  border: 0;
+  border-bottom: 3px solid var(--washi-50);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  font: 500 calc(var(--u) * 26) / 1.2 var(--letra);
+  color: var(--washi-50);
+}
+
+/* Interruptor */
+:root .aj .st-switch {
+  flex: none;
+  position: relative;
+  width: calc(var(--u) * 62);
+  height: calc(var(--u) * 34);
+  margin: 0;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--washi-50) 28%, rgb(var(--bg-rgb)));
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+:root .aj .st-switch::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--u) * 4);
+  top: calc(var(--u) * 4);
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 26);
+  border-radius: 50%;
+  background: rgb(var(--bg-rgb));
+  transition: translate 0.2s;
+}
+
+:root .aj .st-switch:checked {
+  background: var(--red-500);
+}
+
+:root .aj .st-switch:checked::after {
+  translate: calc(var(--u) * 28) 0;
+  background: var(--on-accent);
+}
+
+:root .aj .st-switch:focus-visible {
+  outline: 3px solid var(--washi-50);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ Cuenta */
+.cu-yo {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 26);
+  margin: calc(var(--u) * 6) 0 calc(var(--u) * 24);
+}
+
+.cu-yo h2 {
+  margin: 0;
+  font-size: calc(var(--u) * 48);
+}
+
+:root .cu-foto {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cu-foto:is(:hover, :focus-visible) {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+}
+
+.st-account > .o-acc {
+  margin-bottom: calc(var(--u) * 30);
+}
+
+/* ------------------------------------------------------------ General: las dos páginas del juego */
+.st-ficha {
+  display: flex;
+  gap: calc(var(--u) * 26);
+  margin: 0 0 calc(var(--u) * 26);
+  padding: calc(var(--u) * 5);
+}
+
+:root .st-ficha button {
+  width: calc(var(--u) * 420);
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 calc(var(--u) * 26) / 1.3 var(--letra);
+  color: var(--gris);
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+}
+
+:root .st-ficha button.is-on {
+  font-weight: 900;
+  color: var(--washi-50);
+}
+
+.st-ficha .is-on .mini {
+  outline: calc(var(--u) * 5) solid var(--washi-50);
+}
+
+.st-ficha button:not(.is-on):hover .mini {
+  outline: calc(var(--u) * 3) solid var(--gris);
+}
+
+.mini {
+  position: relative;
+  display: block;
+  height: calc(var(--u) * 236);
+  margin-bottom: calc(var(--u) * 9);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--suave);
+}
+
+.mini i {
+  display: block;
+}
+
+.mini > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 58%;
+  object-fit: cover;
+}
+
+.mini > img:not([src]) {
+  visibility: hidden;
+}
+
+.mini.is-pestanas {
+  background: rgb(var(--bg-rgb));
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+
+.mini.is-pestanas::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58%;
+  background: linear-gradient(90deg, rgb(var(--bg-rgb)) 14%, rgba(var(--bg-rgb), 0) 60%), linear-gradient(rgba(var(--bg-rgb), 0) 50%, rgb(var(--bg-rgb)));
+}
+
+.mini.is-mitades > img {
+  width: 62%;
+  height: 100%;
+}
+
+.st-ficha .mini .mini-disco {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--u) * -252);
+  top: 50%;
+  width: calc(var(--u) * 284);
+  height: calc(var(--u) * 284);
+  transform: translateY(-50%);
+}
+
+.mini.is-mitades .mini-disco {
+  display: none;
+}
+
+.st-ficha .mini .mini-panel {
+  position: absolute;
+  z-index: 2;
+}
+
+.mini.is-pestanas .mini-panel {
+  left: calc(var(--u) * 84);
+  right: calc(var(--u) * 24);
+  bottom: calc(var(--u) * 20);
+}
+
+.mini.is-mitades .mini-panel {
+  inset: 0 0 0 62%;
+  padding: calc(var(--u) * 58) calc(var(--u) * 16) 0;
+  background: linear-gradient(var(--red-500) calc(var(--u) * 38), rgb(var(--bg-rgb)) 0);
+}
+
+.mini-panel i {
+  height: calc(var(--u) * 8);
+  margin-bottom: calc(var(--u) * 9);
+  background: color-mix(in srgb, var(--washi-50) 34%, rgb(var(--bg-rgb)));
+}
+
+.mini-panel i:nth-child(2) {
+  width: 86%;
+}
+
+.mini-panel i:nth-child(3) {
+  width: 93%;
+}
+
+.mini-panel i:nth-child(4) {
+  width: 52%;
+}
+
+.mini.is-pestanas .mini-panel i:first-child {
+  width: 24%;
+  height: calc(var(--u) * 20);
+  margin-bottom: calc(var(--u) * 18);
+  border-radius: 2px;
+  background: var(--red-500);
+}
+
+/* ------------------------------------------------------------ Tema */
+/* Letra de la muestra del estilo Retro */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../assets/fonts/press-start-2p.ttf") format("truetype");
+  font-display: swap;
+}
+
+.st-colores,
+.st-estilos {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: calc(var(--u) * 16) calc(var(--u) * 14);
+  padding: calc(var(--u) * 5);
+}
+
+.st-estilos {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  margin-bottom: calc(var(--u) * 22);
+}
+
+:root :is(.st-colores, .st-estilos) button {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 calc(var(--u) * 21) / 1.2 var(--letra);
+  color: inherit;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: none;
+}
+
+:root .st-estilos button {
+  font-size: calc(var(--u) * 19);
+}
+
+.st-colores span,
+.st-estilos i {
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 142);
+  margin-bottom: calc(var(--u) * 7);
+  border-radius: 5px;
+}
+
+.st-colores span {
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+
+.st-colores svg {
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 100);
+}
+
+:is(.st-colores span, .st-estilos i) {
+  outline: calc(var(--u) * 5) solid transparent;
+}
+
+button.is-on > :is(.st-colores span, .st-estilos i) {
+  outline-color: var(--washi-50);
+}
+
+button:not(.is-on):is(:hover, :focus-visible) > :is(.st-colores span, .st-estilos i) {
+  outline-color: var(--gris);
+}
+
+.st-estilos i {
+  height: calc(var(--u) * 92);
+  background: color-mix(in srgb, var(--washi-50) 11%, rgb(var(--bg-rgb)));
+  font: 900 calc(var(--u) * 40) / 1 "Sofia" !important;
+}
+
+.st-estilos [data-effect-id="minimal"] i {
+  font: 300 calc(var(--u) * 38) / 1 Inter, sans-serif !important;
+}
+
+.st-estilos [data-effect-id="paper"] i {
+  font: 600 calc(var(--u) * 38) / 1 Lora, serif !important;
+}
+
+.st-estilos [data-effect-id="terminal"] i {
+  font: 500 calc(var(--u) * 34) / 1 "JetBrains Mono", monospace !important;
+}
+
+.st-estilos [data-effect-id="retro"] i {
+  font: calc(var(--u) * 24) / 1 "Press Start 2P", monospace !important;
+}
+
+.st-estilos [data-effect-id="y2k"] i {
+  font: calc(var(--u) * 30) / 1 Michroma, sans-serif !important;
+}
+
+.st-estilos [data-effect-id="aero"] i {
+  font: 700 calc(var(--u) * 38) / 1 Nunito, sans-serif !important;
+}
+
+.st-estilos [data-effect-id="cyber"] i {
+  font: 700 calc(var(--u) * 34) / 1 Orbitron, sans-serif !important;
+}
+
+.st-estilos [data-effect-id="glass"] i {
+  font: 600 calc(var(--u) * 38) / 1 Inter, sans-serif !important;
+}
+
+/* ------------------------------------------------------------ Atajos */
+.st-shortcuts > .o-gris {
+  max-width: calc(var(--u) * 866);
+}
+
+.st-shortcuts .aj {
+  min-height: calc(var(--u) * 62);
+  padding: calc(var(--u) * 6) 0;
+}
+
+.st-shortcuts .aj b {
+  font-size: calc(var(--u) * 23);
+}
+
+:root .st-shortcuts .o-link {
+  font-size: calc(var(--u) * 20);
+}
+
+.sc-keys {
+  display: flex;
+  gap: calc(var(--u) * 6);
+}
+
+.sc-keys em {
+  font-style: normal;
+  color: var(--accent-text);
+}
+
+:root .sc-keys kbd {
+  padding: 0 calc(var(--u) * 9) calc(var(--u) * 1);
+  border: 0;
+  border-radius: 3px;
+  background: var(--washi-50);
+  box-shadow: none;
+  font: 700 calc(var(--u) * 19) / 1.4 var(--letra);
+  color: rgb(var(--bg-rgb));
+}
+
+/* ------------------------------------------------------------ Historial de versiones */
+.st-historial {
+  max-width: calc(var(--u) * 866);
+  user-select: text;
+}
+
+.st-historial article {
+  padding-bottom: calc(var(--u) * 10);
+}
+
+.st-historial ul {
+  margin: 0;
+  padding-left: calc(var(--u) * 22);
+}
+
+.st-historial li {
+  margin-bottom: calc(var(--u) * 5);
+  line-height: 1.4;
+}
+
+.st-historial li::marker {
+  color: var(--gris);
+}
+
+.st-historial code {
+  font: inherit;
+  font-weight: 700;
+}

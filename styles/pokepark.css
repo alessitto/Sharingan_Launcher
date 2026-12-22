@@ -9,22 +9,6 @@ body.in-pokepark .main-content {
   overflow: hidden;
 }
 
-.pp-link {
-  margin-left: auto;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-text);
-  cursor: pointer;
-}
-
-.pp-link:hover {
-  text-decoration: underline;
-}
-
 /* ------------------------------------------------------------ Parque */
 .pp-park {
   position: relative;

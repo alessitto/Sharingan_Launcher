@@ -57,7 +57,7 @@
     const found = findGame(id);
     if (!found) return showNotification("No se ha encontrado ese juego.", "error");
     const main = document.querySelector(".main-content");
-    if (!isActive()) {
+    if (!isActive() && !opts.vuelta) {
       from = { section: getActiveSectionId(), nav: document.querySelector(".topnav-item.active"), scroll: main?.scrollTop || 0 };
     }
     closeMenus();
@@ -968,12 +968,11 @@
   async function changeNexusGame() {
     const name = st.details?.name || st.game.name;
     const pick = await openModal({
-      eyebrow: "Mods",
       title: "Elegir el juego en Nexus Mods",
       width: 480,
       html: `
-        <div class="gp-nexus-pick">
-          <label class="search-field">${icon("search")}<input type="text" class="gp-nx-q" value="${esc(name)}" aria-label="Buscar juego"></label>
+        <div class="gp-nexus-pick o">
+          <label class="o-busca"><input type="text" class="gp-nx-q" value="${esc(name)}" aria-label="Buscar juego"></label>
           <div class="gp-nx-list">${loadingHtml("Buscando…")}</div>
         </div>`,
       showConfirmButton: false,
@@ -1139,11 +1138,11 @@
   // tiendas: primero entrar).
   async function linkSteam() {
     if (!window.Community?.user?.()) return window.Community?.openAuth("login", "Para vincular tu cuenta de Steam primero entra en tu cuenta del launcher.");
-    openSettingsModal("stores");
+    openSettings("stores");
     for (let i = 0; i < 60; i++) {
-      const btn = document.querySelector('.st-modal [data-store="steam"]');
+      const btn = document.querySelector('#settings [data-store="steam"]');
       if (btn) {
-        const row = btn.closest(".st-store");
+        const row = btn.closest(".aj");
         row?.classList.add("is-attention");
         row?.scrollIntoView({ block: "center" });
         btn.focus({ preventScroll: true });
@@ -1260,7 +1259,6 @@
           title: "¿Marcar como platino?",
           text: `Pasa a Juegos pasados con la corona. Hazlo solo si de verdad tienes los ${st.ach?.total || ""} logros.`,
           confirmText: "Marcar platino",
-          iconName: "crown",
         });
         if (!ok) return;
         if (await window.electronAPI.setPlatinum(st.game.id, "manual").catch(() => false)) {
@@ -1389,5 +1387,5 @@
     if (st && isActive()) render();
   }
 
-  window.GamePage = { open, back, onLeave, refresh, refreshPlay, setModo };
+  window.GamePage = { open, back, actual: () => ({ id: st.id, tab: st.tab }), onLeave, refresh, refreshPlay, setModo };
 })();

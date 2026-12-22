@@ -60,13 +60,7 @@ async function openBackupModal() {
     scan = { ok: false, error: err.message };
   }
   if (!scan?.ok) {
-    await openModal({
-      width: 440,
-      html: `<div class="sl-confirm"><span class="sl-confirm-icon is-danger">${icon("alert")}</span>
-        <h3 class="sl-confirm-title">No se pudo buscar</h3><p class="sl-confirm-text">${escapeHtml(scan?.error || "Error desconocido.")}</p></div>`,
-      confirmButtonText: "Cerrar",
-      customClass: { popup: "sl-modal-sm" },
-    });
+    await avisoDialog("No se pudo buscar", scan?.error || "Error desconocido.");
     return;
   }
 
@@ -76,13 +70,7 @@ async function openBackupModal() {
   let dir = scan.dir;
 
   if (!scan.games.length) {
-    await openModal({
-      width: 440,
-      html: `<div class="sl-confirm"><span class="sl-confirm-icon">${icon("save")}</span>
-        <h3 class="sl-confirm-title">No tienes juegos</h3><p class="sl-confirm-text">Añade juegos a tu biblioteca primero.</p></div>`,
-      confirmButtonText: "Entendido",
-      customClass: { popup: "sl-modal-sm" },
-    });
+    await avisoDialog("No tienes juegos", "Añade juegos a tu biblioteca primero.");
     return;
   }
 
@@ -95,20 +83,19 @@ async function openBackupModal() {
     </label>`;
 
   const { isConfirmed, value } = await openModal({
-    eyebrow: "Datos",
     title: "Copia de partidas",
     width: 620,
     html: `
-      <div class="bk-root">
+      <div class="bk-root o">
         ${
           found.length
             ? `<div class="bk-toolbar">
                 <span class="bk-count">${found.length} ${found.length === 1 ? "juego" : "juegos"} con partidas</span>
-                <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-bk="all">Seleccionar todo</button>
-                <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-bk="none">Deseleccionar todo</button>
+                <button type="button" class="o-link" data-bk="all">Marcar todos</button>
+                <button type="button" class="o-link" data-bk="none">Ninguno</button>
               </div>
               <div class="bk-list">${found.map((g) => row(g, true)).join("")}</div>`
-            : `<p class="sl-hint">No se han encontrado partidas.</p>`
+            : `<p>No se han encontrado partidas.</p>`
         }
         ${
           missing.length
@@ -119,7 +106,7 @@ async function openBackupModal() {
         <div class="bk-dest">
           <span class="bk-dest-label">Guardar en</span>
           <span class="bk-dest-path" title="${escapeHtml(dir)}">${escapeHtml(dir)}</span>
-          <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-bk="dir">${icon("folderOpen")}Cambiar</button>
+          <button type="button" class="o-link" data-bk="dir">Cambiar</button>
         </div>
       </div>`,
     showCancelButton: true,
@@ -169,39 +156,32 @@ async function openBackupModal() {
   }
   if (res?.ok) window.Achievements?.track("backups");
   if (!res?.ok) {
-    await openModal({
-      width: 440,
-      html: `<div class="sl-confirm"><span class="sl-confirm-icon is-danger">${icon("alert")}</span>
-        <h3 class="sl-confirm-title">No se pudo hacer la copia</h3><p class="sl-confirm-text">${escapeHtml(res?.error || "")}</p></div>`,
-      confirmButtonText: "Cerrar",
-      customClass: { popup: "sl-modal-sm" },
-    });
+    await avisoDialog("No se pudo hacer la copia", res?.error || "");
     return;
   }
 
   const ok = res.results.filter((r) => r.ok);
   const ko = res.results.filter((r) => !r.ok);
   const { isDenied } = await openModal({
-    eyebrow: "Copia de partidas",
     title: ko.length ? "Copia terminada con avisos" : "Copia terminada",
     width: 560,
     html: `
-      <div class="bk-result">
-        <p class="bk-result-dir">${icon("folderOpen")}<span>${escapeHtml(res.dir)}</span></p>
+      <div class="bk-result o">
+        <p class="o-gris">${escapeHtml(res.dir)}</p>
         ${
           ok.length
-            ? `<p class="bk-result-title is-ok">${icon("checkCircle")}Copiados (${ok.length})</p>
+            ? `<h2>Copiados<small>${ok.length}</small></h2>
                <ul class="bk-result-list">${ok
                  .map(
                    (r) =>
-                     `<li><span>${escapeHtml(r.name)}</span><span class="bk-meta">${formatSize(r.size)}${r.partial ? " · algún archivo en uso no se copió" : ""}</span></li>`
+                     `<li><span>${escapeHtml(r.name)}</span><span class="bk-meta">${formatSize(r.size)}${r.partial ? ", algún archivo en uso no se copió" : ""}</span></li>`
                  )
                  .join("")}</ul>`
             : ""
         }
         ${
           ko.length
-            ? `<p class="bk-result-title is-ko">${icon("xCircle")}Sin copia (${ko.length})</p>
+            ? `<h2>Sin copia<small>${ko.length}</small></h2>
                <ul class="bk-result-list">${ko
                  .map((r) => `<li><span>${escapeHtml(r.name)}</span><span class="bk-meta">${escapeHtml(r.error)}</span></li>`)
                  .join("")}</ul>`
@@ -209,7 +189,7 @@ async function openBackupModal() {
         }
         ${
           missing.length
-            ? `<p class="sl-hint">${missing.length} sin partidas en este equipo.</p>`
+            ? `<p class="o-gris">${missing.length} sin partidas en este equipo.</p>`
             : ""
         }
       </div>`,

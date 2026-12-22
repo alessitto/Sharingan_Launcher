@@ -530,34 +530,6 @@ summary.o-link::-webkit-details-marker {
   margin-right: auto;
 }
 
-.o-tabs {
-  display: flex;
-  gap: calc(var(--u) * 24);
-}
-
-:root .o-tabs button {
-  padding: 0 0 calc(var(--u) * 5);
-  border: 0;
-  border-bottom: calc(var(--u) * 3) solid transparent;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  font: 600 calc(var(--u) * 22) / 1.2 var(--letra);
-  color: var(--gris);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-:root .o-tabs button:is(:hover, .is-on) {
-  background: none;
-  color: var(--washi-50);
-}
-
-:root .o-tabs button.is-on {
-  border-color: var(--red-500);
-  font-weight: 800;
-}
-
 .gp-loading {
   display: flex;
   align-items: center;

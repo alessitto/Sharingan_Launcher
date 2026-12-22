@@ -37,7 +37,7 @@
         go("popular", "Descubrir");
         setTimeout(() => document.getElementById("searchInput")?.focus(), 50);
       } },
-      { id: "settings", label: "Abrir Ajustes", run: () => openSettingsModal() },
+      { id: "settings", label: "Abrir Ajustes", run: () => openSettings() },
       { id: "scroll-top", label: "Volver arriba", run: () => scrollActiveSectionToTop() },
     ] },
     { group: "Juegos", items: [
@@ -218,25 +218,24 @@
       const rows = (a) => {
         const sc = list.find((x) => x.action === a.id);
         const rec = recording?.action === a.id;
+        const link = (k, t, mas = "") => `<button type="button" class="o-link" data-sc="${k}" ${mas}>${t}</button>`;
+        const teclas = rec ? `<em>${escapeHtml(recording.msg || "Pulsa la tecla o combinación. Esc para cancelar.")}</em>` : sc ? show(sc.keys) : "";
         return `
-          <div class="sc-row${rec ? " is-recording" : ""}${sc ? " is-set" : ""}" data-action="${a.id}">
-            <span class="sc-label">${escapeHtml(a.label)}</span>
-            <span class="sc-keys">${rec ? `<em>${escapeHtml(recording.msg || "Pulsa la tecla o combinación… (Esc para cancelar)")}</em>` : sc ? show(sc.keys) : `<em>Sin asignar</em>`}</span>
-            ${
-              sc && !rec
-                ? `<button type="button" class="sc-global${sc.global ? " is-on" : ""}" data-sc="global" ${globalOk(sc.keys) ? "" : "disabled"} title="${
-                    globalOk(sc.keys) ? (sc.global ? "Global: funciona también con el launcher en segundo plano" : "Hacerlo global (también con el launcher en segundo plano)") : "Para que sea global necesita Ctrl, Alt o Win, una tecla F o una multimedia"
-                  }">${icon("globe")}</button>`
-                : ""
-            }
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-sc="${rec ? "cancel" : "set"}">${rec ? "Cancelar" : sc ? "Cambiar" : "Asignar"}</button>
-            ${sc && !rec ? `<button type="button" class="sc-del" data-sc="del" title="Quitar el atajo">${icon("x")}</button>` : ""}
+          <div class="aj" data-action="${a.id}">
+            <span><b>${escapeHtml(a.label)}</b>${sc?.global && !rec ? "<small>También con el launcher en segundo plano</small>" : ""}</span>
+            <span class="aj-ctl"><span class="sc-keys">${teclas}</span>${
+              rec
+                ? link("cancel", "Cancelar")
+                : sc
+                  ? (globalOk(sc.keys) ? link("global", sc.global ? "Solo aquí" : "En segundo plano") : "") + link("set", "Cambiar") + link("del", "Quitar")
+                  : link("set", "Asignar")
+            }</span>
           </div>`;
       };
       el.innerHTML = `
-        <p class="sc-intro">${icon("keyboard")}<span>Asigna una tecla o combinación a lo que quieras. Las marcadas como globales (${icon("globe")}) funcionan también con el launcher en segundo plano, por ejemplo mientras juegas.</span></p>
-        ${ACTIONS.map((g) => `<section class="sc-group"><h4>${escapeHtml(g.group)}</h4>${g.items.map(rows).join("")}</section>`).join("")}
-        ${list.length ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm sc-clear" data-sc="clear">${icon("trash")}Quitar todos</button>` : ""}`;
+        <p class="o-gris">Los que marques «En segundo plano» funcionan también mientras juegas. Para eso necesitan Ctrl, Alt o Win, una tecla F o una multimedia.</p>
+        ${ACTIONS.map((g) => `<h2>${escapeHtml(g.group)}</h2><div class="aj-lista">${g.items.map(rows).join("")}</div>`).join("")}
+        ${list.length ? `<div class="o-acc"><button type="button" class="o-link" data-sc="clear">Quitar todos los atajos</button></div>` : ""}`;
     };
     paint();
     el.onclick = (e) => {

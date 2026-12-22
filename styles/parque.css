@@ -386,83 +386,6 @@
 }
 
 /* ------------------------------------------------------------ Páginas */
-.pk-pag {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  padding: calc(var(--u) * 92) var(--der) 0 var(--izq);
-  background: rgb(var(--bg-rgb));
-}
-
-.pk-pag > :not(.pk-cab):not(.o-busca) {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding-bottom: calc(var(--u) * 40);
-}
-
-.pk-cab {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 30);
-  flex: none;
-  min-height: calc(var(--u) * 62);
-  margin-bottom: calc(var(--u) * 22);
-}
-
-.pk-cab h1 {
-  white-space: nowrap;
-}
-
-:root .pk-cab h1 button,
-.pk-cab h1 input {
-  display: inline;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  font: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  transform: none;
-}
-
-:root .pk-cab h1 button:hover {
-  background: none;
-  text-decoration: underline;
-  text-decoration-thickness: 4px;
-  text-underline-offset: 8px;
-}
-
-:root .pk-cab h1 input {
-  max-width: calc(var(--u) * 420);
-  border-bottom: 4px solid var(--washi-50);
-  border-radius: 0;
-  outline: none;
-}
-
-.pk-herr {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 28);
-  margin-left: auto;
-}
-
-.pk-herr .o-busca {
-  width: calc(var(--u) * 250);
-  margin: 0;
-}
-
-:root .pk-herr .o-busca input[type="search"] {
-  padding-bottom: calc(var(--u) * 4);
-  font-size: calc(var(--u) * 23);
-}
-
 .pk-dos {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--u) * 352);
@@ -470,7 +393,7 @@
   gap: calc(var(--u) * 50);
 }
 
-.pk-pag > .pk-dos:not(.o-busca):not(.pk-cab) {
+.o-pag > .pk-dos:not(.o-busca):not(.o-cab) {
   overflow: visible;
   padding-bottom: 0;
 }
@@ -620,7 +543,7 @@
   cursor: pointer;
 }
 
-:root :is(.pk-cant button, .pk-pag .o-link, .pk-pag .o-jugar):disabled {
+:root .pk-cant button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -845,7 +768,7 @@
   gap: calc(var(--u) * 50);
 }
 
-.pk-ficha .pk-cab {
+.pk-ficha .o-cab {
   position: absolute;
   right: var(--der);
   z-index: 2;
@@ -1178,7 +1101,7 @@
   padding: calc(var(--u) * 5);
 }
 
-:root .pk-seis button {
+:root .pk-seis > * {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1219,11 +1142,11 @@
 }
 
 /* ------------------------------------------------------------ Minijuegos */
-.pk-pag.is-pokedle > .pk-juego {
+.o-pag.is-pokedle > .pk-juego {
   overflow: auto;
 }
 
-.is-pokedle .pk-cab h1 {
+.is-pokedle .o-cab h1 {
   visibility: hidden;
 }
 

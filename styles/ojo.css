@@ -308,7 +308,6 @@
   margin: 0;
 }
 
-.o-h1,
 .o h1 {
   font-size: calc(var(--u) * 62);
   font-weight: var(--gordo);
@@ -316,7 +315,6 @@
   letter-spacing: -0.01em;
 }
 
-.o-h1 small,
 .o h1 small {
   margin-left: calc(var(--u) * 18);
   font: 500 calc(var(--u) * 21) / 1 var(--letra);
@@ -477,12 +475,165 @@
   font: 500 15px var(--sofia-ui);
 }
 
+/* Pestañas de texto */
+.o-tabs {
+  display: flex;
+  gap: calc(var(--u) * 24);
+}
+
+:root .o-tabs button {
+  padding: 0 0 calc(var(--u) * 5);
+  border: 0;
+  border-bottom: calc(var(--u) * 3) solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 600 calc(var(--u) * 22) / 1.2 var(--letra);
+  color: var(--gris);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:root .o-tabs button:is(:hover, .is-on) {
+  background: none;
+  color: var(--washi-50);
+}
+
+:root .o-tabs button.is-on {
+  border-color: var(--red-500);
+  font-weight: 800;
+}
+
 .logo-juego {
   display: block;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   object-position: 0 50%;
+}
+
+/* ===============================
+   Páginas con título fijo y lo de debajo con su scroll
+   (PokéPark, Comunidad, Ajustes)
+   =============================== */
+:is(#community, #settings, #entrar) {
+  position: relative;
+  height: 100%;
+}
+
+.o-pag {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 92) var(--der) 0 var(--izq);
+  background: rgb(var(--bg-rgb));
+}
+
+.o-pag > :not(.o-cab):not(.o-busca) {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: calc(var(--u) * 40);
+}
+
+.o-cab {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 30);
+  flex: none;
+  min-height: calc(var(--u) * 62);
+  margin-bottom: calc(var(--u) * 22);
+}
+
+.o-cab h1 {
+  white-space: nowrap;
+}
+
+:root .o-cab h1 button,
+.o-cab h1 input {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  transform: none;
+}
+
+:root .o-cab h1 button:hover {
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 8px;
+}
+
+:root .o-cab h1 input {
+  max-width: calc(var(--u) * 420);
+  border-bottom: 4px solid var(--washi-50);
+  border-radius: 0;
+  outline: none;
+}
+
+.o-herr {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 28);
+  margin-left: auto;
+}
+
+.o-herr .o-busca {
+  width: calc(var(--u) * 250);
+  margin: 0;
+}
+
+:root .o-herr .o-busca input[type="search"] {
+  padding-bottom: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 23);
+}
+
+:root :is(.o-link, .o-jugar):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:root .o input[type="range"] {
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 26);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--linea) 0 0) center / 100% calc(var(--u) * 6) no-repeat;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+:root .o input[type="range"]::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+
+:root .o input[type="range"]::-webkit-slider-thumb {
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 26);
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--washi-50);
+  box-shadow: none;
+  appearance: none;
+}
+
+:root .o input[type="range"]:focus-visible {
+  outline: 2px solid var(--washi-50);
+  outline-offset: 4px;
 }
 
 /* ===============================

@@ -171,8 +171,8 @@
     const el = document.createElement("div");
     el.className = "ach-toast";
     el.innerHTML = `
-      <span class="ach-toast-icon">${icon(def.icon || "trophy")}</span>
-      <span class="ach-toast-text"><small>Logro desbloqueado</small><b>${escapeHtml(def.name)}</b><em>${escapeHtml(def.desc || "")}</em></span>`;
+      <span class="ach-toast-ico">${icon(def.icon || "trophy")}</span>
+      <div><small>Logro desbloqueado</small><b>${escapeHtml(def.name)}</b>${def.desc ? `<p>${escapeHtml(def.desc)}</p>` : ""}</div>`;
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add("is-in"));
     setTimeout(() => {

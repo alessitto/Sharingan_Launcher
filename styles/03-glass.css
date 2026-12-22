@@ -65,18 +65,6 @@
   letter-spacing: -0.02em;
 }
 
-:root[data-effect="glass"] .section-title {
-  font-size: 34px;
-  letter-spacing: -0.025em;
-}
-
-:root[data-effect="glass"] .section-eyebrow {
-  color: var(--ink-300);
-  letter-spacing: 0.04em;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 /* ---------- Barra superior flotante (tab bar de iOS 26) ---------- */
 :root[data-effect="glass"] .app {
   position: relative;
@@ -94,14 +82,6 @@
   background: var(--lg-chrome);
   box-shadow: var(--lg-rim), var(--lg-shadow);
   backdrop-filter: blur(14px) saturate(180%);
-}
-
-:root[data-effect="glass"] .topnav-title {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-right: 10px;
-  border-right-color: rgba(var(--fg-rgb), 0.14);
 }
 
 :root[data-effect="glass"] .topnav-item {
@@ -208,16 +188,14 @@
 }
 
 :root[data-effect="glass"] .sl-btn-ghost,
-:root[data-effect="glass"] .icon-btn,
-:root[data-effect="glass"] .filter-btn {
+:root[data-effect="glass"] .icon-btn {
   border-color: transparent;
   background: var(--lg-fill-hover);
   box-shadow: var(--lg-rim);
 }
 
 :root[data-effect="glass"] .sl-btn-ghost:hover,
-:root[data-effect="glass"] .icon-btn:hover,
-:root[data-effect="glass"] .filter-btn:hover {
+:root[data-effect="glass"] .icon-btn:hover {
   border-color: transparent;
   background: rgba(var(--fg-rgb), 0.16);
 }
@@ -230,13 +208,11 @@
 /* Luz que sigue al ratón (la pone liquid-glass.js en --lg-x / --lg-y) */
 :root[data-effect="glass"] .sl-btn:hover,
 :root[data-effect="glass"] button:hover,
-:root[data-effect="glass"] .game-card:hover,
-:root[data-effect="glass"] .theme-swatch:hover {
+:root[data-effect="glass"] .game-card:hover {
   background-image: radial-gradient(circle 90px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255, 255, 255, 0.2), transparent 70%);
 }
 
 :root[data-effect="glass"] input[type="text"],
-:root[data-effect="glass"] .discover-toolbar select,
 :root[data-effect="glass"] .swal2-input.sl-input {
   border: none;
   background: rgba(118, 118, 128, 0.26) !important;
@@ -245,7 +221,6 @@
 }
 
 :root[data-effect="glass"] input[type="text"]:focus,
-:root[data-effect="glass"] .discover-toolbar select:focus,
 :root[data-effect="glass"] .swal2-input.sl-input:focus {
   box-shadow: 0 0 0 3px rgba(var(--red-500-rgb), 0.5);
 }
@@ -274,8 +249,7 @@
   border-radius: 16px;
 }
 
-:root[data-effect="glass"] .empty-state,
-:root[data-effect="glass"] .theme-swatch {
+:root[data-effect="glass"] .empty-state {
   border-color: transparent;
   background-color: var(--lg-fill);
   box-shadow: var(--lg-rim);
@@ -288,15 +262,6 @@
   background: var(--lg-chrome);
   box-shadow: var(--lg-rim), var(--lg-shadow);
   backdrop-filter: blur(14px) saturate(180%);
-}
-
-:root[data-effect="glass"] .index-btn {
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-effect="glass"] .index-btn:hover {
-  background: rgba(var(--fg-rgb), 0.14);
 }
 
 :root[data-effect="glass"] .notification {
@@ -356,18 +321,6 @@
   border-radius: 50%;
   background: var(--lg-fill-hover) !important;
   box-shadow: var(--lg-rim);
-}
-
-/* Paneles internos que usaban el color de fondo opaco */
-:root[data-effect="glass"] .sg-side,
-:root[data-effect="glass"] .sg-search,
-:root[data-effect="glass"] .imp-row,
-:root[data-effect="glass"] .sg-root input.sg-name:focus {
-  background: var(--lg-fill);
-}
-
-:root[data-effect="glass"] .settings-slider {
-  background: rgba(var(--fg-rgb), 0.18);
 }
 
 /* ---------- PokéPark ---------- */

@@ -424,7 +424,6 @@ async function confirmUnlink(id) {
     title: "¿Desvincular el ejecutable?",
     text: "El juego sigue en tu biblioteca.",
     confirmText: "Desvincular",
-    iconName: "link",
   });
   if (!ok) return;
 
@@ -457,15 +456,10 @@ async function openSortKeyEditor(id) {
   const currentSortKey = game.sortKey || name;
 
   const { value: newSortKey } = await openModal({
-    eyebrow: "Biblioteca",
     title: "Nombre para ordenar",
     width: 440,
     html: `
-    <div class="sortkey-modal">
-      <img src="${coverOf(game)}" alt="${escapeHtml(name)}" class="sortkey-cover">
-      <p>${escapeHtml(name)}</p>
-      <span class="sl-hint">Ej.: "Witcher 3" en vez de "The Witcher 3".</span>
-    </div>
+    <p>Cómo se ordena ${escapeHtml(name)}. Por ejemplo, «Witcher 3» en vez de «The Witcher 3».</p>
   `,
     input: "text",
     inputValue: currentSortKey,
@@ -536,7 +530,7 @@ async function openSagasModal(selectId = null) {
 
   function thumbs(saga) {
     const covers = saga.gameIds.slice(0, 3).map((id) => coverOf(byId.get(id)));
-    if (!covers.length) return `<span class="sg-thumb-empty">${icon("layers")}</span>`;
+    if (!covers.length) return `<span></span>`;
     return covers.map((c) => `<img src="${c}" alt="">`).join("");
   }
 
@@ -552,11 +546,10 @@ async function openSagasModal(selectId = null) {
             <span class="sg-item-name">${esc(s.name)}</span>
             <span class="sg-item-count">${countLabel(s.gameIds.length)}</span>
           </span>
-          <span class="sg-grip" title="Arrastra para reordenar">${icon("grip")}</span>
         </li>`
           )
           .join("")
-      : `<li class="sg-list-empty">Aún no tienes sagas.</li>`;
+      : `<li class="o-gris">Aún no tienes sagas.</li>`;
     root.querySelector(".sg-side-hint").style.display = sagas.length > 1 ? "" : "none";
   }
 
@@ -566,7 +559,6 @@ async function openSagasModal(selectId = null) {
     if (!s) {
       d.innerHTML = `
         <div class="sg-blank">
-          <span class="sg-blank-icon">${icon("layers")}</span>
           <h3>Agrupa tus juegos por saga</h3>
           <p>Se ordenan solos por fecha de lanzamiento.</p>
         </div>`;
@@ -576,28 +568,26 @@ async function openSagasModal(selectId = null) {
     const deleteHtml = confirmingDelete
       ? `<span class="sg-del-confirm">
            <span>¿Eliminar la saga? Los juegos no se borran.</span>
-           <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="del-no">Cancelar</button>
-           <button type="button" class="sl-btn sl-btn-danger sl-btn-sm" data-act="del-yes">Eliminar</button>
+           <button type="button" class="o-link" data-act="del-no">Cancelar</button>
+           <button type="button" class="o-link" data-act="del-yes">Eliminar</button>
          </span>`
-      : `<button type="button" class="icon-btn sg-del" data-act="del" title="Eliminar saga" aria-label="Eliminar saga">${icon("trash")}</button>`;
+      : `<button type="button" class="o-link" data-act="del">Eliminar</button>`;
 
     d.innerHTML = `
       <div class="sg-head">
         <div class="sg-name-wrap" title="Haz clic para renombrar">
           <input type="text" class="sg-name" value="${esc(s.name)}" maxlength="80" spellcheck="false" aria-label="Nombre de la saga">
-          ${icon("pencil", "sg-name-icon")}
         </div>
         <div class="sg-head-actions">
-          ${confirmingDelete ? "" : `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm needs-account ${aiThinking ? "is-loading" : ""}" data-act="ai-sort" title="Ordenar por historia con IA" ${aiThinking ? "disabled" : ""}>${icon("sparkles")}<span>${aiThinking ? "Pensando…" : "Orden con IA"}</span></button>`}
-          ${confirmingDelete ? "" : `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="sort" title="Ordenar por fecha de lanzamiento">${icon("calendar")}<span>Ordenar por lanzamiento</span></button>`}
+          ${confirmingDelete ? "" : `<button type="button" class="o-link needs-account" data-act="ai-sort" title="Lo propone la IA" ${aiThinking ? "disabled" : ""}>${aiThinking ? "Pensando…" : "Ordenar por historia"}</button>`}
+          ${confirmingDelete ? "" : `<button type="button" class="o-link" data-act="sort">Ordenar por lanzamiento</button>`}
           ${deleteHtml}
         </div>
       </div>
       <ol class="sg-games"></ol>
       <div class="sg-add">
-        <label class="sg-search">
-          ${icon("search")}
-          <input type="text" class="sg-search-input" placeholder="Añadir juegos: busca en tu biblioteca" value="${esc(query)}">
+        <label class="o-busca">
+          <input type="text" class="sg-search-input" placeholder="Busca juegos para añadirlos" spellcheck="false" value="${esc(query)}">
         </label>
         <div class="sg-results"></div>
       </div>`;
@@ -620,11 +610,11 @@ async function openSagasModal(selectId = null) {
     if (aiProposal) {
       ol.innerHTML =
         `<li class="sg-ai">
-          <span class="sg-ai-head">${icon("sparkles")}<b>Orden cronológico propuesto por la IA</b></span>
+          <b>Este es el orden de la historia, según la IA</b>
           <span class="sg-ai-summary">${esc(aiProposal.summary)}</span>
           <span class="sg-ai-actions">
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="ai-discard">Descartar</button>
-            <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-act="ai-apply">${icon("check")}Aplicar este orden</button>
+            <button type="button" class="o-link" data-act="ai-apply">Ponerlo así</button>
+            <button type="button" class="o-link" data-act="ai-discard">Descartar</button>
           </span>
         </li>` +
         aiProposal.order
@@ -650,21 +640,20 @@ async function openSagasModal(selectId = null) {
       ? s.gameIds
           .map((gid, i) => {
             const g = byId.get(gid);
-            const meta = [releaseYear(g), doneIds.has(gid) ? "Pasado" : null].filter(Boolean).join(" · ");
+            const meta = [releaseYear(g), doneIds.has(gid) ? "Pasado" : null].filter(Boolean).join(", ");
             return `
           <li class="sg-game" draggable="true" data-gid="${gid}">
-            <span class="sg-grip" title="Arrastra para reordenar">${icon("grip")}</span>
             <span class="sg-game-pos">${i + 1}</span>
             <img class="sg-game-cover" src="${coverOf(g)}" alt="">
             <span class="sg-game-text">
               <span class="sg-game-name">${esc(g?.name || "Juego eliminado")}</span>
               <span class="sg-game-meta">${meta || "Sin fecha de lanzamiento"}</span>
             </span>
-            <button type="button" class="icon-btn sg-game-remove" data-act="remove" data-gid="${gid}" title="Quitar de la saga" aria-label="Quitar de la saga">${icon("x")}</button>
+            <button type="button" class="o-link" data-act="remove" data-gid="${gid}">Quitar</button>
           </li>`;
           })
           .join("")
-      : `<li class="sg-games-empty">${icon("plus")}<span>Saga vacía. Añade sus juegos desde abajo.</span></li>`;
+      : `<li class="o-gris">Saga vacía. Añade sus juegos desde abajo.</li>`;
   }
 
   function renderResults() {
@@ -677,14 +666,14 @@ async function openSagasModal(selectId = null) {
     let heading;
     if (q) {
       list = list.filter((g) => norm(g.name).includes(q));
-      heading = `${icon("search")}Resultados`;
+      heading = "Resultados";
     } else {
       // Sugerencias: juegos cuyo nombre contiene el de la saga, más los
       // que la formaban si se creó desde una saga sugerida.
       const sn = norm(s.name);
       const extra = new Set(suggestedFor.get(s.id) || []);
       list = list.filter((g) => (sn && norm(g.name).includes(sn)) || extra.has(Number(g.id)));
-      heading = `${icon("sparkles")}Sugerencias para esta saga`;
+      heading = "Puede que falten";
     }
     list = list
       .sort((a, b) => String(a.name).localeCompare(String(b.name), "es", { numeric: true }))
@@ -692,13 +681,13 @@ async function openSagasModal(selectId = null) {
 
     if (!list.length) {
       box.innerHTML = q
-        ? `<p class="sg-results-empty">Ningún juego de tu biblioteca coincide con "${esc(query)}".</p>`
+        ? `<p class="o-gris">No tienes ningún juego que se llame así.</p>`
         : "";
       return;
     }
 
     box.innerHTML = `
-      <span class="sg-results-title">${heading}</span>
+      <h3>${heading}</h3>
       <div class="sg-results-grid">
         ${list
           .map((g) => {
@@ -710,7 +699,6 @@ async function openSagasModal(selectId = null) {
               <span class="sg-result-name">${esc(g.name)}</span>
               ${owner ? `<span class="sg-result-meta">Ahora en ${esc(owner.name)}</span>` : ""}
             </span>
-            <span class="sg-result-add">${icon("plus")}</span>
           </button>`;
           })
           .join("")}
@@ -721,7 +709,7 @@ async function openSagasModal(selectId = null) {
     const box = root.querySelector(".sg-sugs");
     if (!box) return;
     if (suggestions === null) {
-      box.innerHTML = `<p class="sg-sugs-loading"><span class="sl-spinner"></span>Buscando sagas en tu biblioteca…</p>`;
+      box.innerHTML = `<p class="o-gris">Buscando sagas en tu biblioteca…</p>`;
       return;
     }
     const taken = new Set(sagas.map((x) => norm(x.name)));
@@ -731,7 +719,7 @@ async function openSagasModal(selectId = null) {
       return;
     }
     box.innerHTML = `
-      <span class="sg-sugs-title">${icon("sparkles")}Sagas sugeridas</span>
+      <h3>Sagas que podrías crear</h3>
       <ul class="sg-sugs-list">
         ${suggestions
           .map(
@@ -741,8 +729,8 @@ async function openSagasModal(selectId = null) {
               <span class="sg-sug-name">${esc(x.name)}</span>
               <span class="sg-sug-meta">${countLabel(x.gameIds.length)} de tu biblioteca</span>
             </span>
-            <button type="button" class="icon-btn sg-sug-yes" data-act="sug-yes" data-idx="${i}" title="Crear la saga" aria-label="Crear la saga">${icon("check")}</button>
-            <button type="button" class="icon-btn sg-sug-no" data-act="sug-no" data-idx="${i}" title="No sugerir más" aria-label="No sugerir más">${icon("x")}</button>
+            <button type="button" class="o-link" data-act="sug-yes" data-idx="${i}">Crear</button>
+            <button type="button" class="o-link" data-act="sug-no" data-idx="${i}" title="No sugerir más">No</button>
           </li>`
           )
           .join("")}
@@ -888,13 +876,13 @@ async function openSagasModal(selectId = null) {
           showNotification(`"${s.name}" ordenada en orden cronológico.`);
         });
       } else if (act === "sort") {
-        btn.classList.add("is-loading");
+        btn.disabled = true;
         run(async () => {
           await refresh(await window.electronAPI.sortSagaByRelease(s.id));
           renderList();
           renderGames();
           showNotification(`"${s.name}" ordenada por fecha de lanzamiento.`);
-        });
+        }).finally(() => (btn.disabled = false));
       } else if (act === "del") {
         confirmingDelete = true;
         renderDetail();
@@ -980,18 +968,17 @@ async function openSagasModal(selectId = null) {
   }
 
   await openModal({
-    eyebrow: "Biblioteca",
     title: "Sagas",
     width: 1000,
     html: `
-      <div class="sg-root">
+      <div class="sg-root o">
         <aside class="sg-side">
           <form class="sg-new">
             <input type="text" class="sg-new-input" placeholder="Nueva saga" maxlength="80" aria-label="Nombre de la nueva saga">
-            <button type="submit" class="sl-btn sl-btn-primary sl-btn-sm" title="Crear saga">${icon("plus")}<span>Crear</span></button>
+            <button type="submit" class="o-link">Crear</button>
           </form>
           <ul class="sg-list"></ul>
-          <p class="sg-side-hint">Arrastra para cambiar el orden.</p>
+          <p class="sg-side-hint o-gris">Arrastra para cambiar el orden.</p>
           <div class="sg-sugs"></div>
         </aside>
         <section class="sg-detail"></section>
@@ -1027,11 +1014,10 @@ async function openAddToSagaModal(gameId) {
   let chosen = null;
 
   await openModal({
-    eyebrow: "Añadir a una saga",
-    title: game?.name || "Juego",
-    width: 460,
+    title: `Añadir ${game?.name || "el juego"} a una saga`,
+    width: 560,
     html: `
-      <div class="sg-pick">
+      <div class="sg-pick o">
         ${
           sagas.length
             ? `<div class="sg-pick-list">
@@ -1039,19 +1025,17 @@ async function openAddToSagaModal(gameId) {
                   .map(
                     (s) => `
                   <button type="button" class="sg-pick-item" data-id="${s.id}">
-                    ${icon("layers")}
-                    <span class="sg-pick-name">${escapeHtml(s.name)}</span>
-                    <span class="sg-pick-count">${s.gameIds.length}</span>
+                    <b>${escapeHtml(s.name)}</b><small>${s.gameIds.length} ${s.gameIds.length === 1 ? "juego" : "juegos"}</small>
                   </button>`
                   )
                   .join("")}
               </div>
-              <div class="sg-pick-or"><span>o crea una nueva</span></div>`
+              <h2>O crea una nueva</h2>`
             : ""
         }
         <form class="sg-pick-new">
           <input type="text" placeholder="Nombre de la saga" maxlength="80" aria-label="Nombre de la saga">
-          <button type="submit" class="sl-btn sl-btn-primary sl-btn-sm">${icon("plus")}<span>Crear y añadir</span></button>
+          <button type="submit" class="o-link">Crear y añadir</button>
         </form>
       </div>`,
     showConfirmButton: false,

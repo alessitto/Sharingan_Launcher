@@ -2,7 +2,7 @@
 // Amigos, perfiles y opciones de la cuenta (desde la 4.1)
 // =====================================================================
 // - Amigos: lista con quién está conectado y a qué juega, solicitudes
-//   (pestaña Amigos de Comunidad) y los conectados en la barra lateral.
+//   (página Amigos de Comunidad) y, al lado del chat, quién está jugando.
 // - Presencia: cada minuto (y al abrir o cerrar un juego o cambiar de
 //   canción) se manda a qué juegas y qué escuchas en Spotify (4.3.3, se
 //   puede quitar en Ajustes › Spotify); solo lo ven tus amigos.
@@ -25,8 +25,7 @@
 
   // Lo que hace un amigo, en una línea: jugar va antes que escuchar.
   const statusText = (f) =>
-    f.playing ? `Jugando a ${f.playing.name}` : f.listening ? `Escuchando ${f.listening.name}${f.listening.artists ? ` · ${f.listening.artists}` : ""}` : f.online ? "En línea" : "";
-  const statusClass = (f) => (f.playing ? "is-playing" : f.listening ? "is-listening" : f.online ? "is-online" : "");
+    f.playing ? `Jugando a ${f.playing.name}` : f.listening ? `Escuchando ${f.listening.name}${f.listening.artists ? `, de ${f.listening.artists}` : ""}` : f.online ? "En línea" : "";
   let pollTimer = 0;
 
   // ------------------------------------------------------------ Amigos
@@ -40,7 +39,10 @@
     if (res.ok) data = { friends: res.friends || [], incoming: res.incoming || [], outgoing: res.outgoing || [] };
     paintSide();
     window.Home?.refreshFriends?.();
-    if (tabBody?.isConnected) renderFriendsTab(tabBody);
+    // Sin tocar lo que se esté escribiendo ni el perfil que se esté viendo
+    if (tabBody?.isConnected && !perfil && !buscando) renderFriendsTab(tabBody);
+    pintaConectados(document.querySelector(".ch-amigos"));
+    if (getActiveSectionId() === "community") window.Rueda?.pinta();
     return data;
   }
 
@@ -50,73 +52,114 @@
     if (badge) badge.textContent = data.incoming.length ? String(data.incoming.length) : "";
   }
 
+  // El juego de alguien, como lo espera Arte. Si también lo tienes tú, con
+  // su imagen y su logotipo de Steam.
+  function juegoDe(f) {
+    const { igdbId, name, cover } = f.playing;
+    const mio = igdbId && [...libraryGamesCache, ...completedGamesCache].find((g) => Number(window.Arte.igdbIdDe(g)) === Number(igdbId));
+    return { id: `amigo-${igdbId || name}`, igdbId, name, coverUrl: cover || "", steamAppId: mio?.steamAppId };
+  }
+
+  // "Juega desde hace 40 minutos"
+  function desde(iso) {
+    const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (m < 60) return `desde hace ${m} ${m === 1 ? "minuto" : "minutos"}`;
+    const h = Math.round(m / 60);
+    return `desde hace ${h} ${h === 1 ? "hora" : "horas"}`;
+  }
+
+  // Un amigo jugando: el arte de su juego a sangre, con su nombre encima
+  const escena = (f, grande) => `
+    <button type="button" class="am-escena" data-profile="${esc(f.username)}">
+      <img data-ancho="${esc(juegoDe(f).id)}" alt="">
+      ${grande ? `<span class="am-juego" data-logo="${esc(juegoDe(f).id)}">${esc(f.playing.name)}</span>` : ""}
+      <span class="am-quien"><b>${esc(f.username)}</b>${grande ? `Juega ${f.playing.since ? desde(f.playing.since) : "ahora"}` : `Jugando a ${esc(f.playing.name)}`}</span>
+    </button>`;
+
+  // Al lado del chat: los amigos que están jugando (o, si no, conectados)
+  function pintaConectados(box) {
+    if (!box) return;
+    const dentro = data.friends.filter((f) => f.online);
+    const jugando = dentro.filter((f) => f.playing).slice(0, 3);
+    const resto = dentro.filter((f) => !jugando.includes(f)).slice(0, jugando.length ? 3 : 8);
+    const clave = JSON.stringify([jugando, resto]);
+    if (box.dataset.clave === clave) return;
+    box.dataset.clave = clave;
+    box.hidden = !dentro.length;
+    box.innerHTML = `<h2>Amigos conectados</h2>${resto.map((f) => persona(f)).join("")}${jugando.map((f) => escena(f)).join("")}`;
+    window.Arte.rellena(box, jugando.map(juegoDe));
+  }
+
+  const persona = (f, acciones = "", texto = statusText(f)) => `
+    <div class="am-fila">
+      <button type="button" data-profile="${esc(f.username)}">${avatar(f.username, "", f)}<span><b>${esc(f.username)}</b><small title="${esc(texto)}">${esc(texto)}</small></span></button>
+      ${acciones}
+    </div>`;
+
   let tabBody = null;
+  let perfil = null; // { username, volver } mientras se mira el de alguien
+  let buscando = null; // "add" o "ver": se está escribiendo un nombre
+
   function renderFriendsTab(body) {
     tabBody = body;
+    if (perfil) return pintaPerfil(body);
+    const cab = window.Community.cab;
     if (!me()) {
-      body.innerHTML = `<div class="cm-empty"><p>Entra en tu cuenta para tener amigos.</p><button type="button" class="sl-btn sl-btn-primary" data-login>Entrar</button></div>`;
+      body.innerHTML = `${cab("Amigos")}<div class="o-nada"><p>Entra en tu cuenta para tener amigos.</p><button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-login>Entrar</button></div>`;
       return;
     }
-    const lastSeen = (f) => (f.lastSeen ? `Visto ${relTime(f.lastSeen)}` : "Desconectado");
-    const row = (f, actions) => `
-      <div class="fr-row">
-        <button type="button" class="fr-who" data-profile="${esc(f.username)}">
-          ${avatar(f.username, "is-md", f)}
-          <span><b>${esc(f.username)}</b>${
-            f.online !== undefined ? `<small class="${statusClass(f)}">${esc(f.online ? statusText(f) : lastSeen(f))}</small>` : ""
-          }</span>
-        </button>
-        ${
-          f.playing?.cover
-            ? `<img class="fr-game" src="${esc(f.playing.cover)}" alt="" title="${esc(f.playing.name)}">`
-            : f.listening?.cover
-              ? `<img class="fr-game is-music" src="${esc(f.listening.cover)}" alt="" title="${esc(f.listening.name)}">`
-              : ""
-        }
-        <div class="fr-actions">${actions}</div>
-      </div>`;
+    const jugando = data.friends.filter((f) => f.online && f.playing);
+    const escenas = jugando.slice(0, 4);
+    const dentro = data.friends.filter((f) => f.online && !f.playing);
+    const fuera = data.friends.filter((f) => !f.online);
+    const cuenta = [
+      jugando.length && `${jugando.length} jugando`,
+      dentro.length && `${dentro.length} ${dentro.length === 1 ? "conectado" : "conectados"}`,
+      fuera.length && `${fuera.length} ${fuera.length === 1 ? "desconectado" : "desconectados"}`,
+    ].filter(Boolean);
+    const link = (k, u, t) => `<button type="button" class="o-link" data-${k}="${esc(u)}">${t}</button>`;
+    const filas = [
+      ...data.incoming.map((f) => persona(f, link("accept", f.username, "Aceptar") + link("reject", f.username, "Rechazar"), "Quiere ser tu amigo")),
+      ...jugando.slice(4).map((f) => persona(f)),
+      ...dentro.map((f) => persona(f)),
+      ...fuera.map((f) => persona(f, "", f.lastSeen ? relTime(f.lastSeen) : "Desconectado")),
+      ...data.outgoing.map((f) => persona(f, link("cancel", f.username, "Cancelar"), "Solicitud enviada")),
+    ];
     body.innerHTML = `
-      <div class="fr">
-        <form class="fr-add">
-          <label class="search-field">${icon("user")}<input type="text" name="u" maxlength="20" placeholder="Nombre de usuario de tu amigo" spellcheck="false" autocomplete="off"></label>
-          <button type="submit" class="sl-btn sl-btn-primary">${icon("plus")}Añadir amigo</button>
-        </form>
-        ${
-          data.incoming.length
-            ? `<section class="fr-sec"><h3 class="fr-h">Solicitudes recibidas <em>${data.incoming.length}</em></h3>${data.incoming
-                .map((f) =>
-                  row(
-                    f,
-                    `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-accept="${esc(f.username)}">Aceptar</button><button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-reject="${esc(f.username)}">Rechazar</button>`
-                  )
-                )
-                .join("")}</section>`
-            : ""
-        }
-        <section class="fr-sec">
-          <h3 class="fr-h">Amigos <em>${data.friends.length}</em></h3>
-          ${
-            data.friends.length
-              ? data.friends.map((f) => row(f, "")).join("")
-              : `<p class="fr-empty">Todavía no tienes amigos aquí. Añade a alguien por su nombre de usuario: verás cuándo está conectado y a qué juega.</p>`
-          }
-        </section>
-        ${
-          data.outgoing.length
-            ? `<section class="fr-sec"><h3 class="fr-h">Solicitudes enviadas</h3>${data.outgoing
-                .map((f) => row(f, `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-cancel="${esc(f.username)}">Cancelar</button>`))
-                .join("")}</section>`
-            : ""
-        }
+      ${cab("Amigos", cuenta.join(", "))}
+      <div class="am">
+        ${escenas.length ? `<div class="am-escenas">${escenas.map((f) => escena(f, true)).join("")}</div>` : ""}
+        ${filas.length ? `<div class="am-filas">${filas.join("")}</div>` : escenas.length ? "" : `<p class="am-nadie">Añade a alguien por su nombre de usuario: verás cuándo está conectado y a qué juega.</p>`}
+        <div class="am-pie"></div>
       </div>`;
+    window.Arte.rellena(body, escenas.map(juegoDe));
+    pintaPie();
+  }
+
+  // Abajo: dos acciones que piden un nombre
+  function pintaPie() {
+    const pie = tabBody?.querySelector(".am-pie");
+    if (!pie) return;
+    if (!buscando) {
+      pie.innerHTML = `<div class="o-acc"><button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-pide="add">Añadir amigo</button><button type="button" class="o-link" data-pide="ver">Ver el perfil de alguien</button></div>`;
+      return;
+    }
+    pie.innerHTML = `
+      <form class="am-busca">
+        <div class="o-busca"><input type="text" name="u" maxlength="20" placeholder="Nombre de usuario" spellcheck="false" autocomplete="off"></div>
+        <button type="submit" class="sl-btn sl-btn-primary o-jugar is-media">${buscando === "add" ? "Enviar solicitud" : "Ver perfil"}</button>
+        <button type="button" class="o-link" data-pide="">Cancelar</button>
+      </form>`;
+    pie.querySelector("input").focus();
+    pie.scrollIntoView({ block: "nearest" });
   }
 
   function relTime(iso) {
     const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-    if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`;
-    if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+    if (s < 3600) return `Hace ${Math.max(1, Math.round(s / 60))} min`;
+    if (s < 86400) return `Hace ${Math.round(s / 3600)} h`;
     const d = Math.round(s / 86400);
-    return d === 1 ? "ayer" : `hace ${d} días`;
+    return d === 1 ? "Ayer" : `Hace ${d} días`;
   }
 
   async function friendAction(kind, username) {
@@ -136,15 +179,20 @@
     return res;
   }
 
-  // Clics dentro de la pestaña Amigos, la barra lateral y donde haya nombres
+  // Clics en la página Amigos y en cualquier nombre de la app
   document.addEventListener("click", async (e) => {
     const prof = e.target.closest("[data-profile]");
-    if (prof && !e.target.closest(".swal2-container .up-actions")) {
+    if (prof) {
       e.preventDefault();
       return openUserProfile(prof.dataset.profile);
     }
     if (!tabBody?.contains(e.target)) return;
     if (e.target.closest("[data-login]")) return window.Community?.openAuth();
+    const pide = e.target.closest("[data-pide]");
+    if (pide) {
+      buscando = pide.dataset.pide || null;
+      return pintaPie();
+    }
     for (const k of ["accept", "reject", "cancel"]) {
       const b = e.target.closest(`[data-${k}]`);
       if (b) {
@@ -154,13 +202,16 @@
     }
   });
   document.addEventListener("submit", async (e) => {
-    const form = e.target.closest(".fr-add");
+    const form = e.target.closest(".am-busca");
     if (!form) return;
     e.preventDefault();
     const name = form.u.value.trim();
     if (!name) return;
-    const r = await friendAction("add", name);
-    if (r) form.u.value = "";
+    if (buscando === "ver") return openUserProfile(name);
+    if (await friendAction("add", name)) {
+      buscando = null;
+      renderFriendsTab(tabBody);
+    }
   });
 
   // ------------------------------------------------------------ Presencia
@@ -198,155 +249,148 @@
   }
 
   // ------------------------------------------------------------ Perfil público
-  async function openUserProfile(username) {
+  // Es una página de Comunidad › Amigos, con el arte del juego al que está
+  // jugando (o del que más ha jugado) detrás. "Volver" deja donde se estaba.
+  function openUserProfile(username) {
     if (!username) return;
-    loadingModal("Cargando perfil", username);
-    const res = await api("profile", username);
-    if (!Swal.isVisible() || !document.querySelector(".sl-loading")) return;
+    if (Swal.isVisible()) Swal.close();
+    const enComunidad = getActiveSectionId() === "community";
+    const antes = perfil?.volver;
+    const tab = window.Community.tab;
+    const vuelta = enComunidad ? () => window.Community.openCommunity(tab) : vueltaAqui();
+    buscando = null;
+    if (!enComunidad) showSection("community");
+    perfil = { username, volver: antes || vuelta };
+    window.Community.openCommunity("friends");
+  }
+  function cierraPerfil() {
+    perfil = null;
+    buscando = null;
+  }
+
+  const portadas = (list) =>
+    `<div class="pe-portadas">${list
+      .map(
+        (g) =>
+          `<div title="${esc(g.name)}">${g.platinum ? `<span class="card-sello">Platino</span>` : ""}<img src="${esc(g.cover || noCoverSvg(g.name))}" alt="" loading="lazy"><b>${esc(g.name)}</b><small>${g.hours ? fmtH(g.hours) : ""}</small></div>`
+      )
+      .join("")}</div>`;
+
+  async function pintaPerfil(body) {
+    const mio = perfil;
+    const cab = (extra = "") => `<div class="pe-volver"><button type="button" class="o-link" data-volver>Volver</button></div>${extra}`;
+    const vuelve = () => {
+      const v = perfil?.volver;
+      cierraPerfil();
+      v ? v() : renderFriendsTab(body);
+    };
+    body.innerHTML = cab(`<p class="o-gris">Cargando…</p>`);
+    body.onclick = (e) => e.target.closest("[data-volver]") && vuelve();
+    const res = await api("profile", mio.username);
+    if (perfil !== mio || !body.isConnected) return;
     if (!res.ok) {
-      Swal.close();
-      return showNotification(res.error || "No se ha encontrado ese perfil.", "error");
+      body.querySelector("p").textContent = res.error || "No se ha encontrado ese perfil.";
+      return;
     }
     const p = res.profile;
-    const since = p.createdAt ? new Date(p.createdAt).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "";
-    const status = p.playing ? `<span class="up-status is-playing"><i></i>Jugando a ${esc(p.playing.name)}</span>` : p.online ? `<span class="up-status is-online"><i></i>En línea</span>` : "";
-    // Lo que escucha: tarjeta pequeña que abre la canción en Spotify
-    const music = p.listening
-      ? `<button type="button" class="up-music"${p.listening.url ? ` data-url="${esc(p.listening.url)}" title="Abrir en Spotify"` : " disabled"}>
-          ${p.listening.cover ? `<img src="${esc(p.listening.cover)}" alt="">` : `<span class="up-music-ic">${icon("music")}</span>`}
-          <span><small>Escuchando</small><b>${esc(p.listening.name)}</b><small>${esc(p.listening.artists || "")}</small></span>
-        </button>`
-      : "";
     const rel = p.relation;
-    const actions =
+    const s = p.stats || {};
+    const since = p.createdAt ? new Date(p.createdAt).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "";
+    const estado = p.playing ? `Jugando a ${p.playing.name}${p.playing.since ? ` ${desde(p.playing.since)}` : ""}` : p.online ? "En línea" : since ? `Miembro desde ${since}` : "";
+    const boton = (k, t) => `<button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-up="${k}">${t}</button>`;
+    const link = (k, t) => `<button type="button" class="o-link" data-up="${k}">${t}</button>`;
+    const acciones =
       rel === "self"
-        ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-up="account">${icon("pencil")}Editar mi cuenta</button>`
+        ? link("account", "Editar mi cuenta")
         : !me()
           ? ""
           : rel === "friends"
-            ? `<span class="up-friend">${icon("check")}Amigos</span><button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-up="remove">Quitar amigo</button>`
+            ? `${boton("trade", "Intercambiar Pokémon")}${link("remove", "Quitar de amigos")}`
             : rel === "pending_out"
-              ? `<span class="up-friend is-muted">Solicitud enviada</span><button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-up="remove">Cancelar</button>`
+              ? `<span class="o-gris">Solicitud enviada</span>${link("remove", "Cancelar")}`
               : rel === "pending_in"
-                ? `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-up="accept">${icon("check")}Aceptar solicitud</button>`
-                : `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-up="add">${icon("plus")}Añadir amigo</button>`;
-    const covers = (list) =>
-      `<div class="up-covers">${list
-        .map(
-          (g) =>
-            `<div class="up-cover" title="${esc(g.name)}${g.hours ? ` · ${fmtH(g.hours)}` : ""}"><span>${
-              g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<img src="${esc(noCoverSvg(g.name))}" alt="">`
-            }${g.platinum ? `<i class="up-plat">${icon("crown")}</i>` : ""}</span><b>${esc(g.name)}</b>${g.hours ? `<small>${fmtH(g.hours)}</small>` : ""}</div>`
-        )
-        .join("")}</div>`;
-    const stars = (n) => {
+                ? `${boton("accept", "Aceptar solicitud")}${link("reject", "Rechazar")}`
+                : boton("add", "Añadir amigo");
+    const datos = [
+      [fmtH(s.hours || 0), "jugadas"],
+      [s.library ?? 0, "en la biblioteca"],
+      [s.completed ?? 0, s.completed === 1 ? "pasado" : "pasados"],
+      [s.platinum ?? 0, s.platinum === 1 ? "platino" : "platinos"],
+      [p.friends ?? 0, p.friends === 1 ? "amigo" : "amigos"],
+    ];
+    const estrellas = (n) => {
       const k = Math.max(0, Math.min(5, Number(n) || 0));
-      return `<span class="up-stars" title="${k} de 5">${"★".repeat(k)}<span>${"★".repeat(5 - k)}</span></span>`;
+      return `<span class="pe-nota" title="${k} de 5">${"★".repeat(k)}<i>${"★".repeat(5 - k)}</i></span>`;
     };
-    const s = p.stats || {};
-    const body = p.hidden
-      ? `<div class="up-private">${icon("user")}<p><b>Este perfil es privado.</b><br>Solo sus amigos pueden ver sus juegos y estadísticas.</p></div>`
-      : `
-        <div class="up-tiles">
-          <div><b>${fmtH(s.hours || 0)}</b><small>jugadas</small></div>
-          <div><b>${s.library ?? 0}</b><small>en biblioteca</small></div>
-          <div><b>${s.completed ?? 0}</b><small>pasados</small></div>
-          <div><b>${s.platinum ?? 0}</b><small>platinos</small></div>
-          <div><b>${p.friends ?? 0}</b><small>amigos</small></div>
-        </div>
-        ${p.topGames?.length ? `<h4 class="up-h">Lo más jugado</h4>${covers(p.topGames)}` : ""}
-        ${p.recentCompleted?.length ? `<h4 class="up-h">Últimos pasados</h4>${covers(p.recentCompleted)}` : ""}
-        ${
-          p.reviews?.length
-            ? `<h4 class="up-h">Reseñas</h4><div class="up-reviews">${p.reviews
-                .map(
-                  (r) =>
-                    `<div class="up-review">${r.cover ? `<img src="${esc(r.cover)}" alt="">` : `<span class="up-review-nocover">${icon("gamepad")}</span>`}<div class="up-review-main"><p class="up-review-head"><b>${esc(r.name || "Juego quitado de la biblioteca")}</b>${stars(r.score)}</p>${
-                      r.comment ? `<p class="up-review-body">${esc(r.comment)}</p>` : ""
-                    }</div></div>`
-                )
-                .join("")}</div>`
-            : ""
-        }
-        ${!p.topGames?.length && !p.recentCompleted?.length && !p.reviews?.length ? `<p class="up-empty">Todavía no hay nada que enseñar.</p>` : ""}`;
+    const vacio = !p.topGames?.length && !p.recentCompleted?.length && !p.reviews?.length && !p.team?.length;
+    const juego = p.playing || (p.topGames?.[0]?.igdbId ? p.topGames[0] : null);
 
-    await openModal({
-      width: 720,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "up-popup" },
-      html: `
-        <div class="up">
-          <div class="up-head">
-            ${avatar(p.username, "is-xl", p)}
-            <div class="up-id">
-              <p class="up-name">${esc(p.username)} ${p.admin ? `<span class="cm-admin">${icon("crown")}Admin</span>` : ""}</p>
-              <p class="up-meta">${since ? `Miembro desde ${esc(since)}` : ""}${p.private && !p.hidden ? ` · ${icon("user")}Perfil privado` : ""}</p>
-              ${status}
-              ${music}
-            </div>
-            <div class="up-actions">${actions}</div>
-          </div>
-          ${body}
-        </div>`,
-      didOpen: (popup) => {
-        popup.querySelector(".up-music[data-url]")?.addEventListener("click", (e) => window.electronAPI.openExternal(e.currentTarget.dataset.url));
-        popup.querySelector(".up-actions")?.addEventListener("click", async (e) => {
-          const b = e.target.closest("[data-up]");
-          if (!b) return;
-          if (b.dataset.up === "account") {
-            Swal.close();
-            return setTimeout(() => openSettingsModal("account"), 120);
+    body.innerHTML = cab(`
+      <div class="pe">
+        ${juego ? `<div class="pe-fondo"><img data-ancho="amigo-${esc(juego.igdbId || juego.name)}" alt=""></div>` : ""}
+        <div class="pe-quien">${avatar(p.username, "is-xl", p)}<div><h1>${esc(p.username)}${p.admin ? `<span class="cm-admin">Admin</span>` : ""}</h1><p>${esc(estado)}</p>${
+          p.listening ? `<p class="pe-musica">Escuchando ${p.listening.url ? `<button type="button" class="o-link" data-url="${esc(p.listening.url)}">${esc(p.listening.name)}</button>` : esc(p.listening.name)}${p.listening.artists ? ` de ${esc(p.listening.artists)}` : ""}</p>` : ""
+        }</div></div>
+        ${acciones ? `<div class="o-acc">${acciones}</div>` : ""}
+        ${
+          p.hidden
+            ? `<p class="pe-privado">Este perfil es privado: solo sus amigos ven sus juegos y estadísticas.</p>`
+            : `
+          <p class="pe-datos">${datos.map(([n, t]) => `<span><b>${n}</b> ${t}</span>`).join("")}</p>
+          ${p.team?.length ? `<h2>${rel === "self" ? "Tu" : "Su"} equipo del PokéPark</h2><div class="pk-seis">${window.PokePark?.equipoHtml(p.team) || ""}</div>` : ""}
+          ${p.topGames?.length ? `<h2>Lo más jugado</h2>${portadas(p.topGames)}` : ""}
+          ${p.recentCompleted?.length ? `<h2>Últimos pasados</h2>${portadas(p.recentCompleted)}` : ""}
+          ${
+            p.reviews?.length
+              ? `<h2>Reseñas</h2><div class="pe-resenas">${p.reviews
+                  .map((r) => `<div><b>${esc(r.name || "Juego quitado de la biblioteca")}</b>${estrellas(r.score)}<p>${esc(r.comment || "")}</p></div>`)
+                  .join("")}</div>`
+              : ""
           }
-          b.disabled = true;
-          const kind = b.dataset.up;
-          if (kind === "remove" && rel === "friends") {
-            const ok = await confirmDialog({ title: `¿Quitar a ${p.username} de tus amigos?`, confirmText: "Quitar", danger: true });
-            if (!ok) return openUserProfile(username);
-          }
-          await friendAction(kind, p.username);
-          openUserProfile(username);
-        });
-      },
+          ${vacio ? `<p class="pe-privado">Todavía no hay nada que enseñar.</p>` : ""}`
+        }
+      </div>`);
+    if (juego) window.Arte.rellena(body, [juegoDe({ playing: juego })]);
+    body.querySelector("[data-url]")?.addEventListener("click", (e) => window.electronAPI.openExternal(e.currentTarget.dataset.url));
+    body.querySelector(".pe > .o-acc")?.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-up]");
+      if (!b) return;
+      const kind = b.dataset.up;
+      if (kind === "account") return openSettings("account");
+      if (kind === "trade") {
+        showSection("pokepark");
+        return window.PokePark?.open("trades", p.username);
+      }
+      if (kind === "remove" && rel === "friends") {
+        const ok = await confirmDialog({ title: `¿Quitar a ${p.username} de tus amigos?`, confirmText: "Quitar", danger: true });
+        if (!ok) return;
+      }
+      b.disabled = true;
+      await friendAction(kind, p.username);
+      if (perfil === mio && body.isConnected) pintaPerfil(body);
     });
   }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !perfil || Swal.isVisible() || getActiveSectionId() !== "community") return;
+    tabBody?.querySelector("[data-volver]")?.click();
+  });
 
   // ------------------------------------------------------------ Cuenta: correo, privacidad y datos
   // Lo pinta community.js dentro de su página de la cuenta.
-  // Grupos de la página Cuenta: seguridad y privacidad, y tus datos. Cada
-  // fila: título y explicación a la izquierda, el control a la derecha.
+  // Filas de la página Cuenta: correo, privacidad y tus datos.
   function accountExtrasHtml(u) {
-    const row = (title, desc, control, cls = "") =>
-      `<div class="settings-data-row ${cls}"><div><p class="settings-data-title">${title}</p><p class="settings-update-text">${desc}</p></div><div class="acc-ctl">${control}</div></div>`;
-    const btn = (p, label, kind = "ghost") => `<button type="button" class="sl-btn sl-btn-${kind}" data-p="${p}">${label}</button>`;
+    const btn = (p, label) => `<button type="button" class="o-link" data-p="${p}">${label}</button>`;
     const email = u.emailVerified
-      ? row(
-          `Correo <em class="ac-ok" title="Confirmado">${icon("check")}</em>`,
-          `${esc(u.email)} · <button type="button" class="acc-link" data-p="email-off">Quitar</button>`,
-          btn("email", "Cambiar")
-        )
+      ? ajFila("Correo", esc(u.email), btn("email", "Cambiar") + btn("email-off", "Quitar"))
       : u.emailPending
-        ? row(
-            "Confirma tu correo",
-            `Te hemos mandado un código a ${esc(u.emailPending)}. <button type="button" class="acc-link" data-p="email">Reenviar</button>`,
-            `<input type="text" class="ac-code" inputmode="numeric" maxlength="6" placeholder="000000">${btn("email-verify", "Confirmar", "primary")}`
-          )
-        : row("Correo", "Sin correo: si olvidas la contraseña no podrás recuperar la cuenta.", btn("email", "Añadir correo"), "is-warn");
+        ? ajFila("Confirma tu correo", `Te hemos mandado un código a ${esc(u.emailPending)}.`, `${btn("email", "Reenviar")}<input type="text" class="ac-code" inputmode="numeric" maxlength="6" placeholder="Código">${btn("email-verify", "Confirmar")}`)
+        : ajFila("Correo", "Sin él, si olvidas la contraseña no podrás recuperar la cuenta.", btn("email", "Añadir correo"));
     return `
-      <h3 class="acc-h">Seguridad y privacidad</h3>
-      <div class="acc-group">
-        ${email}
-        <label class="settings-data-row">
-          <div><p class="settings-data-title">Perfil privado</p><p class="settings-update-text">Solo tus amigos ven tus juegos y estadísticas.</p></div>
-          <div class="acc-ctl"><input type="checkbox" class="st-switch" data-p="privacy" ${u.profilePrivate ? "checked" : ""}></div>
-        </label>
-      </div>
-      <h3 class="acc-h">Tus datos</h3>
-      <div class="acc-group">
-        ${row("Descargar mis datos", "Todo lo que guarda tu cuenta, en un archivo.", btn("export", "Descargar"))}
-        ${row("Política de privacidad", "Qué se guarda, para qué y tus derechos.", btn("privacy-policy", "Leer"))}
-        ${row("Borrar mi cuenta", "Se borra del servidor para siempre. Lo de este PC se queda.", btn("delete", "Borrar cuenta", "danger-ghost"))}
-      </div>`;
+      ${email}
+      ${ajFila("Perfil privado", "Solo tus amigos ven tus juegos y estadísticas.", `<input type="checkbox" class="st-switch" data-p="privacy" ${u.profilePrivate ? "checked" : ""}>`, "label")}
+      ${ajFila("Descargar mis datos", "Todo lo que guarda tu cuenta, en un archivo.", btn("export", "Descargar"))}
+      ${ajFila("Política de privacidad", "Qué se guarda, para qué y tus derechos.", btn("privacy-policy", "Leer"))}
+      ${ajFila("Borrar mi cuenta", "Se borra del servidor para siempre. Lo de este PC se queda.", btn("delete", "Borrar cuenta"))}`;
   }
 
   // true si la cuenta ha cambiado y hay que repintar
@@ -365,10 +409,9 @@
     if (act === "privacy") return after(await api("setPrivacy", el.checked), el.checked ? "Tu perfil ahora es privado." : "Tu perfil ahora es público.");
     if (act === "email") {
       const r = await openModal({
-        eyebrow: "Tu cuenta",
         title: "Correo para recuperar la cuenta",
         width: 440,
-        html: `<p class="sl-hint">Solo se usa para mandarte un código si olvidas la contraseña. Nada de publicidad.</p>`,
+        html: `<p>Solo se usa para mandarte un código si olvidas la contraseña. Nada de publicidad.</p>`,
         input: "email",
         inputPlaceholder: "tu@correo.com",
         showCancelButton: true,
@@ -409,16 +452,14 @@
     }
     if (act === "delete") {
       const r = await openModal({
-        eyebrow: "Tu cuenta",
         title: "Borrar la cuenta",
         width: 460,
-        html: `<p class="sl-hint">Se borra <b>todo</b> lo de tu cuenta en el servidor: biblioteca sincronizada, PokéPark, reseñas, mensajes, amigos y foto. No se puede deshacer. Lo que hay en este PC se queda.</p>`,
+        html: `<p>Se borra <b>todo</b> lo de tu cuenta en el servidor: biblioteca sincronizada, PokéPark, reseñas, mensajes, amigos y foto. No se puede deshacer. Lo que hay en este PC se queda.</p>`,
         input: "password",
         inputPlaceholder: "Tu contraseña para confirmar",
         showCancelButton: true,
         confirmButtonText: "Borrar para siempre",
         cancelButtonText: "Cancelar",
-        customClass: { confirmButton: "sl-btn-danger" },
         preConfirm: async (pw) => {
           if (!pw) return Swal.showValidationMessage("Escribe tu contraseña."), false;
           const res = await api("deleteAccount", pw);
@@ -430,66 +471,6 @@
       return r.isConfirmed;
     }
     return false;
-  }
-
-  // ------------------------------------------------------------ Recuperar la contraseña
-  async function openForgot(prefill = "") {
-    let step = 1;
-    let login = prefill;
-    await openModal({
-      eyebrow: "Cuenta",
-      title: "Recuperar la contraseña",
-      width: 440,
-      html: `<div class="fg-wrap"></div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      didOpen: (popup) => {
-        const wrap = popup.querySelector(".fg-wrap");
-        const paint = (sentTo) => {
-          wrap.innerHTML =
-            step === 1
-              ? `<div class="cm-auth">
-                   <p class="cm-auth-why">Escribe tu usuario o el correo de tu cuenta. Si tiene un correo confirmado, te llegará un código.</p>
-                   <label class="cm-field"><span>Usuario o correo</span><input type="text" class="fg-login" value="${esc(login)}" spellcheck="false"></label>
-                   <p class="cm-auth-error" role="alert"></p>
-                   <button type="button" class="sl-btn sl-btn-primary" data-fg="send">Enviar código</button>
-                 </div>`
-              : `<div class="cm-auth">
-                   <p class="cm-auth-why">${sentTo ? `Hemos mandado un código a <b>${esc(sentTo)}</b>.` : "Si la cuenta tiene un correo confirmado, te habrá llegado un código."} Caduca en 30 minutos.</p>
-                   <label class="cm-field"><span>Código</span><input type="text" class="fg-code" inputmode="numeric" maxlength="6"></label>
-                   <label class="cm-field"><span>Contraseña nueva</span><input type="password" class="fg-pass" maxlength="200" autocomplete="new-password"></label>
-                   <label class="cm-field"><span>Repítela</span><input type="password" class="fg-pass2" maxlength="200" autocomplete="new-password"></label>
-                   <p class="cm-auth-error" role="alert"></p>
-                   <button type="button" class="sl-btn sl-btn-primary" data-fg="reset">Cambiar y entrar</button>
-                 </div>`;
-          wrap.querySelector("input")?.focus();
-        };
-        paint();
-        wrap.addEventListener("click", async (e) => {
-          const b = e.target.closest("[data-fg]");
-          if (!b) return;
-          const err = wrap.querySelector(".cm-auth-error");
-          const show = (m) => (err.textContent = m);
-          b.disabled = true;
-          if (b.dataset.fg === "send") {
-            login = wrap.querySelector(".fg-login").value.trim();
-            if (!login) return show("Escribe tu usuario o tu correo."), (b.disabled = false);
-            const res = await api("forgot", login);
-            if (!res.ok) return show(res.error), (b.disabled = false);
-            step = 2;
-            return paint(res.sentTo);
-          }
-          const code = wrap.querySelector(".fg-code").value.trim();
-          const pass = wrap.querySelector(".fg-pass").value;
-          if (pass !== wrap.querySelector(".fg-pass2").value) return show("Las contraseñas no coinciden."), (b.disabled = false);
-          const res = await api("resetPassword", login, code, pass);
-          if (!res.ok) return show(res.error), (b.disabled = false);
-          Swal.close();
-          showNotification(`Contraseña cambiada. Hola de nuevo, ${res.user.username}.`);
-        });
-        wrap.addEventListener("keydown", (e) => e.key === "Enter" && wrap.querySelector("[data-fg]")?.click());
-      },
-    });
   }
 
   // ------------------------------------------------------------ Arranque
@@ -507,11 +488,13 @@
   window.Social = {
     renderFriendsTab,
     refreshFriends,
+    pintaConectados,
+    cierraPerfil,
+    solicitudes: () => data.incoming.length,
     friendsNow: () => data.friends,
     openUserProfile,
     accountExtrasHtml,
     handleAccountAction,
-    openForgot,
     presenceChanged: () => sendPresence(false),
   };
 })();

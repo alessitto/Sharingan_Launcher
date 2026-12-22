@@ -1309,7 +1309,6 @@
       }`,
       confirmText: "Liberar",
       danger: true,
-      iconName: "trash",
     });
     const at = ok && locate(mon);
     if (!at) return;
@@ -1575,8 +1574,8 @@
       if (!p) return;
       p.querySelector(".pk-eq").innerHTML = teamHtml();
       p.querySelector(".pk-eq-info").innerHTML = infoHtml();
-      p.querySelector(".pk-cab h1").innerHTML = headHtml();
-      if (todo) p.querySelector(".pk-herr").innerHTML = herrHtml();
+      p.querySelector(".o-cab h1").innerHTML = headHtml();
+      if (todo) p.querySelector(".o-herr").innerHTML = herrHtml();
       const stage = p.querySelector(".pk-caja");
       stage.className = `pk-caja ${cur === "eevee" ? "is-eevee" : `pp-wall-${state.boxWalls[cur]}`}`;
       stage.innerHTML = cur === "eevee" ? eeveeHtml() : state.boxes[cur].map((m, i) => cell(m, { kind: "box", b: cur, i })).join("");
@@ -1642,12 +1641,12 @@
         popupEl = popup;
         paint();
         popup.addEventListener("input", (e) => {
-          if (!e.target.matches('.pk-herr input[type="search"]')) return;
+          if (!e.target.matches('.o-herr input[type="search"]')) return;
           q = norm(e.target.value.trim());
           paint(false);
         });
         popup.addEventListener("change", (e) => {
-          if (!e.target.matches(".pk-herr select") || !e.target.value || cur === "eevee") return;
+          if (!e.target.matches(".o-herr select") || !e.target.value || cur === "eevee") return;
           sortBox(cur, e.target.value);
           commit();
         });
@@ -1831,7 +1830,6 @@
       text: `Se irá molesto y perderá toda su amistad contigo.`,
       confirmText: "Expulsar",
       danger: true,
-      iconName: "x",
     });
     if (!ok || state.visitor !== v) return;
     const memo = (state.legends[v.sp] ||= { fr: 0, visits: 1 });
@@ -1985,9 +1983,9 @@
     closeFeedMenu();
     if (document.fullscreenElement) document.exitFullscreen();
     const el = document.createElement("div");
-    el.className = `pk-pag o ${clase}`;
+    el.className = `o-pag o ${clase}`;
     el.innerHTML = `
-      <header class="pk-cab"><h1>${titulo ? `<span>${esc(titulo)}</span><small></small>` : ""}</h1><span class="pk-herr"></span><button type="button" class="o-link" data-cierra>Volver al parque</button></header>
+      <header class="o-cab"><h1>${titulo ? `<span>${esc(titulo)}</span><small></small>` : ""}</h1><span class="o-herr"></span><button type="button" class="o-link" data-cierra>Volver al parque</button></header>
       ${html}`;
     el.addEventListener("click", (e) => e.target.closest("[data-cierra]") && cierra());
     root.appendChild(el);
@@ -2010,7 +2008,7 @@
     p.fin();
   }
 
-  const nota = (el, texto) => (el.querySelector(".pk-cab small").textContent = texto);
+  const nota = (el, texto) => (el.querySelector(".o-cab small").textContent = texto);
   const tienes = () => `Tienes ${unlimited() ? "∞ ₽" : fmtMoney(state.money)}`;
 
   document.addEventListener("keydown", (e) => {
@@ -2920,7 +2918,6 @@
             title: `¿Elegir a ${s.n}?`,
             text: "Será tu inicial y no se puede cambiar.",
             confirmText: `Elegir a ${s.n}`,
-            iconName: "sparkles",
           });
           if (ok) adopta(s);
         });
@@ -3490,9 +3487,9 @@
     });
   }
 
-  async function openTrades(preselect) {
-    let viendo = null; // id de la oferta que se está mirando
-    let to = "";
+  async function openTrades(preselect, para = "") {
+    let viendo = para ? "nueva" : null; // id de la oferta que se está mirando
+    let to = para;
     const STATUS = { accepted: "Hecho", rejected: "Rechazado", cancelled: "Cancelado" };
     const nombre = (m) => esc(m.nick || speciesName(m.sp) || "???");
     const lado = (m, sub) => `<div class="pk-lado">${m ? `${spriteHtml(m.sp, "", m.shiny)}<b>${nombre(m)}</b><small>${sub}${m.shiny ? ", variocolor" : ""}${m.held ? `, con ${esc(itemName(m.held))}` : ""}</small>` : ""}</div>`;
@@ -3669,7 +3666,7 @@
   function renderMoney() {
     const b = root?.querySelector(".pp-money b");
     if (b) b.textContent = unlimited() ? "∞ ₽" : fmtMoney(state.money);
-    if (pag && ["shop", "games"].includes(pag.id) && pag.el.querySelector(".pk-cab small")) nota(pag.el, tienes());
+    if (pag && ["shop", "games"].includes(pag.id) && pag.el.querySelector(".o-cab small")) nota(pag.el, tienes());
   }
 
   function renderEcon() {
@@ -4358,7 +4355,7 @@
       if (!p) return;
       const typed = p.querySelector(".mg-pk-input")?.value || "";
       p.classList.toggle("is-pokedle", tab === "pokedle");
-      p.querySelector(".pk-cab h1 span").textContent = tab === "voltorb" ? "Voltorb Flip" : TABS.find((t) => t[0] === tab)[1];
+      p.querySelector(".o-cab h1 span").textContent = tab === "voltorb" ? "Voltorb Flip" : TABS.find((t) => t[0] === tab)[1];
       nota(p, tienes());
       p.querySelector(".pk-juego").innerHTML = tab === "pokedle" ? pokedleHtml() : tab === "voltorb" ? voltorbHtml() : bjHtml();
       window.Rueda?.pinta();
@@ -4549,7 +4546,7 @@
 
   window.PokePark = {
     // Atajos de teclado: abrir cada cosa del dock sin el ratón.
-    open(what) {
+    open(what, extra) {
       if (!ready) return;
       const run = {
         shop: openShop,
@@ -4558,7 +4555,7 @@
         pokedex: openPokedex,
         bag: openBag,
         box: openBox,
-        trades: () => openTrades(),
+        trades: () => openTrades(null, extra),
         work: claimWork,
         fullscreen: () => {
           const park = root.querySelector(".pp-park");
@@ -4587,6 +4584,14 @@
       cierra();
     },
     _spriteError: spriteError,
+    // El equipo de otra persona, para su perfil
+    equipoHtml: (team) =>
+      ready
+        ? team
+            .filter((m) => species(m.sp))
+            .map((m) => `<div>${thumbHtml(m)}<b>${esc(m.nick || speciesName(m.sp))}</b><small>Nivel ${Number(m.lv) || 1}</small></div>`)
+            .join("")
+        : "",
     snapshot() {
       return ready ? { party: state.party, box: [...boxedMons(), ...(state.box || [])], legends: state.legends || {}, shinyCharm: !!state.shinyCharm } : null;
     },
