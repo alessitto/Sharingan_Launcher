@@ -48,6 +48,7 @@ const MESSAGES = {
   invalid_client: "Spotify no encuentra ninguna app con ese Client ID. Cópialo otra vez desde tu app (y que no sea el Client secret).",
   not_connected: "Conecta tu cuenta de Spotify.",
   premium_required: "Spotify solo deja controlar la música con una cuenta Premium.",
+  not_in_queue: "Esa canción ya no está en la cola.",
   no_device: "No hay ningún dispositivo con Spotify abierto. Ábrelo en el PC o en el móvil.",
   rate_limited: "Spotify pide ir más despacio. Espera unos segundos.",
   network: "No se puede conectar con Spotify. Revisa tu conexión.",
@@ -390,30 +391,23 @@ function createSpotify(hooks) {
       .finally(() => (r.filling = null));
   }
 
-  // Lo último que has escuchado (Spotify lo apunta al acabar cada canción,
-  // también desde el móvil aunque no salga como dispositivo). Se pregunta como
-  // mucho cada 30 s y solo cuando no se sabe qué suena.
-  let lastCache = null; // { at, value }
-  async function lastPlayed() {
-    if (!hasScope("user-read-recently-played")) return { last: null, needsScope: true };
-    if (lastCache && Date.now() - lastCache.at < 30000) return lastCache.value;
-    const j = await call("GET", "/me/player/recently-played", { query: { limit: 1 } }).catch(() => null);
-    const it = j?.items?.[0];
-    const t = it?.track;
-    const imgs = t?.album?.images || [];
-    const value = {
-      last: t
-        ? {
-            name: t.name,
-            artists: (t.artists || []).map((a) => a.name).join(", "),
-            thumb: (imgs[imgs.length - 1] || imgs[0])?.url || null,
-            playedAt: Date.parse(it.played_at) || 0,
-          }
-        : null,
-      needsScope: false,
-    };
-    lastCache = { at: Date.now(), value };
+  // Lo último que has escuchado, de lo más nuevo a lo más viejo (Spotify lo
+  // apunta al acabar cada canción, también desde el móvil aunque no salga como
+  // dispositivo). Se pregunta como mucho cada 30 s.
+  let recentCache = null; // { at, value }
+  async function recent() {
+    if (!hasScope("user-read-recently-played")) return null;
+    if (recentCache && Date.now() - recentCache.at < 30000) return recentCache.value;
+    const j = await call("GET", "/me/player/recently-played", { query: { limit: 12 } }).catch(() => null);
+    const value = (j?.items || []).filter((x) => x?.track?.uri).map((x) => ({ ...brief(x.track), playedAt: Date.parse(x.played_at) || 0 }));
+    recentCache = { at: Date.now(), value };
     return value;
+  }
+
+  // Para cuando no se sabe qué suena
+  async function lastPlayed() {
+    const list = await recent();
+    return { last: list?.[0] || null, needsScope: !list };
   }
 
   // Solo lo que pinta la ventana.
@@ -434,12 +428,13 @@ function createSpotify(hooks) {
       item: it
         ? {
             id: it.id || it.uri || it.name,
+            uri: it.uri || "",
             name: it.name,
             artist: it.artists?.[0]?.name || it.show?.name || "",
             artists: (it.artists || []).map((a) => a.name).join(", ") || it.show?.name || "",
             album: it.album?.name || it.show?.name || "",
             durationMs: it.duration_ms || 0,
-            cover: pick(300)?.url || null,
+            cover: pick(600)?.url || null,
             thumb: pick(64)?.url || null,
             url: it.external_urls?.spotify || null,
           }
@@ -514,6 +509,13 @@ function createSpotify(hooks) {
     return (list.find((i) => (i.width || 0) >= 64) || list[list.length - 1] || list[0])?.url || null;
   };
   // Canción o episodio
+  // Con una sola canción puesta, Spotify la devuelve repetida como cola
+  async function upNext() {
+    const j = await call("GET", "/me/player/queue");
+    const list = (j?.queue || []).filter((t) => t?.uri).slice(0, 20);
+    return list.length > 1 && list.every((t) => t.uri === j.currently_playing?.uri) ? [] : list;
+  }
+
   const brief = (t) => ({
     kind: t.type === "episode" ? "episode" : "track",
     uri: t.uri,
@@ -650,7 +652,7 @@ function createSpotify(hooks) {
       }
       keepRadio(p);
       const state = mapState(p);
-      if (state) lastCache = null; // al dejar de saberse, se pregunta otra vez
+      if (state) recentCache = null; // al dejar de saberse, se pregunta otra vez
       return state ? { state } : { state, ...(await lastPlayed()) };
     },
     devices: async () => ({ devices: ((await call("GET", "/me/player/devices"))?.devices || []).map(mapDevice) }),
@@ -692,10 +694,23 @@ function createSpotify(hooks) {
       await playBody({ context_uri: uri });
       return {};
     },
-    // A continuación (lo que da Spotify: hasta 20)
+    // La cola: lo que viene (Spotify da hasta 20) y lo ya escuchado
     queue: async () => {
-      const j = await call("GET", "/me/player/queue");
-      return { queue: (j?.queue || []).filter((t) => t?.uri).slice(0, 20).map(brief) };
+      const [queue, past] = await Promise.all([upNext(), recent()]);
+      return { queue: queue.map(brief), recent: past || [] };
+    },
+    // Ir a una canción de la cola sin perder el resto: se pasa de una en una
+    // hasta llegar. Lo ya escuchado se mete antes en la cola.
+    jump: async (uri, listened) => {
+      if (!/^spotify:(track|episode):[A-Za-z0-9]+$/.test(String(uri || ""))) throw new SpotifyError("bad_request", 400);
+      if (listened) {
+        await call("POST", "/me/player/queue", { query: { uri } });
+        radio?.uris.push(uri);
+      }
+      const steps = (await upNext()).findIndex((t) => t.uri === uri) + 1;
+      if (!steps) throw new SpotifyError("not_in_queue", 404);
+      for (let i = 0; i < steps; i++) await call("POST", "/me/player/next");
+      return {};
     },
     addToQueue: async (uri) => {
       if (!/^spotify:(track|episode):[A-Za-z0-9]+$/.test(String(uri || ""))) throw new SpotifyError("bad_request", 400);

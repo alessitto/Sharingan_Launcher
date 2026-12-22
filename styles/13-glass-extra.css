@@ -48,10 +48,6 @@
   background: rgba(var(--bg-rgb), 0.42);
 }
 
-:root[data-effect="glass"][data-glass="tinted"] .sp-full-bg {
-  opacity: 0.5;
-}
-
 /* ---------- Windows sin transparencia: todo opaco y sin desenfoques */
 :root[data-effect="glass"][data-reduce-transparency="1"] {
   --lg-chrome: rgb(var(--ink-900-rgb));
@@ -118,12 +114,11 @@
   display: none;
 }
 
-/* ---------- Luz que sigue al ratón en la barra, las ventanas, el índice,
-   el dock del PokéPark y el buscador de Spotify: un brillo suave dentro y
+/* ---------- Luz que sigue al ratón en la barra, las ventanas y el
+   índice: un brillo suave dentro y
    el filo más claro cerca del puntero (como el cristal de visionOS/iOS). */
 :root[data-effect="glass"] .topnav::after,
 :root[data-effect="glass"] .index-bar::after,
-:root[data-effect="glass"] .sp-full .sp-search::after,
 :root[data-effect="glass"] .swal2-popup.sl-modal::after {
   content: "";
   position: absolute;
@@ -137,7 +132,6 @@
 
 :root[data-effect="glass"] .topnav::before,
 :root[data-effect="glass"] .index-bar::before,
-:root[data-effect="glass"] .sp-full .sp-search::before,
 :root[data-effect="glass"] .swal2-popup.sl-modal::before {
   content: "";
   display: block;
@@ -161,8 +155,6 @@
 :root[data-effect="glass"] .topnav:hover::before,
 :root[data-effect="glass"] .index-bar:hover::after,
 :root[data-effect="glass"] .index-bar:hover::before,
-:root[data-effect="glass"] .sp-full .sp-search:hover::after,
-:root[data-effect="glass"] .sp-full .sp-search:hover::before,
 :root[data-effect="glass"] .swal2-popup.sl-modal:hover::after,
 :root[data-effect="glass"] .swal2-popup.sl-modal:hover::before {
   opacity: 1;
@@ -171,7 +163,6 @@
 /* En claro el brillo dentro apenas se vería: un poco más de luz. */
 :root[data-effect="glass"][data-tone="light"] .topnav::after,
 :root[data-effect="glass"][data-tone="light"] .index-bar::after,
-:root[data-effect="glass"][data-tone="light"] .sp-full .sp-search::after,
 :root[data-effect="glass"][data-tone="light"] .swal2-popup.sl-modal::after {
   background: radial-gradient(circle 240px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
 }
@@ -180,57 +171,6 @@
 :root[data-effect="glass"] .index-bar > * {
   position: relative;
   z-index: 1;
-}
-
-/* ---------- Spotify: los controles son cristal (la lente la pone
-   liquid-glass.js; aquí el cuerpo, el filo de luz y la pulsación) */
-:root[data-effect="glass"] .sp-full .sp-search {
-  border-color: transparent;
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim), 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-:root[data-effect="glass"] .sp-full .sp-search:hover,
-:root[data-effect="glass"] .sp-full .sp-search:focus-within,
-:root[data-effect="glass"] .sp-full .sp-search.has-query {
-  border-color: transparent;
-  background: var(--lg-fill-hover);
-  box-shadow: var(--lg-rim), 0 0 0 2px rgba(var(--red-500-rgb), 0.45), 0 10px 28px rgba(0, 0, 0, 0.16);
-}
-
-:root[data-effect="glass"] .sp-full .sp-controls .sp-ctl,
-:root[data-effect="glass"] .sp-full .sp-lyrics-btn {
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim), 0 6px 18px rgba(0, 0, 0, 0.12);
-  transition: transform 0.45s var(--lg-spring), background 0.25s var(--ease-smooth), color 0.2s;
-}
-
-:root[data-effect="glass"] .sp-full .sp-controls .sp-ctl:hover,
-:root[data-effect="glass"] .sp-full .sp-lyrics-btn:hover {
-  background: var(--lg-fill-hover);
-}
-
-:root[data-effect="glass"] .sp-full .sp-ctl:active,
-:root[data-effect="glass"] .sp-full .sp-play:active,
-:root[data-effect="glass"] .sp-full .sp-icon-btn:active {
-  transform: scale(1.08);
-}
-
-/* El botón grande deja ver un poco el fondo (si no, la lente no se nota). */
-:root[data-effect="glass"] .sp-full .sp-play {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%), rgba(var(--red-500-rgb), 0.82);
-  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.65), inset 0 -1px 0.5px rgba(0, 0, 0, 0.12), 0 12px 30px rgba(var(--red-500-rgb), 0.38);
-  transition: transform 0.45s var(--lg-spring), box-shadow 0.25s var(--ease-smooth);
-}
-
-:root[data-effect="glass"] .sp-full .sp-open {
-  border-color: transparent;
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim);
-}
-
-:root[data-effect="glass"] .sp-full .sp-icon-btn {
-  transition: transform 0.45s var(--lg-spring), background 0.25s var(--ease-smooth);
 }
 
 /* Selección de texto con el acento, como en macOS */

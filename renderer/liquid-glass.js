@@ -38,19 +38,10 @@
 
   // Superficies con refracción. blur: desenfoque del fondo (px); bezel:
   // ancho del borde curvo (px); depth: fuerza de la lente; sat: saturación.
-  // En Spotify el fondo es la carátula desenfocada y quieta: es donde mejor
-  // luce la lente (buscador, controles, dispositivo y botones de arriba).
   const TARGETS = [
     { sel: ".topnav", blur: 1, bezel: 24, depth: 1.9, sat: 1.7 },
     { sel: ".index-bar", blur: 3, bezel: 20, depth: 1.6, sat: 1.6 },
     { sel: ".scroll-top-btn", blur: 2, bezel: 18, depth: 1.6, sat: 1.5 },
-    { sel: ".sp-full .sp-search", blur: 2, bezel: 18, depth: 1.7, sat: 1.6 },
-    { sel: ".sp-full .sp-controls .sp-ctl", blur: 2, bezel: 16, depth: 1.8, sat: 1.6 },
-    { sel: ".sp-full .sp-play", blur: 2, bezel: 22, depth: 1.8, sat: 1.5 },
-    { sel: ".sp-full .sp-device-btn", blur: 2, bezel: 16, depth: 1.6, sat: 1.6 },
-    { sel: ".sp-full .sp-icon-btn", blur: 2, bezel: 14, depth: 1.6, sat: 1.6 },
-    { sel: ".sp-full .sp-open", blur: 2, bezel: 14, depth: 1.6, sat: 1.6 },
-    { sel: ".sp-full .sp-lyrics-btn", blur: 2, bezel: 16, depth: 1.8, sat: 1.6 },
   ];
 
   // ------------------------------------------------------------ Óptica
@@ -521,7 +512,7 @@
   // ventanas: un brillo suave dentro y el filo más claro cerca del puntero
   // (lo pinta el CSS con --lg-x / --lg-y).
   const GLOW_SEL = ".sl-btn, button, .topnav-item, .game-card, .theme-swatch, .fg-card, .tp-effect";
-  const SURFACE_SEL = ".topnav, .swal2-popup.sl-modal, .sp-full .sp-search, .pp-dock, .index-bar";
+  const SURFACE_SEL = ".topnav, .swal2-popup.sl-modal, .pp-dock, .index-bar";
   let lastPointer = null;
   let pointerRaf = 0;
   let lastX = -99;

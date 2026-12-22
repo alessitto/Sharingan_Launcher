@@ -279,10 +279,7 @@
 :root:not([data-effect]) .empty-title,
 :root:not([data-effect]) .saga-group-name,
 :root:not([data-effect]) .sl-modal .sl-modal-title,
-:root:not([data-effect]) .upd-title,
-:root:not([data-effect]) .sp-title,
-:root:not([data-effect]) .sp-center-title,
-:root:not([data-effect]) .sps-title {
+:root:not([data-effect]) .upd-title {
   font-family: var(--sofia-ui);
   letter-spacing: -0.01em;
 }
@@ -331,7 +328,7 @@
   background: var(--red-500);
 }
 
-:root:not([data-effect]) button:hover {
+:root:not([data-effect]) button:not(.rueda-op, .sp-can):hover {
   transform: none;
 }
 
@@ -480,7 +477,6 @@ summary,
 .dropdown-content,
 .index-bar,
 .swal2-container,
-.sp-full,
 #intro-screen {
   -webkit-app-region: no-drag;
 }

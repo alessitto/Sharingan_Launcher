@@ -65,7 +65,7 @@
         </div>
         <div class="topnav-tuyo">
           <!-- Spotify (spotify-ui.js); se puede ocultar en Ajustes › Spotify -->
-          <button type="button" id="spotifyBtn" class="topnav-boton needs-account" hidden aria-haspopup="dialog" aria-expanded="false"></button>
+          <button type="button" id="spotifyBtn" class="topnav-boton needs-account" hidden></button>
           <!-- Cuenta (community.js pone el nombre) y ajustes -->
           <button type="button" id="accountBtn" class="topnav-boton" title="Tu cuenta">Entrar</button>
           <button type="button" id="settingsBtn" class="topnav-boton" onclick="openSettings()">Ajustes</button>
@@ -196,6 +196,11 @@
         <!-- Entrar, crear cuenta y recuperar la contraseña (community.js) -->
         <section id="entrar" class="section">
           <div class="en-root" id="enRoot"></div>
+        </section>
+
+        <!-- Spotify (renderer/spotify-ui.js) -->
+        <section id="spotify" class="section">
+          <div class="sp o" id="spRoot" tabindex="-1"></div>
         </section>
 
         <!-- Estadísticas (renderer/stats.js) -->

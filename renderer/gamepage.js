@@ -1361,7 +1361,6 @@
   // Esc y el botón "atrás" del ratón vuelven
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !isActive() || lb || Swal.isVisible()) return;
-    if (document.querySelector(".sp-full.is-open")) return;
     if (e.target.closest?.("input, textarea, select")) return e.target.blur();
     back();
   });

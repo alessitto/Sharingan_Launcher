@@ -1,12 +1,16 @@
 // =====================================================================
-// Spotify: botón en la barra de arriba + reproductor a pantalla completa
+// Spotify: la pantalla del reproductor (sección #spotify)
 // =====================================================================
-// Lo tiene todo el mundo: sin conectar, el botón abre el asistente para
-// conectar la app de Spotify de cada uno (spotify-setup.js). Todo pasa por
-// main.js (spotify.js), que es quien habla con Spotify y con LRCLIB (letras).
-// El botón de la barra se puede ocultar en Ajustes › Spotify.
+// Lo tiene todo el mundo: sin conectar sale el asistente para conectar la app
+// de Spotify de cada uno (spotify-setup.js). Todo pasa por main.js
+// (spotify.js), que es quien habla con Spotify y con LRCLIB (letras). El
+// botón del menú se puede ocultar en Ajustes › Spotify.
 //
-// Usa de index.html: escapeHtml y showNotification.
+// El disco (carátula, vinilo o CD) y, a su lado, la letra o el buscador; la
+// cola es un vinilo enorme con las canciones alrededor. Abajo, siempre, los
+// controles.
+//
+// Usa de fuera: escapeHtml, showNotification, showSection y vueltaAqui.
 (() => {
   "use strict";
 
@@ -123,11 +127,26 @@
   let lyricIdx = -2;
   let manualScrollUntil = 0;
   let fsExitAt = 0;
-  // A continuación (4.3.3): va en el mismo panel que la letra y la tapa
-  // mientras está abierta. No se recuerda.
-  let queueOn = false;
-  let queueKey = null; // canción con la que se pidió la cola
+  // Qué hay abierto: "" (el disco solo), letra, cola o buscar. La letra y la
+  // cola se recuerdan.
+  let panel = (() => {
+    try {
+      const p = localStorage.getItem("spPanel") ?? (localStorage.getItem("spLyrics") === "1" ? "letra" : "");
+      return ["letra", "cola"].includes(p) ? p : "";
+    } catch {
+      return "";
+    }
+  })();
+  // La cola: null = cargando, false = no se ha podido
+  let cola = null; // { queue, recent }
+  let queueKey = null; // canción con la que se pidió
   let queueAt = 0;
+  let mira = 0; // puestos que se ha girado a mano desde la que suena
+  let miraTimer = 0;
+  let giroCola = 0;
+  // Lo escuchado desde que se abrió la app (Spotify tarda en apuntarlo)
+  const oidas = [];
+  let desde = 0;
   // Compartir con tus amigos lo que suena (se recuerda; de serie, sí).
   let shareOn = (() => {
     try {
@@ -137,44 +156,8 @@
     }
   })();
   let listenKey = "";
-  // Ver la letra o no (se recuerda; de serie, no).
-  let lyricsOn = (() => {
-    try {
-      return localStorage.getItem("spLyrics") === "1";
-    } catch {
-      return false;
-    }
-  })();
-
   const btn = document.getElementById("spotifyBtn");
-  const view = document.createElement("div");
-  view.className = "sp-full";
-  view.setAttribute("role", "dialog");
-  view.setAttribute("aria-modal", "true");
-  view.setAttribute("aria-label", "Spotify");
-  view.tabIndex = -1;
-  view.innerHTML = `
-    <div class="sp-full-bg" aria-hidden="true"></div>
-    <div class="sp-full-shade" aria-hidden="true"></div>
-    <header class="sp-full-top">
-      <div class="sp-top-left">
-        <span class="sp-brand">${SPOTIFY_LOGO}<span>Spotify</span></span>
-        <div class="sp-search" hidden>
-          <span class="sp-search-icon">${ic("search")}</span>
-          <input type="text" class="sp-search-in" placeholder="Buscar canción" aria-label="Buscar canción" spellcheck="false" autocomplete="off">
-          <div class="sp-search-results" hidden></div>
-        </div>
-      </div>
-      <div class="sp-full-actions">
-        <button type="button" class="sp-link sp-open" data-act="open" hidden>${ic("external")}Abrir en Spotify</button>
-        <button type="button" class="sp-icon-btn" data-act="fullscreen" title="Pantalla completa (F)">${ic("expand")}</button>
-        <button type="button" class="sp-icon-btn" data-act="close" title="Cerrar (Esc)">${ic("close")}</button>
-      </div>
-    </header>
-    <div class="sp-full-body"></div>`;
-  document.body.appendChild(view);
-  const body = view.querySelector(".sp-full-body");
-  const bg = view.querySelector(".sp-full-bg");
+  const view = document.getElementById("spRoot");
   const q = (s) => view.querySelector(s);
 
   // ------------------------------------------------------------ Utilidades
@@ -246,6 +229,7 @@
       render();
     } else if (res.ok) {
       const prev = state;
+      apunta(prev?.item, res.state?.item);
       const prevVolume = prev?.device?.volume;
       state = res.state;
       // Solo se sabe la canción (currently-playing): dispositivo, aleatorio
@@ -291,7 +275,6 @@
     if (btn.hidden) return;
     const it = state?.item;
     btn.classList.toggle("is-open", open);
-    btn.setAttribute("aria-expanded", String(open));
     btn.textContent = "Spotify";
     btn.title = it ? `${it.name}, de ${it.artists}` : connected ? "No suena nada" : "Conectar Spotify";
   }
@@ -310,6 +293,14 @@
       .join("");
   }
 
+  const buscarHtml = `
+    <section class="sp-buscar" aria-label="Buscar">
+      <div class="o-busca">
+        <input type="search" class="sp-search-in" placeholder="Buscar" aria-label="Buscar en Spotify" spellcheck="false" autocomplete="off">
+        <button type="button" class="o-link" data-act="clear" hidden>Borrar</button>
+      </div>
+      <div class="sp-hits"></div>
+    </section>`;
   const errorLine = `<p class="sp-error" role="alert" hidden></p>`;
 
   function closeSetup() {
@@ -325,18 +316,13 @@
     mode = next;
     view.dataset.mode = next;
     lastCover = null;
-    if (next !== "player") {
-      bg.style.backgroundImage = "";
-      q(".sp-open").hidden = true;
-    }
-    q(".sp-search").hidden = next === "setup";
-    view.classList.remove("lyrics-on");
+    view.classList.remove("con-panel");
     queueKey = null;
     if (next === "setup") {
       // Sin conectar: asistente (si ya hay Client ID, directo a conectar).
       const step = setupStep || (config.clientId ? 4 : 1);
       setupStep = 0;
-      setup = window.SpotifySetup.mount(body, {
+      setup = window.SpotifySetup.mount(view, {
         sp,
         ic,
         logo: SPOTIFY_LOGO,
@@ -354,54 +340,65 @@
         },
       });
     } else if (next === "idle") {
-      body.innerHTML = `
-        <div class="sp-center sp-idle">
-          <p class="sp-center-title">No suena nada</p>
+      view.innerHTML = `
+        <div class="sp-nada">
+          <h1></h1>
           <div class="sp-last" aria-live="polite"></div>
-          <div class="sp-idle-head"><span class="sp-muted">Elige dónde escuchar</span><button type="button" class="sp-icon-btn" data-act="refresh" title="Actualizar">${ic("refresh")}</button></div>
+          <div class="sp-nada-cab"><h2>Dónde escuchar</h2><button type="button" class="o-link" data-act="refresh">Actualizar</button></div>
           <div class="sp-devices"></div>
-          ${errorLine}
-          <div class="sp-idle-links">
-            <button type="button" class="sp-link" data-act="reconnect" title="Para ver lo último que has escuchado y la radio completa" hidden>Reconectar Spotify</button>
-            <button type="button" class="sp-link" data-act="disconnect">Desconectar Spotify</button>
+          <div class="o-acc">
+            <button type="button" class="o-link" data-act="reconnect" title="Para ver lo último que has escuchado y la radio completa" hidden>Reconectar Spotify</button>
+            <button type="button" class="o-link" data-act="disconnect">Desconectar Spotify</button>
           </div>
-        </div>`;
+        </div>
+        ${buscarHtml}
+        ${errorLine}`;
     } else {
-      body.innerHTML = `
-        <section class="sp-player">
-          <div class="sp-cover" aria-label="Cambiar vista de la carátula"></div>
+      view.innerHTML = `
+        <div class="sp-disco"><div class="sp-cover" title="Clic: cambiar de vista. Si mantienes pulsado el CD, se rompe."></div></div>
+        <section class="sp-lyrics" aria-label="Letra"></section>
+        ${buscarHtml}
+        <section class="sp-cola" aria-label="Cola">
+          <div class="sp-mega" aria-hidden="true"><div class="sp-mega-gira"><div class="sp-mega-foto"></div></div></div>
+          <div class="sp-aro"></div>
+          <p class="sp-cola-msg" hidden></p>
+        </section>
+        <footer class="sp-bar">
           <div class="sp-meta">
-            <p class="sp-title"><span class="sp-title-text"></span></p>
+            <button type="button" class="sp-title" data-act="open" title="Abrir en Spotify"></button>
             <p class="sp-artist"></p>
-            <button type="button" class="sp-ctl sp-toggle sp-lyrics-btn" data-act="lyrics" aria-pressed="false" title="Ver la letra (L)">${ic("lyrics")}</button>
           </div>
-          <div class="sp-seek">
-            <input type="range" class="sp-range sp-progress" min="0" max="1" step="1000" value="0" aria-label="Posición">
-            <div class="sp-times"><span class="sp-pos">0:00</span><span class="sp-dur">0:00</span></div>
+          <div class="sp-centro">
+            <div class="sp-controls">
+              <button type="button" class="sp-ctl sp-toggle" data-act="shuffle" title="Aleatorio">${ic("shuffle")}</button>
+              <button type="button" class="sp-ctl" data-act="previous" title="Anterior">${ic("previous")}</button>
+              <button type="button" class="sp-play" data-act="toggle"></button>
+              <button type="button" class="sp-ctl" data-act="next" title="Siguiente">${ic("next")}</button>
+              <button type="button" class="sp-ctl sp-toggle sp-repeat" data-act="repeat">${ic("repeat")}<span class="sp-one">1</span></button>
+            </div>
+            <div class="sp-seek">
+              <span class="sp-pos">0:00</span>
+              <input type="range" class="sp-range sp-progress" min="0" max="1" step="1000" value="0" aria-label="Posición">
+              <span class="sp-dur">0:00</span>
+            </div>
           </div>
-          <div class="sp-controls">
-            <button type="button" class="sp-ctl sp-toggle" data-act="shuffle" title="Aleatorio">${ic("shuffle")}</button>
-            <button type="button" class="sp-ctl" data-act="previous" title="Anterior">${ic("previous")}</button>
-            <button type="button" class="sp-play" data-act="toggle"></button>
-            <button type="button" class="sp-ctl" data-act="next" title="Siguiente">${ic("next")}</button>
-            <button type="button" class="sp-ctl sp-toggle sp-repeat" data-act="repeat">${ic("repeat")}<span class="sp-one">1</span></button>
-          </div>
-          <div class="sp-bottom">
+          <div class="sp-lado">
+            <button type="button" class="sp-pes" data-act="lyrics" aria-pressed="false">Letra</button>
+            <button type="button" class="sp-pes" data-act="queue" aria-pressed="false" title="Cola (Q)">Cola</button>
+            <button type="button" class="sp-pes" data-act="search" aria-pressed="false">Buscar</button>
+            <div class="sp-device">
+              <button type="button" class="sp-pes sp-device-btn" data-act="devices" aria-expanded="false" title="Elegir dispositivo"></button>
+              <div class="dropdown-content sp-dev-pop"></div>
+            </div>
             <div class="sp-volume">
               <button type="button" class="sp-ctl sp-mute" data-act="mute"></button>
               <input type="range" class="sp-range sp-vol" min="0" max="100" step="1" value="50" aria-label="Volumen">
             </div>
-            <button type="button" class="sp-ctl sp-toggle sp-queue-btn" data-act="queue" aria-pressed="false" title="A continuación (Q)">${ic("queue")}</button>
-            <div class="sp-device">
-              <button type="button" class="sp-device-btn" data-act="devices" aria-expanded="false" title="Elegir dispositivo">
-                <span class="sp-device-ic"></span><b></b>${ic("chevron", "sp-chev")}
-              </button>
-              <div class="dropdown-content sp-dev-pop"></div>
-            </div>
+            <button type="button" class="sp-ctl sp-llena" data-act="fullscreen"></button>
           </div>
-          ${errorLine}
-        </section>
-        <section class="sp-lyrics" aria-label="Letra"></section>`;
+        </footer>
+        ${errorLine}`;
+      pintaLlena();
     }
   }
 
@@ -412,22 +409,22 @@
       if (coverKey !== lastCover) {
         lastCover = coverKey;
         paintCover(it.cover);
-        bg.style.backgroundImage = it.cover ? `url("${it.cover.replace(/"/g, "%22")}")` : "";
+        q(".sp-mega-foto").innerHTML = coverImg(it.cover);
       }
-      q(".sp-title-text").textContent = it.name;
-      q(".sp-title").title = it.name;
-      q(".sp-artist").textContent = [it.artists, it.album].filter(Boolean).join(" · ");
-      q(".sp-open").hidden = !it.url;
+      q(".sp-title").textContent = it.name;
+      q(".sp-title").disabled = !it.url;
+      q(".sp-artist").textContent = it.artists;
+      q(".sp-artist").title = it.album || "";
     } else {
       paintCover(null);
       lastCover = null;
-      bg.style.backgroundImage = "";
-      q(".sp-title-text").textContent = "Sin datos";
+      q(".sp-mega-foto").innerHTML = coverImg(null);
+      q(".sp-title").textContent = state.type === "ad" ? "Anuncio" : "Spotify no dice qué suena";
+      q(".sp-title").disabled = true;
       q(".sp-artist").textContent = "";
-      q(".sp-open").hidden = true;
     }
 
-    q(".sp-cover").classList.toggle("is-playing", !!state.isPlaying);
+    view.classList.toggle("is-playing", !!state.isPlaying);
     cd3d?.setPlaying(!!state.isPlaying);
 
     const progress = q(".sp-progress");
@@ -462,14 +459,14 @@
     }
     paintVolume(Number(vol.value), canVol);
 
-    q(".sp-device-ic").innerHTML = deviceIcon(dev?.type);
-    q(".sp-device-btn b").textContent = dev?.name || "Ningún dispositivo";
+    q(".sp-device-btn").textContent = dev?.name || "Sin dispositivo";
     const pop = q(".sp-dev-pop");
     pop.classList.toggle("is-shown", devicesOpen);
     q(".sp-device-btn").setAttribute("aria-expanded", String(devicesOpen));
     q(".sp-device").classList.toggle("is-open", devicesOpen);
     if (devicesOpen) pop.innerHTML = devicesList();
 
+    pintaPanel();
     loadLyrics();
     loadQueue();
     healCd();
@@ -558,7 +555,7 @@
     };
     let cd = null;
     try {
-      cd = (await window.CD3D?.create(holder, { active: () => open, onLost: () => setTimeout(healCd, 0) })) || null;
+      cd = (await window.CD3D?.create(holder, { active: () => open && panel !== "cola", onLost: () => setTimeout(healCd, 0) })) || null;
     } catch {
       cd = null;
     }
@@ -582,7 +579,7 @@
   // plano) o se quedó en el CD de siempre, se monta otro (3 intentos
   // seguidos como mucho); si la carátula no es la que suena, se pone.
   function healCd() {
-    if (!open || document.hidden || mode !== "player" || coverView !== "cd") return;
+    if (!open || document.hidden || mode !== "player" || panel === "cola" || coverView !== "cd") return;
     const box = q(".sp-cover");
     if (!box || box.dataset.view !== "cd") return;
     const url = state?.item?.cover || null;
@@ -633,56 +630,50 @@
   }
 
   // ------------------------------------------------------------ Letras
-  // La letra se abre a la derecha solo si se quiere ver y la canción la
-  // tiene; si no, el reproductor se queda centrado.
-  function lyricsLayout() {
+  // La letra se abre al lado solo si la canción la tiene; si no, el disco se
+  // queda en el centro. Mientras se busca, todo sigue como estaba.
+  function pintaPanel() {
+    view.dataset.panel = panel;
     const has = !!lyrics?.lines?.length;
-    view.classList.toggle("lyrics-on", (queueOn || (lyricsOn && has)) && mode === "player");
-    const qb = q(".sp-queue-btn");
-    if (qb) {
-      qb.classList.toggle("is-on", queueOn);
-      qb.setAttribute("aria-pressed", String(queueOn));
-      qb.title = queueOn ? "Ocultar a continuación (Q)" : "A continuación (Q)";
+    if (panel !== "letra") view.classList.toggle("con-panel", panel === "buscar" || mode === "idle");
+    else if (lyrics) view.classList.toggle("con-panel", has);
+    for (const [act, id] of [["lyrics", "letra"], ["queue", "cola"], ["search", "buscar"]]) {
+      const b = q(`[data-act="${act}"]`);
+      if (!b) return;
+      b.classList.toggle("is-on", panel === id);
+      b.setAttribute("aria-pressed", String(panel === id));
     }
-    const b = q(".sp-lyrics-btn");
-    if (!b) return;
-    const on = lyricsOn && !queueOn;
-    b.classList.toggle("is-on", on);
-    b.classList.toggle("is-empty", on && !!lyrics && !has);
-    b.setAttribute("aria-pressed", String(on));
-    b.title = !on ? "Ver la letra (L)" : lyrics && !has ? (lyrics.kind === "instrumental" ? "Instrumental" : "Esta canción no tiene letra") : "Ocultar la letra (L)";
+    const b = q('[data-act="lyrics"]');
+    const sin = panel === "letra" && !!lyrics && !has;
+    b.classList.toggle("is-nada", sin);
+    b.title = !sin ? "Letra (L)" : { instrumental: "Es instrumental", error: "No se ha podido cargar la letra" }[lyrics.kind] || "Esta canción no tiene letra";
   }
 
-  function toggleLyrics() {
-    // Con la cola abierta, el botón de la letra la quita y enseña la letra
-    if (queueOn) {
-      queueOn = false;
-      lyricsOn = false;
-    }
-    lyricsOn = !lyricsOn;
-    try {
-      localStorage.setItem("spLyrics", lyricsOn ? "1" : "0");
-    } catch {}
-    if (lyricsOn) {
+  function ponPanel(p) {
+    panel = panel === p ? "" : p;
+    if (panel !== "buscar")
+      try {
+        localStorage.setItem("spPanel", panel);
+      } catch {}
+    if (panel === "letra") {
       lyricsKey = null; // se busca la de la canción que suena
       manualScrollUntil = 0;
       loadLyrics();
     }
-    lyricsLayout();
-  }
-
-  // Al terminar de abrirse, la línea actual se coloca en su sitio.
-  view.addEventListener("transitionend", (e) => {
-    if (e.target.classList?.contains("sp-lyrics") && e.propertyName === "flex-basis" && view.classList.contains("lyrics-on")) {
-      lyricIdx = -2;
-      syncLyrics(position(), true);
+    if (panel === "cola") {
+      queueKey = null;
+      mira = 0;
+      loadQueue();
     }
-  });
+    pintaPanel();
+    healCd();
+    if (panel === "buscar") q(".sp-search-in").focus();
+  }
 
   async function loadLyrics() {
     const it = state?.item;
     const box = q(".sp-lyrics");
-    if (!box || !lyricsOn || queueOn) return;
+    if (!box || panel !== "letra") return;
     const key = it && state.type !== "episode" ? String(it.id || `${it.artist}|${it.name}`) : "";
     if (key === lyricsKey) return;
     lyricsKey = key;
@@ -699,26 +690,22 @@
     lyrics = l;
     lyricIdx = -2;
     const box = q(".sp-lyrics");
-    lyricsLayout();
-    if (!box || queueOn) return;
-    box.classList.remove("is-queue");
-    const msg = (icon, text) => `<div class="sp-lyrics-msg">${ic(icon)}<p>${text}</p></div>`;
+    pintaPanel();
+    if (!box) return;
     box.classList.remove("is-synced", "is-plain");
     box.scrollTop = 0;
-    if (!l) return (box.innerHTML = `<div class="sp-lyrics-msg is-loading"><span class="sp-wait"><i></i><i></i><i></i></span></div>`);
-    if (l.kind === "instrumental") return (box.innerHTML = msg("music", "Instrumental"));
-    if (l.kind === "error") return (box.innerHTML = msg("music", "No se ha podido cargar la letra"));
-    if (!l.lines?.length) return (box.innerHTML = msg("music", "Sin letra"));
+    if (!l) return (box.innerHTML = `<span class="sp-wait"><i></i><i></i><i></i></span>`);
+    if (!l.lines?.length) return (box.innerHTML = "");
     const synced = l.kind === "synced";
     box.classList.add(synced ? "is-synced" : "is-plain");
     box.innerHTML = `<div class="sp-lines">${l.lines
-      .map((x, i) => `<p class="sp-line${x.text ? "" : " is-gap"}" data-i="${i}"${synced ? ` data-t="${x.t}"` : ""}>${x.text ? esc(x.text) : ic("music", "sp-gap-ic")}</p>`)
+      .map((x, i) => `<p class="sp-line${x.text ? "" : " is-gap"}" data-i="${i}"${synced ? ` data-t="${x.t}"` : ""}>${x.text ? esc(x.text) : ic("music")}</p>`)
       .join("")}</div><p class="sp-lyrics-src">Letra: LRCLIB</p>`;
     if (synced) syncLyrics(position(), true);
   }
 
   function syncLyrics(pos, instant = false) {
-    if (lyrics?.kind !== "synced" || !open || queueOn) return;
+    if (lyrics?.kind !== "synced" || !open || panel !== "letra") return;
     const lines = lyrics.lines;
     const t = pos + LYRICS_LEAD_MS;
     let idx = -1;
@@ -727,12 +714,16 @@
     lyricIdx = idx;
     const box = q(".sp-lyrics");
     const els = box.querySelectorAll(".sp-line");
+    // La línea que suena se hace grande y mueve las demás: se corrige el
+    // desplazamiento para que no salte y luego se lleva a su sitio.
+    const cur = els[Math.max(0, idx)];
+    const antes = cur?.offsetTop;
     els.forEach((el, i) => {
       el.classList.toggle("is-current", i === idx);
       el.classList.toggle("is-past", i < idx);
     });
+    if (cur) box.scrollTop += cur.offsetTop - antes;
     if (Date.now() < manualScrollUntil) return;
-    const cur = els[Math.max(0, idx)];
     if (cur) glide(box, cur.offsetTop - box.clientHeight * 0.38 + cur.offsetHeight / 2, instant);
   }
 
@@ -760,59 +751,129 @@
     glideRaf = requestAnimationFrame(step);
   }
 
-  // ------------------------------------------------------------ A continuación
-  function toggleQueue() {
-    queueOn = !queueOn;
-    queueKey = null;
-    if (queueOn) loadQueue();
-    else {
-      // Vuelve la letra si estaba puesta
-      lyricsKey = null;
-      lyrics = null;
-      loadLyrics();
-    }
-    lyricsLayout();
-  }
+  // ------------------------------------------------------------ La cola
+  // Un vinilo enorme con la carátula en el centro que gira mientras suena.
+  // Alrededor del borde, las canciones: las ya escuchadas por arriba, la que
+  // suena en medio y las que vienen por debajo. Al cambiar de canción gira.
+  const PASO_COLA = 5.6;
+  const VISIBLES = 4; // a cada lado
 
   // Se pide al abrirla, al cambiar de canción, cada 15 s y al añadir algo.
   async function loadQueue(force = false) {
-    if (!queueOn || mode !== "player") return;
+    if (panel !== "cola" || mode !== "player") return;
     const key = state?.item?.id || "";
-    if (!force && key === queueKey && performance.now() - queueAt < 15000) return;
-    const first = queueKey === null;
+    if (!force && key === queueKey && performance.now() - queueAt < 15000) return pintaCola();
+    if (queueKey === null) cola = null;
     queueKey = key;
     queueAt = performance.now();
-    if (first) paintQueue(null);
+    pintaCola();
     const res = await sp("queue");
-    if (!queueOn || mode !== "player") return;
-    paintQueue(res.ok ? res.queue : false);
+    if (panel !== "cola" || mode !== "player") return;
+    if (res.ok) cola = { queue: res.queue, recent: res.recent };
+    else if (!cola) cola = false;
+    pintaCola();
   }
 
-  function paintQueue(list) {
-    const box = q(".sp-lyrics");
-    if (!box) return;
-    box.classList.remove("is-synced", "is-plain");
-    box.classList.add("is-queue");
-    const msg = (text) => `<div class="sp-lyrics-msg">${ic("queue")}<p>${text}</p></div>`;
-    if (list === null) {
-      box.innerHTML = `<div class="sp-lyrics-msg is-loading"><span class="sp-wait"><i></i><i></i><i></i></span></div>`;
-      return;
+  // Ha cambiado de canción: la de antes pasa a escuchada. Si se ha vuelto a
+  // la anterior, deja de estarlo.
+  function apunta(antes, ahora) {
+    if (!desde) desde = Date.now();
+    if (!antes || !ahora || antes.id === ahora.id) return;
+    if (oidas.at(-1)?.uri === ahora.uri) oidas.pop();
+    else oidas.push({ uri: antes.uri, name: antes.name, artists: antes.artists });
+    if (oidas.length > 20) oidas.shift();
+    const i = cola ? cola.queue.findIndex((t) => t.uri === ahora.uri) : -1;
+    if (i >= 0) cola.queue = cola.queue.slice(i + 1);
+    mira = 0;
+  }
+
+  function listaCola() {
+    const it = state?.item;
+    const viejas = (cola?.recent || []).filter((t) => t.playedAt < desde).reverse();
+    const lista = [
+      ...[...viejas, ...oidas].slice(-12).map((t) => ({ ...t, oida: true })),
+      ...(it ? [{ uri: it.uri, name: it.name, artists: it.artists, ahora: true }] : []),
+      ...(cola?.queue || []),
+    ];
+    // Cada una con su clave, también si se repite, para que gire en vez de
+    // volver a pintarse
+    const veces = new Map();
+    for (const t of lista) {
+      const n = veces.get(t.uri) || 0;
+      veces.set(t.uri, n + 1);
+      t.k = `${t.uri}#${n}`;
     }
-    if (list === false) return void (box.innerHTML = msg("No se ha podido cargar la cola"));
-    if (!list.length) return void (box.innerHTML = msg("No hay nada a continuación"));
-    const top = box.scrollTop;
-    box.innerHTML = `<div class="sp-q"><h3 class="sp-q-h">A continuación</h3>${list
-      .map(
-        (t, i) => `
-        <div class="sp-q-row">
-          <span class="sp-q-n">${i + 1}</span>
-          <span class="sp-hit-cover">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : ic("music")}</span>
-          <span class="sp-hit-text"><b>${esc(t.name)}</b><small>${esc(t.artists)}</small></span>
-          <span class="sp-hit-time">${fmt(t.durationMs)}</span>
-        </div>`
-      )
-      .join("")}</div>`;
-    box.scrollTop = top;
+    return lista;
+  }
+
+  function pintaCola() {
+    const aro = q(".sp-aro");
+    if (!aro) return;
+    const lista = listaCola();
+    const suena = Math.max(0, lista.findIndex((t) => t.ahora));
+    const foco = Math.min(lista.length - 1, Math.max(0, suena + mira));
+    mira = foco - suena;
+
+    const msg = q(".sp-cola-msg");
+    msg.textContent = cola === false ? "No se ha podido cargar la cola." : cola && !cola.queue.length ? "No hay nada a continuación." : "";
+    msg.hidden = !msg.textContent;
+
+    const claves = new Set(lista.map((t) => t.k));
+    const hay = new Map();
+    const antes = aro.querySelector(".is-on")?.dataset.k;
+    for (const b of [...aro.children]) claves.has(b.dataset.k) ? hay.set(b.dataset.k, b) : b.remove();
+    let sigue = aro.firstElementChild;
+    lista.forEach((t, i) => {
+      let b = hay.get(t.k);
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.className = "sp-can";
+        b.dataset.k = t.k;
+        b.innerHTML = `<b>${esc(t.name)}</b><span>${esc(t.artists)}</span>`;
+      }
+      if (b === sigue) sigue = sigue.nextElementSibling;
+      else aro.insertBefore(b, sigue);
+      const n = i - foco;
+      const lejos = Math.abs(n);
+      const a = n ? Math.sign(n) * (8.4 + (lejos - 1) * PASO_COLA) : 0;
+      const dentro = lejos <= VISIBLES;
+      b.style.setProperty("--a", `${a}deg`);
+      // Lo que cabe en ese ángulo sin meterse en el menú ni en los controles
+      b.style.setProperty("--w", n ? Math.min(778, Math.round(340 / Math.sin((Math.abs(a) * Math.PI) / 180) - 530)) : 778);
+      b.classList.toggle("is-on", !n);
+      b.classList.toggle("is-oida", !!t.oida);
+      b.classList.toggle("is-ahora", !!t.ahora);
+      b.classList.toggle("is-ultima", lejos >= VISIBLES);
+      b.classList.toggle("is-fuera", !dentro);
+      b.tabIndex = dentro ? 0 : -1;
+      b.title = t.ahora ? "" : `Poner ${t.name}`;
+      b.onclick = () => ponDeCola(t, b);
+    });
+    // El disco rueda lo mismo que la lista
+    const a = lista.findIndex((t) => t.k === antes);
+    if (a >= 0 && a !== foco) giroCola -= (foco - a) * PASO_COLA * 2;
+    q(".sp-mega").style.setProperty("--giro", `${giroCola}deg`);
+  }
+
+  // Girar la lista con la rueda del ratón o las flechas; a los 6 s vuelve a
+  // la que suena.
+  function giraCola(d) {
+    mira += d;
+    pintaCola();
+    clearTimeout(miraTimer);
+    miraTimer = setTimeout(() => {
+      mira = 0;
+      pintaCola();
+    }, 6000);
+  }
+
+  async function ponDeCola(t, b) {
+    if (t.ahora) return;
+    b.classList.add("is-espera");
+    const res = await run("jump", t.uri, !!t.oida);
+    b.classList.remove("is-espera");
+    if (res.ok) mira = 0;
   }
 
   // ------------------------------------------------------------ Para tus amigos
@@ -846,6 +907,7 @@
     }
     if (next === "player") fillPlayer();
     if (next === "idle") fillIdle();
+    window.Rueda?.pinta();
   }
 
   // Sin nada sonando. Spotify a veces no ve el móvil (con la app en segundo
@@ -862,33 +924,34 @@
   function fillIdle() {
     q(".sp-devices").innerHTML = devicesList();
     const recent = !!last && Date.now() - last.playedAt < LAST_RECENT_MS;
-    q(".sp-center-title").textContent = recent ? "Spotify no dice qué suena" : "No suena nada";
+    q(".sp-nada h1").textContent = recent ? "Spotify no dice qué suena" : "No suena nada";
     const box = q(".sp-last");
-    // El hueco está siempre (visibility): no mueve lo de abajo al llegar.
+    // El hueco está siempre: no mueve lo de abajo al llegar.
     box.classList.toggle("is-empty", !last);
     const key = last ? `${last.name}|${last.artists}|${last.thumb}|${ago(last.playedAt)}` : "";
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       box.innerHTML = last
         ? `<span class="sp-hit-cover">${last.thumb ? `<img src="${esc(last.thumb)}" alt="">` : ic("music")}</span>
-           <span class="sp-hit-text"><small>Lo último</small><b>${esc(last.name)}</b><small>${esc(last.artists)}</small></span>
-           <span class="sp-hit-time">${esc(ago(last.playedAt))}</span>`
+           <span class="sp-hit-text"><b>${esc(last.name)}</b><small>${esc(last.artists)}, ${esc(ago(last.playedAt))}</small></span>`
         : "";
     }
     q('[data-act="reconnect"]').hidden = !needsScope;
   }
 
   // ------------------------------------------------------------ Abrir / cerrar
-  function setOpen(on) {
+  let vuelta = null; // para volver a la pantalla de la que se venía
+
+  // Lo llama showSection al entrar en la sección y al salir de ella.
+  function alVer(on) {
     if (on === open) return;
     open = on;
     devicesOpen = false;
     mode = "";
     cancelAnimationFrame(tickTimer);
     if (open) {
+      if (panel === "buscar") panel = "";
       render();
-      view.classList.add("is-shown");
-      document.documentElement.classList.add("sp-full-open");
       // Barra de progreso y letra a cada frame (antes, a saltos de 100 ms).
       const loop = () => {
         if (!open) return;
@@ -904,12 +967,29 @@
     } else {
       closeSetup();
       forceSetup = false;
-      view.classList.remove("is-shown");
-      document.documentElement.classList.remove("sp-full-open");
+      cd3d?.destroy();
+      cd3d = null;
+      clearTimeout(miraTimer);
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       renderButton();
       schedule();
     }
+  }
+
+  function setOpen(on) {
+    if (on === open) return;
+    if (on) {
+      vuelta = vueltaAqui();
+      showSection("spotify");
+    } else (vuelta || (() => showSection("home")))();
+  }
+
+  function pintaLlena() {
+    const fs = document.fullscreenElement === view;
+    const b = q('[data-act="fullscreen"]');
+    if (!b) return;
+    b.innerHTML = ic(fs ? "shrink" : "expand");
+    b.title = fs ? "Salir de pantalla completa (F)" : "Pantalla completa (F)";
   }
 
   function toggleFullscreen() {
@@ -918,48 +998,37 @@
   }
 
   document.addEventListener("fullscreenchange", () => {
-    const fs = document.fullscreenElement === view;
-    if (!fs) fsExitAt = performance.now();
-    const b = q('[data-act="fullscreen"]');
-    b.innerHTML = ic(fs ? "shrink" : "expand");
-    b.title = fs ? "Salir de pantalla completa (F)" : "Pantalla completa (F)";
+    if (document.fullscreenElement !== view) fsExitAt = performance.now();
+    pintaLlena();
   });
 
   btn.addEventListener("click", () => setOpen(!open));
 
   // ------------------------------------------------------------ Buscar
-  // Lupa junto al logo: se abre al pasar el ratón; escribiendo salen las
-  // canciones debajo y al pulsar una suena.
-  const search = q(".sp-search");
-  const searchIn = q(".sp-search-in");
-  const searchOut = q(".sp-search-results");
+  // Escribiendo salen canciones, artistas, álbumes… y al pulsar algo, suena.
   let searchTimer = null;
   let searchSeq = 0;
   let searchHits = [];
 
-  function closeSearch(clear) {
-    searchOut.hidden = true;
-    if (clear) {
-      searchIn.value = "";
-      searchHits = [];
-      search.classList.remove("has-query");
-      searchIn.blur();
-    }
+  function vaciaBuscar() {
+    searchSeq++;
+    clearTimeout(searchTimer);
+    searchHits = [];
+    q(".sp-hits").innerHTML = "";
+    q('[data-act="clear"]').hidden = true;
+    q(".sp-search-in").value = "";
+    q(".sp-search-in").focus();
   }
 
   async function runSearch() {
-    const text = searchIn.value.trim();
-    search.classList.toggle("has-query", !!text);
-    if (!text) return closeSearch(false);
+    const text = q(".sp-search-in").value.trim();
+    if (!text) return vaciaBuscar();
+    q('[data-act="clear"]').hidden = false;
     const seq = ++searchSeq;
-    search.classList.add("is-loading");
     const res = await sp("search", text);
-    if (seq !== searchSeq) return;
-    search.classList.remove("is-loading");
-    if (!res.ok) {
-      showError(res);
-      return closeSearch(false);
-    }
+    const out = q(".sp-hits");
+    if (seq !== searchSeq || !out) return;
+    if (!res.ok) return showError(res);
     // Por tipos (4.3.3): canciones (con "a la cola"), artistas, álbumes,
     // playlists y podcasts. Lo que no es canción se pone entero.
     const groups = [
@@ -981,13 +1050,13 @@
               <span class="sp-hit-text"><b>${esc(t.name)}</b><small>${esc(track ? t.artists : t.sub || "")}</small></span>
               ${track ? `<span class="sp-hit-time">${fmt(t.durationMs)}</span>` : ""}
             </button>
-            ${track ? `<button type="button" class="sp-hit-q" data-queue="${n}" title="Añadir a la cola">${ic("plus")}</button>` : ""}
+            ${track ? `<button type="button" class="o-link sp-hit-q" data-queue="${n}">A la cola</button>` : ""}
           </div>`;
     };
-    searchOut.innerHTML = groups.length
-      ? groups.map(([title, list]) => `<p class="sp-hit-h">${title}</p>${list.map(hit).join("")}`).join("")
-      : `<p class="sp-hit-empty">Sin resultados</p>`;
-    searchOut.hidden = false;
+    out.innerHTML = groups.length
+      ? groups.map(([title, list]) => `<h2>${title}</h2>${list.map(hit).join("")}`).join("")
+      : `<p class="o-gris">No hay nada con «${esc(text)}».</p>`;
+    out.scrollTop = 0;
   }
 
   // Pone lo que sea: canción (con la radio detrás) o álbum, artista,
@@ -996,9 +1065,7 @@
 
   async function playHit(i) {
     const t = searchHits[i];
-    if (!t) return;
-    closeSearch(true);
-    await playUri(t);
+    if (t) await playUri(t);
   }
 
   async function queueHit(i, btn) {
@@ -1010,49 +1077,39 @@
       btn.disabled = false;
       return showError(res);
     }
-    btn.innerHTML = ic("check");
-    btn.classList.add("is-done");
-    btn.title = "En la cola";
-    if (queueOn) setTimeout(() => loadQueue(true), 600);
+    btn.textContent = "En la cola";
   }
 
-  searchIn.addEventListener("input", () => {
+  view.addEventListener("input", (e) => {
+    if (!e.target.matches(".sp-search-in")) return;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(runSearch, 300);
   });
-  searchIn.addEventListener("focus", () => searchHits.length && searchIn.value.trim() && (searchOut.hidden = false));
-  searchIn.addEventListener("keydown", (e) => {
-    // Que Esc/Espacio/F/L no lleguen al reproductor mientras se escribe.
-    e.stopPropagation();
-    if (e.key === "Escape") closeSearch(true);
-    else if (e.key === "Enter") {
-      clearTimeout(searchTimer);
-      if (searchHits.length && !searchOut.hidden) playHit(Math.max(0, searchHits.findIndex((t) => t.kind === "track")));
-      else runSearch();
-    }
-  });
-  searchOut.addEventListener("click", (e) => {
-    const add = e.target.closest("[data-queue]");
-    if (add) return queueHit(Number(add.dataset.queue), add);
-    const hit = e.target.closest("[data-hit]");
-    if (hit) playHit(Number(hit.dataset.hit));
-  });
-  view.addEventListener("mousedown", (e) => {
-    if (!e.target.closest(".sp-search")) closeSearch(false);
+  view.addEventListener("keydown", (e) => {
+    if (!e.target.matches(".sp-search-in") || e.key !== "Enter") return;
+    clearTimeout(searchTimer);
+    if (searchHits.length) playHit(Math.max(0, searchHits.findIndex((t) => t.kind === "track")));
+    else runSearch();
   });
   document.addEventListener("keydown", (e) => {
-    if (!open || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!open || e.ctrlKey || e.altKey || e.metaKey || Swal.isVisible()) return;
     if (e.key === "Escape") {
       if (devicesOpen) {
         devicesOpen = false;
         render();
-      } else if (!document.fullscreenElement && performance.now() - fsExitAt > 400) setOpen(false);
+      } else if (panel === "buscar") ponPanel("buscar");
+      else if (!document.fullscreenElement && performance.now() - fsExitAt > 400) setOpen(false);
       return;
     }
-    if (e.target.closest?.("button, input")) return;
+    if (e.target.closest?.("input")) return;
+    if (panel === "cola" && mode === "player" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      return giraCola(e.key === "ArrowDown" ? 1 : -1);
+    }
+    if (e.key === " " && e.target.closest?.("button")) return;
     if (e.key === "f" || e.key === "F") toggleFullscreen();
-    else if ((e.key === "l" || e.key === "L") && mode === "player") toggleLyrics();
-    else if ((e.key === "q" || e.key === "Q") && mode === "player") toggleQueue();
+    else if ((e.key === "l" || e.key === "L") && mode === "player") ponPanel("letra");
+    else if ((e.key === "q" || e.key === "Q") && mode === "player") ponPanel("cola");
     else if (e.key === " " && state) {
       e.preventDefault();
       q('[data-act="toggle"]')?.click();
@@ -1075,6 +1132,24 @@
     if (connected && allowed && performance.now() - fetchedAt > 3000) schedule(0);
     healCd();
   });
+
+  // Girar la cola con la rueda del ratón
+  let acumulado = 0;
+  let ultimaRueda = 0;
+  view.addEventListener(
+    "wheel",
+    (e) => {
+      if (!e.target.closest(".sp-cola")) return;
+      const ahora = performance.now();
+      if (ahora - ultimaRueda > 400) acumulado = 0;
+      ultimaRueda = ahora;
+      acumulado += e.deltaY;
+      if (Math.abs(acumulado) < 60) return;
+      giraCola(Math.sign(acumulado));
+      acumulado = 0;
+    },
+    { passive: true }
+  );
 
   // Si se mueve la letra a mano, se deja de seguir un rato.
   view.addEventListener(
@@ -1137,16 +1212,22 @@
       await run("seek", ms);
       return;
     }
+    const add = e.target.closest("[data-queue]");
+    if (add) return queueHit(Number(add.dataset.queue), add);
+    const hit = e.target.closest("[data-hit]");
+    if (hit) return playHit(Number(hit.dataset.hit));
     const el = e.target.closest("[data-act]");
     if (!el || el.disabled) return;
     const act = el.dataset.act;
 
-    if (act === "close") {
-      setOpen(false);
-    } else if (act === "lyrics") {
-      toggleLyrics();
+    if (act === "lyrics") {
+      ponPanel("letra");
     } else if (act === "queue") {
-      toggleQueue();
+      ponPanel("cola");
+    } else if (act === "search") {
+      ponPanel("buscar");
+    } else if (act === "clear") {
+      vaciaBuscar();
     } else if (act === "fullscreen") {
       toggleFullscreen();
     } else if (act === "disconnect") {
@@ -1303,7 +1384,9 @@
         render();
       } else setOpen(true);
     },
-    close: () => open && setOpen(false),
+    alVer,
+    // Las páginas del asistente, para la rueda (core.js la pide al pintar)
+    rueda: () => (open && mode === "setup" ? setup?.rueda() : null),
     // Para Estadísticas: tu top (null si no hay Spotify conectado) y ponerlo
     connected: () => allowed && connected,
     top: async (range) => (connected ? sp("top", range) : null),
@@ -1329,6 +1412,7 @@
     },
   };
 
+  window.Rueda.registra("spotify", window.SpotifyUI.rueda);
   refreshConfig();
   // Al entrar o salir de la cuenta puede cambiar el Client ID (el del dueño
   // lo da la API).

@@ -4,8 +4,8 @@
 // Spotify solo deja entrar en una app en modo desarrollo a su dueño, así
 // que cada usuario crea la suya en el Dashboard y pega aquí su Client ID.
 // Cuatro pasos: por qué → crear la app → pegar el Client ID → conectar.
-// Se pinta dentro de la pantalla completa de Spotify (spotify-ui.js), con
-// los colores y el estilo del tema.
+// Se pinta en la pantalla de Spotify (spotify-ui.js); los pasos van en la
+// rueda y se puede volver a los ya hechos.
 //
 // SpotifySetup.mount(contenedor, { sp, ic, logo, step, config, onDone, onSkip })
 (() => {
@@ -14,7 +14,8 @@
   const DASHBOARD = "https://developer.spotify.com/dashboard";
   const APP_NAME = "Sharingan Launcher";
   const APP_DESC = "Mi música en el launcher";
-  const TOTAL = 4;
+  const PASOS = ["Empezar", "Crear la app", "Client ID", "Conectar"];
+  const TOTAL = PASOS.length;
   const HELP_AFTER_MS = 12000; // si tarda, se enseña qué mirar
   const esc = (s) => escapeHtml(String(s ?? ""));
 
@@ -56,6 +57,7 @@
     let helpTimer = null;
     let connecting = false;
     let alive = true;
+    let done = false;
     const uri = () => config.redirectUri || "http://127.0.0.1:43821/callback";
 
     // Cabecera del panel de Spotify (el dibujo imita la web real, no el tema).
@@ -66,33 +68,31 @@
     // ---------------------------------------------------------- Pasos
     const STEPS = {
       1: () => `
-        <div class="sps-hero">
-          <span class="sps-orb" aria-hidden="true">${logo}</span>
-          <h2 class="sps-title">Tu música, dentro del launcher</h2>
-          <p class="sps-lead">Spotify solo deja conectarse a quien crea la app, así que vamos a crear la tuya. Son 2 minutos y es gratis.</p>
-          <ul class="sps-chips">
-            <li>${ic("clock")}2 minutos</li>
-            <li>${ic("check")}Gratis</li>
-            <li class="is-premium">${ic("crown")}Necesitas Premium</li>
-          </ul>
-          <p class="sps-note">Spotify no deja controlar la música con cuentas gratis.</p>
-          <div class="sps-actions is-center">
-            <button type="button" class="sl-btn sl-btn-primary sps-big" data-go="2">Empezar${ic("arrow")}</button>
+        <div class="sps-uno">
+          <h1>Tu música, dentro del launcher</h1>
+          <p>Spotify solo deja conectarse a quien crea la app, así que vamos a crear la tuya. Son 2 minutos y es gratis.</p>
+          <p class="o-gris">Necesitas Premium: Spotify no deja controlar la música con cuentas gratis.</p>
+          <div class="o-acc">
+            <button type="button" class="sl-btn sl-btn-primary o-jugar" data-go="2">Empezar</button>
+            <button type="button" class="o-link" data-go="3">Ya tengo mi Client ID</button>
+            <button type="button" class="o-link" data-act="skip">Ahora no</button>
           </div>
-          <button type="button" class="sps-text-btn" data-go="3">Ya tengo mi Client ID</button>
         </div>`,
 
       2: () => `
         <div class="sps-split">
           <div class="sps-copytext">
-            <h2 class="sps-title">Crea tu app en Spotify</h2>
+            <h1>Crea tu app en Spotify</h1>
             <ol class="sps-list">
               <li><span><b>Abre el panel de Spotify</b> y entra con tu cuenta.</span></li>
               <li><span>Pulsa <b>Create app</b> y rellénalo como en el dibujo. Usa los botones de copiar.</span></li>
               <li><span>Pulsa <b>Save</b>.</span></li>
             </ol>
-            <button type="button" class="sl-btn sl-btn-primary sps-big" data-act="dashboard">${logo}Abrir panel de Spotify${ic("external")}</button>
-            <p class="sps-tip">${ic("info")}<span>¿Ya tienes una app tuya? Spotify solo deja una: añade la Redirect URI en esa (Settings › Edit) y sigue.</span></p>
+            <p class="o-gris">¿Ya tienes una app tuya? Spotify solo deja una: añade la Redirect URI en esa (Settings › Edit) y sigue.</p>
+            <div class="o-acc">
+              <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-act="dashboard">Abrir el panel de Spotify</button>
+              <button type="button" class="o-link" data-go="3">Ya la tengo</button>
+            </div>
           </div>
           <figure class="sps-shot" aria-label="Así se rellena el formulario de Spotify">
             <div class="sps-chrome"><i></i><i></i><i></i><span>developer.spotify.com/dashboard/create</span></div>
@@ -134,15 +134,19 @@
       3: () => `
         <div class="sps-split">
           <div class="sps-copytext">
-            <h2 class="sps-title">Copia tu Client ID</h2>
-            <p class="sps-lead">En tu app, pulsa <b>Settings</b> y copia el <b>Client ID</b>. Pégalo aquí:</p>
+            <h1>Copia tu Client ID</h1>
+            <p>En tu app, pulsa <b>Settings</b> y copia el <b>Client ID</b>. Pégalo aquí:</p>
             <label class="sps-id">
               <input type="text" class="sps-id-input" spellcheck="false" autocomplete="off" placeholder="Pega aquí tu Client ID" value="${esc(pendingId || "")}" aria-describedby="spsIdMsg">
               <span class="sps-id-count" aria-hidden="true"></span>
               <span class="sps-id-state" aria-hidden="true"></span>
             </label>
             <p class="sps-id-msg" id="spsIdMsg" aria-live="polite"></p>
-            <p class="sps-tip">${ic("info")}<span>El <b>Client secret</b> no hace falta: nunca lo pegues en ningún sitio.</span></p>
+            <p class="o-gris">El <b>Client secret</b> no hace falta: nunca lo pegues en ningún sitio.</p>
+            <div class="o-acc">
+              <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-act="next" disabled>Seguir</button>
+              <button type="button" class="o-link" data-go="2">Ver cómo se crea</button>
+            </div>
           </div>
           <figure class="sps-shot" aria-label="Dónde está el Client ID en tu app">
             <div class="sps-chrome"><i></i><i></i><i></i><span>developer.spotify.com/dashboard/…/settings</span></div>
@@ -168,76 +172,49 @@
         </div>`,
 
       4: () => `
-        <div class="sps-hero sps-connect">
-          <span class="sps-orb" aria-hidden="true">${logo}</span>
-          <h2 class="sps-title">Conecta tu cuenta</h2>
-          <p class="sps-lead">Se abrirá Spotify en el navegador. Entra con la cuenta con la que creaste la app y pulsa <b>Aceptar</b>.</p>
-          <div class="sps-actions is-center">
-            <button type="button" class="sl-btn sl-btn-primary sps-big" data-act="connect">${logo}Probar conexión</button>
-          </div>
-          <div class="sps-wait-box" hidden>
-            <span class="sp-wait" aria-hidden="true"><i></i><i></i><i></i></span>
-            <p>Esperando a que aceptes en el navegador…</p>
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="cancel">Cancelar</button>
-          </div>
+        <div class="sps-uno sps-connect">
+          <h1>Conecta tu cuenta</h1>
+          <p>Se abrirá Spotify en el navegador. Entra con la cuenta con la que creaste la app y pulsa <b>Aceptar</b>.</p>
           <p class="sps-error" role="alert" hidden></p>
+          <div class="o-acc" data-si="libre">
+            <button type="button" class="sl-btn sl-btn-primary o-jugar" data-act="connect">Conectar</button>
+            <button type="button" class="o-link" data-go="3">Cambiar Client ID</button>
+            <button type="button" class="o-link" data-act="skip">Ahora no</button>
+          </div>
+          <div class="o-acc" data-si="esperando" hidden>
+            <span class="sp-wait" aria-hidden="true"><i></i><i></i><i></i></span>
+            <b>Esperando a que aceptes en el navegador</b>
+            <button type="button" class="o-link" data-act="cancel">Cancelar</button>
+          </div>
           <div class="sps-help" hidden>
             <p><b>¿Spotify dice «Invalid redirect URI»?</b> La Redirect URI de tu app tiene que ser exactamente esta:</p>
             <div class="sps-input is-inline"><code>${esc(uri())}</code>${copyBtn(uri())}</div>
-            <button type="button" class="sps-text-btn" data-go="2">Ver otra vez cómo se pone</button>
+            <button type="button" class="o-link" data-go="2">Ver otra vez cómo se pone</button>
           </div>
-          <button type="button" class="sps-text-btn sps-change" data-go="3">Cambiar Client ID</button>
         </div>`,
     };
 
     // ---------------------------------------------------------- Esqueleto
-    root.innerHTML = `
-      <div class="sps" role="group" aria-label="Conectar Spotify">
-        <div class="sps-top">
-          <div class="sps-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <span class="sps-step-label"></span>
-        </div>
-        <div class="sps-stage"></div>
-        <div class="sps-foot">
-          <button type="button" class="sps-text-btn sps-back" data-act="back">${ic("back")}Atrás</button>
-          <span class="sps-foot-space"></span>
-          <button type="button" class="sps-text-btn sps-skip" data-act="skip">Ahora no</button>
-          <button type="button" class="sl-btn sl-btn-primary sps-next" data-act="next">Siguiente${ic("arrow")}</button>
-        </div>
-      </div>`;
+    root.innerHTML = `<div class="sps" role="group" aria-label="Conectar Spotify"></div>`;
     const box = root.querySelector(".sps");
-    const stage = box.querySelector(".sps-stage");
     const $ = (s) => box.querySelector(s);
 
-    function paintChrome(done = false) {
-      box.querySelectorAll(".sps-progress i").forEach((el, i) => {
-        el.classList.toggle("is-done", i < step - 1 || done);
-        el.classList.toggle("is-now", i === step - 1 && !done);
-      });
-      $(".sps-step-label").textContent = done ? "¡Listo!" : `Paso ${step} de ${TOTAL}`;
-      $(".sps-back").hidden = step === 1 || done;
-      $(".sps-skip").hidden = done;
-      // "Siguiente" solo en los pasos que no tienen su propio botón grande.
-      const next = $(".sps-next");
-      next.hidden = done || step === 1 || step === 4;
-      next.innerHTML = `${step === 2 ? "Ya la tengo" : "Siguiente"}${ic("arrow")}`;
-      if (step === 3) next.disabled = !pendingId;
-      else next.disabled = false;
-    }
-
-    function go(n, dir = n > step ? 1 : -1) {
+    function go(n) {
       clearTimeout(helpTimer);
       if (connecting) cancelConnect();
       step = Math.min(TOTAL, Math.max(1, n));
-      stage.innerHTML = `<section class="sps-step sps-step-${step}" style="--dir:${dir}">${STEPS[step]()}</section>`;
-      paintChrome();
+      box.innerHTML = STEPS[step]();
+      window.Rueda.pinta();
       if (step === 3) bindId();
       // El foco va al principio del paso (o al campo del Client ID).
-      requestAnimationFrame(() => {
-        const target = step === 3 ? $(".sps-id-input") : stage.querySelector(".sl-btn-primary, button");
-        target?.focus({ preventScroll: true });
-      });
+      requestAnimationFrame(() => (step === 3 ? $(".sps-id-input") : $(".o-jugar"))?.focus({ preventScroll: true }));
     }
+
+    // Se puede volver a cualquier paso; a Conectar, solo con un Client ID
+    const rueda = () =>
+      done
+        ? null
+        : { items: PASOS.map((label, i) => ({ id: i + 1, label, off: i === 3 && !config.clientId })), on: step, onPick: (id) => go(Number(id)) };
 
     // ---------------------------------------------------------- Paso 3
     function bindId() {
@@ -272,7 +249,7 @@
       clearTimeout(checkTimer);
       const seq = ++checkSeq;
       pendingId = null;
-      paintChrome();
+      $('[data-act="next"]').disabled = true;
       const r = readId(raw);
       const compact = String(raw || "").replace(/\s+/g, "");
       const count = $(".sps-id-count");
@@ -289,7 +266,7 @@
           if (!alive || seq !== checkSeq) return;
           if (res.ok) {
             pendingId = res.clientId;
-            idState("ok", "¡Perfecto! Spotify reconoce tu app.");
+            idState("ok", "Spotify reconoce tu app.");
           } else if (res.code === "network" || res.code?.startsWith?.("http_")) {
             // Sin conexión no se puede comprobar: se deja seguir igualmente.
             pendingId = r.id;
@@ -297,7 +274,8 @@
           } else {
             idState("error", res.error);
           }
-          paintChrome();
+          const b = $('[data-act="next"]');
+          if (b) b.disabled = !pendingId;
         },
         now ? 0 : 450
       );
@@ -309,9 +287,13 @@
       if (!err) return;
       err.textContent = res.error;
       err.hidden = false;
-      $(".sps-connect").classList.add("is-compact"); // sin el logo, cabe todo
       // Con estos errores casi siempre es la Redirect URI.
       if (["login_failed", "login_timeout"].includes(res.code)) $(".sps-help").hidden = false;
+    }
+
+    function espera(on) {
+      $('[data-si="libre"]').hidden = on;
+      $('[data-si="esperando"]').hidden = !on;
     }
 
     async function connect() {
@@ -319,15 +301,12 @@
       connecting = true;
       $(".sps-error").hidden = true;
       $(".sps-help").hidden = true;
-      $('[data-act="connect"]').closest(".sps-actions").hidden = true;
-      $(".sps-change").hidden = true;
-      $(".sps-wait-box").hidden = false;
+      espera(true);
       clearTimeout(helpTimer);
       helpTimer = setTimeout(() => {
         const help = $(".sps-help");
         if (!connecting || !help) return;
         help.hidden = false;
-        $(".sps-connect").classList.add("is-compact");
       }, HELP_AFTER_MS);
 
       const res = await sp("connect");
@@ -336,9 +315,7 @@
       connecting = false;
       if (step !== 4) return;
       if (!res.ok) {
-        $(".sps-wait-box").hidden = true;
-        $('[data-act="connect"]').closest(".sps-actions").hidden = false;
-        $(".sps-change").hidden = false;
+        espera(false);
         if (res.code !== "login_cancelled") showConnectError(res);
         return;
       }
@@ -347,9 +324,7 @@
       if (!alive) return;
       if (!me.ok && me.code === "not_allowed_user") {
         await sp("disconnect");
-        $(".sps-wait-box").hidden = true;
-        $('[data-act="connect"]').closest(".sps-actions").hidden = false;
-        $(".sps-change").hidden = false;
+        espera(false);
         return showConnectError(me);
       }
       celebrate(me.ok ? me : {});
@@ -362,32 +337,16 @@
 
     function celebrate(me) {
       const name = String(me.name || "").split(/\s+/)[0];
-      // Confeti: piezas con ángulo, distancia y giro al azar (colores del tema).
-      const bits = Array.from({ length: 26 }, (_, i) => {
-        const a = (i / 26) * 360 + Math.random() * 12;
-        const d = 95 + Math.random() * 95;
-        const r = Math.round(Math.random() * 540 - 270);
-        return `<i style="--a:${a.toFixed(1)}deg;--d:${d.toFixed(0)}px;--r:${r}deg;--delay:${(Math.random() * 0.12).toFixed(2)}s"></i>`;
-      }).join("");
-      stage.innerHTML = `
-        <section class="sps-step sps-done" style="--dir:1">
-          <div class="sps-hero">
-            <span class="sps-burst" aria-hidden="true">${bits}</span>
-            <span class="sps-tick" aria-hidden="true">${ic("check")}</span>
-            <h2 class="sps-title">${name ? `¡Todo listo, ${esc(name)}!` : "¡Todo listo!"}</h2>
-            <p class="sps-lead">Spotify ya está conectado. Tu música, aquí mismo.</p>
-            ${
-              me.premium === false
-                ? `<p class="sps-warn">${ic("crown")}<span>Tu cuenta es gratuita: verás qué suena, pero Spotify solo deja controlarla con <b>Premium</b>.</span></p>`
-                : ""
-            }
-            <div class="sps-actions is-center">
-              <button type="button" class="sl-btn sl-btn-primary sps-big" data-act="done">${ic("play")}Ir al reproductor</button>
-            </div>
-          </div>
-        </section>`;
-      paintChrome(true);
-      requestAnimationFrame(() => stage.querySelector('[data-act="done"]')?.focus({ preventScroll: true }));
+      done = true;
+      box.innerHTML = `
+        <div class="sps-uno">
+          <h1>${name ? `Listo, ${esc(name)}` : "Listo"}</h1>
+          <p>Spotify ya está conectado.</p>
+          ${me.premium === false ? `<p>Tu cuenta es gratuita: verás qué suena, pero Spotify solo deja controlarla con <b>Premium</b>.</p>` : ""}
+          <div class="o-acc"><button type="button" class="sl-btn sl-btn-primary o-jugar" data-act="done">Abrir el reproductor</button></div>
+        </div>`;
+      window.Rueda.pinta();
+      requestAnimationFrame(() => $(".o-jugar")?.focus({ preventScroll: true }));
     }
 
     // ---------------------------------------------------------- Acciones
@@ -422,7 +381,6 @@
       if (!el || el.disabled) return;
       const act = el.dataset.act;
       if (act === "next") next();
-      else if (act === "back") go(step - 1);
       else if (act === "skip") {
         if (connecting) cancelConnect();
         opts.onSkip?.();
@@ -432,9 +390,11 @@
       else if (act === "done") opts.onDone?.();
     });
 
-    go(step, 1);
+    // Cuando spotify-ui.js ya tiene lo que devuelve esto (la rueda sale de ahí)
+    queueMicrotask(() => alive && go(step));
 
     return {
+      rueda,
       destroy() {
         alive = false;
         clearTimeout(checkTimer);

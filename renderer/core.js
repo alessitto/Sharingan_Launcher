@@ -345,7 +345,7 @@ function showSection(id, el) {
   if (id === "library") focusedContainerId = "libraryList";
   if (id === "play") focusedContainerId = "playList";
   document.body.dataset.seccion = id;
-  document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark", "community", "settings", "entrar"].includes(id));
+  document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark", "community", "settings", "entrar", "spotify"].includes(id));
   document.body.classList.toggle("in-pokepark", id === "pokepark");
   if (id === "pokepark") window.PokePark?.onShow();
   else window.PokePark?.onHide?.();
@@ -355,6 +355,7 @@ function showSection(id, el) {
   if (id === "home") window.Home?.onShow();
   if (id === "stats") window.Stats?.onShow();
   if (id === "settings") pintaAjustes();
+  window.SpotifyUI?.alVer(id === "spotify");
   window.Rueda?.pinta();
   focusedIndex = 0;
   updateGamepadFocus(true);

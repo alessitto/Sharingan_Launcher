@@ -164,7 +164,7 @@
     { passive: true }
   );
   document.addEventListener("keydown", (e) => {
-    if (!isActive() || Swal.isVisible() || e.target.closest?.("input, textarea, select, .rueda, .sp-full")) return;
+    if (!isActive() || Swal.isVisible() || e.target.closest?.("input, textarea, select, .rueda")) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       window.Rueda.mueve(e.key === "ArrowDown" ? 1 : -1);

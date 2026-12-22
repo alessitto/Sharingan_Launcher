@@ -262,9 +262,8 @@ function applyAccountGate(loggedIn) {
   if (loggedIn) return;
   loadAppSettings(); // el aspecto vuelve al de serie
   if (jarvisMode) exitJarvis();
-  window.SpotifyUI?.close?.();
   const active = document.querySelector(".section.active")?.id;
-  if (active === "pokepark" || active === "community") {
+  if (["pokepark", "community", "spotify"].includes(active)) {
     showSection("home");
   }
 }
