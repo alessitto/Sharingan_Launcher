@@ -240,8 +240,6 @@
         `radial-gradient(ellipse 40% 35% at 92% 94%, ${rgba(accent, 0.7)}, transparent 70%)`,
         `linear-gradient(160deg, ${css(bg)} 0%, ${css(deep)} 100%)`,
       ].join(", ");
-      out["--pp-scene-base"] = css(bg);
-      out["--pp-scene-card"] = css(mix(bg, fg, 0.08));
     }
     return { vars: out, dark };
   }

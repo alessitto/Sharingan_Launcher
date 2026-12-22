@@ -317,9 +317,6 @@
 }
 
 /* ---------- PokéPark ---------- */
-/* El paisaje (pokepark.js) usa --pp-scene-base/--pp-scene-card, que pone
-   themes.js, en vez del fondo translúcido. */
-
 :root[data-effect="glass"] .pp-park {
   border: none;
   border-radius: 30px;

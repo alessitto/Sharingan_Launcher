@@ -2291,8 +2291,8 @@
     const park = root.querySelector(".pp-park");
     if (park && park.dataset.tod !== tod) {
       park.dataset.tod = tod;
-      paintScenery(true);
     }
+    paintScenery(); // solo repinta si ha cambiado la hora del día o la estación
     const c = root.querySelector(".pp-clock");
     if (c) {
       const d = new Date();
@@ -2356,240 +2356,29 @@
     setTimeout(layoutGround, 50);
   });
 
-  // ------------------------------------------------------------ Paisaje pixel art
-  // Se dibuja a baja resolución (cada "píxel" del dibujo son PX píxeles de
-  // pantalla) y se amplía sin suavizar, con el mismo aspecto que los sprites.
-  // Los colores salen del tema activo; de noche cambia la paleta y salen la
-  // luna y las estrellas.
-  const PX = 3;
+  // ------------------------------------------------------------ Paisaje
+  // Lo dibuja parque-fondo.js según la estación y la hora, igual en todos los
+  // temas, a baja resolución y ampliado sin suavizar, como los sprites.
   const scenery = { key: "", horizonPx: 0 };
 
-  function cssColor(name) {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    const c = document.createElement("canvas").getContext("2d");
-    c.fillStyle = v || "#000";
-    const out = c.fillStyle; // normaliza a #rrggbb, o rgba(...) si es translúcido
-    if (out.startsWith("#")) return [1, 3, 5].map((i) => parseInt(out.slice(i, i + 2), 16));
-    // Translúcido (tema Liquid Glass): se mezcla sobre el color de fondo.
-    const [r, g, b, a = 1] = out.match(/[\d.]+/g).map(Number);
-    const under = name === "--ink-950" ? [0, 0, 0] : cssColor("--ink-950");
-    return mix(under, [r, g, b], a);
-  }
-  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  const shade = (c, t) => (t >= 0 ? mix(c, [255, 255, 255], t) : mix(c, [0, 0, 0], -t));
-  const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-
-  function seeded(seed) {
-    let t = seed >>> 0;
-    return () => {
-      t = (t + 0x6d2b79f5) >>> 0;
-      let r = Math.imul(t ^ (t >>> 15), t | 1);
-      r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
-      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function paintScenery(force = false) {
+  function paintScenery() {
     const park = root?.querySelector(".pp-park");
     const canvas = root?.querySelector(".pp-canvas");
     if (!park || !canvas || !park.clientWidth) return;
     const W = park.clientWidth;
     const H = park.clientHeight;
-    const theme = `${document.documentElement.getAttribute("data-theme")}|${document.documentElement.getAttribute("data-effect")}`;
-    const night = timeOfDay() === "night";
-    const key = `${W}x${H}|${theme}|${night}`;
-    if (!force && key === scenery.key) return;
+    const estacion = ParqueFondo.estacion();
+    const hora = ParqueFondo.hora();
+    const key = `${W}x${H}|${estacion}|${hora}`;
+    if (key === scenery.key) return;
     scenery.key = key;
-
-    const aw = Math.ceil(W / PX);
-    const ah = Math.ceil(H / PX);
-    canvas.width = aw;
-    canvas.height = ah;
-    const g = canvas.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    const rnd = seeded(1234);
-    const px = (x, y, c, w = 1, h = 1) => {
-      g.fillStyle = rgb(c);
-      g.fillRect(Math.round(x), Math.round(y), w, h);
-    };
-    const disc = (cx, cy, r, c) => {
-      g.fillStyle = rgb(c);
-      for (let y = -r; y <= r; y++) {
-        const half = Math.floor(Math.sqrt(r * r - y * y));
-        g.fillRect(Math.round(cx - half), Math.round(cy + y), half * 2 + 1, 1);
-      }
-    };
-
-    // Paleta
-    // Un estilo puede dar colores propios al paisaje (Liquid Glass, cuyos
-    // fondos son translúcidos); si no, salen del fondo y las tarjetas.
-    const sceneVar = (name, fallback) =>
-      cssColor(getComputedStyle(document.documentElement).getPropertyValue(name).trim() ? name : fallback);
-    const accent = cssColor("--red-500");
-    const base = sceneVar("--pp-scene-base", "--ink-950");
-    const card = sceneVar("--pp-scene-card", "--ink-900");
-    const light = document.documentElement.getAttribute("data-tone") === "light";
-    const nightTint = [16, 20, 52];
-    const n = (c) => (night ? mix(c, nightTint, light ? 0.55 : 0.45) : c);
-    const skyTop = n(mix(light ? shade(base, -0.05) : shade(base, 0.08), accent, light ? 0.18 : 0.28));
-    const skyBot = n(mix(light ? base : shade(card, 0.12), accent, light ? 0.06 : 0.12));
-    const hillFar = n(mix(mix(card, accent, 0.3), skyTop, 0.35));
-    const hillMid = n(mix(card, accent, light ? 0.32 : 0.38));
-    const treeDark = n(shade(mix(card, accent, 0.45), light ? -0.25 : -0.15));
-    const treeLight = n(shade(mix(card, accent, 0.45), 0.12));
-    const grass = n(mix(light ? shade(card, -0.05) : shade(card, 0.08), accent, light ? 0.24 : 0.3));
-    const grassDark = shade(grass, -0.14);
-    const grassLight = shade(grass, 0.12);
-    const path = n(mix(grass, [214, 182, 128], 0.45));
-    const water = n(mix([74, 150, 210], accent, 0.18));
-    const trunk = n([110, 76, 52]);
-
-    // Cielo en bandas con tramado entre una y otra
-    const horizon = Math.round(ah * 0.42);
-    const bands = 7;
-    for (let b = 0; b < bands; b++) {
-      const y0 = Math.floor((horizon * b) / bands);
-      const y1 = Math.floor((horizon * (b + 1)) / bands);
-      const c = mix(skyTop, skyBot, b / (bands - 1));
-      px(0, y0, c, aw, y1 - y0);
-      if (b < bands - 1) {
-        const next = mix(skyTop, skyBot, (b + 1) / (bands - 1));
-        for (let x = (y1 % 2); x < aw; x += 2) px(x, y1 - 1, next);
-      }
-    }
-
-    // Sol o luna, estrellas, nubes
-    const sx = Math.round(aw * 0.62);
-    const sy = Math.round(horizon * 0.32);
-    if (night) {
-      for (let i = 0; i < aw * 0.25; i++) {
-        const c = rnd() < 0.2 ? [255, 255, 255] : mix([255, 255, 255], skyTop, 0.45);
-        px(rnd() * aw, rnd() * horizon * 0.9, c);
-      }
-      disc(sx, sy, 8, [236, 238, 250]);
-      disc(sx + 3, sy - 2, 7, mix([236, 238, 250], skyTop, 0.25));
-      disc(sx - 3, sy + 2, 1, [200, 204, 222]);
-      disc(sx - 1, sy - 3, 1, [210, 214, 230]);
-    } else {
-      disc(sx, sy, 13, mix([255, 236, 170], skyTop, 0.55));
-      disc(sx, sy, 9, [255, 240, 186]);
-      disc(sx - 2, sy - 2, 4, [255, 250, 220]);
-    }
-    const cloud = night ? mix(skyTop, [255, 255, 255], 0.12) : mix(skyBot, [255, 255, 255], light ? 0.7 : 0.55);
-    const cloudShade = shade(cloud, -0.08);
-    for (let i = 0; i < Math.max(3, Math.round(aw / 90)); i++) {
-      const cx = rnd() * aw;
-      const cy = 6 + rnd() * horizon * 0.45;
-      const w = 18 + rnd() * 22;
-      g.fillStyle = rgb(cloudShade);
-      g.fillRect(Math.round(cx - w / 2), Math.round(cy + 2), Math.round(w), 3);
-      disc(cx - w / 4, cy, 4, cloud);
-      disc(cx + w / 5, cy - 1, 5, cloud);
-      disc(cx, cy - 3, 5, cloud);
-      g.fillStyle = rgb(cloud);
-      g.fillRect(Math.round(cx - w / 2), Math.round(cy), Math.round(w), 3);
-    }
-
-    // Colinas lejanas y hilera de árboles
-    const ridge = (yBase, amp, freq, phase, c, top) => {
-      for (let x = 0; x < aw; x++) {
-        const y = Math.round(yBase - amp * (Math.sin(x * freq + phase) * 0.6 + Math.sin(x * freq * 2.3 + phase * 1.7) * 0.4));
-        px(x, y, c, 1, ah - y);
-        if (top) px(x, y, top);
-      }
-    };
-    ridge(horizon - 10, 7, 0.03, 1.2, hillFar, shade(hillFar, 0.08));
-    ridge(horizon - 2, 5, 0.045, 3.1, hillMid, shade(hillMid, 0.1));
-    for (let x = -4; x < aw + 6; x += 7 + Math.floor(rnd() * 5)) {
-      const r = 4 + Math.floor(rnd() * 3);
-      const y = horizon - 3 - Math.round(rnd() * 2);
-      disc(x, y, r, treeDark);
-      disc(x - 1, y - 1, r - 2, mix(treeDark, treeLight, 0.4));
-    }
-
-    // Suelo con textura
-    px(0, horizon, grass, aw, ah - horizon);
-    for (let x = 0; x < aw; x += 2) px(x + ((x / 2) % 2), horizon, grassDark);
-    for (let i = 0; i < aw * ah * 0.012; i++) {
-      const x = rnd() * aw;
-      const y = horizon + 2 + rnd() * (ah - horizon);
-      px(x, y, rnd() < 0.5 ? grassDark : grassLight);
-    }
-
-    // Camino que sube desde abajo hacia el horizonte
-    for (let y = horizon + 1; y < ah; y++) {
-      const t = (y - horizon) / (ah - horizon);
-      const cx = aw * (0.58 + Math.sin(t * 3.2) * 0.07);
-      const half = 2 + t * aw * 0.055;
-      px(cx - half, y, path, Math.round(half * 2), 1);
-      if (y % 3 === 0) px(cx - half, y, shade(path, -0.1));
-      if (y % 4 === 1) px(cx + half * 0.3, y, shade(path, 0.08));
-    }
-
-    // Estanque
-    const pcx = Math.round(aw * 0.2);
-    const pcy = Math.round(horizon + (ah - horizon) * 0.62);
-    const prx = Math.max(16, Math.round(aw * 0.11));
-    const pry = Math.max(5, Math.round(prx * 0.3));
-    for (let y = -pry - 1; y <= pry + 1; y++) {
-      const half = Math.floor(prx * Math.sqrt(Math.max(0, 1 - (y / (pry + 1)) ** 2)));
-      px(pcx - half - 1, pcy + y, shade(grass, -0.22), half * 2 + 3, 1);
-    }
-    for (let y = -pry; y <= pry; y++) {
-      const half = Math.floor(prx * Math.sqrt(1 - (y / (pry + 0.5)) ** 2));
-      px(pcx - half, pcy + y, y < -pry / 2 ? shade(water, -0.12) : water, half * 2 + 1, 1);
-    }
-    for (let i = 0; i < 4; i++) px(pcx - prx * 0.5 + i * prx * 0.3, pcy - 1 + (i % 2) * 2, shade(water, 0.3), 3, 1);
-
-    // Árboles grandes en los laterales
-    const bigTree = (x, yBase, r) => {
-      px(x - 2, yBase - r - 2, trunk, 5, r + 2);
-      px(x - 2, yBase - r - 2, shade(trunk, -0.2), 1, r + 2);
-      g.fillStyle = "rgba(0,0,0,0.18)";
-      g.fillRect(x - r, yBase - 1, r * 2, 2);
-      disc(x, yBase - r * 2, r, treeDark);
-      disc(x - r * 0.55, yBase - r * 1.6, r * 0.7, treeDark);
-      disc(x + r * 0.6, yBase - r * 1.65, r * 0.65, treeDark);
-      disc(x - r * 0.25, yBase - r * 2.25, r * 0.6, treeLight);
-      disc(x - r * 0.4, yBase - r * 2.4, r * 0.25, shade(treeLight, 0.15));
-    };
-    bigTree(Math.round(aw * 0.05), horizon + 10, 12);
-    bigTree(Math.round(aw * 0.95), horizon + 14, 14);
-    bigTree(Math.round(aw * 0.78), horizon + 4, 8);
-
-    // Matas, flores y hierba alta
-    for (let i = 0; i < 5; i++) {
-      const x = rnd() * aw;
-      const y = horizon + 3 + rnd() * 10;
-      disc(x, y, 3, treeDark);
-      disc(x + 3, y, 3, treeDark);
-      disc(x + 1, y - 1, 2, treeLight);
-    }
-    const petal = night ? shade(accent, -0.2) : accent;
-    for (let i = 0; i < aw * 0.12; i++) {
-      const x = rnd() * aw;
-      const y = horizon + 6 + rnd() * (ah - horizon - 8);
-      if (Math.abs(x - pcx) < prx + 4 && Math.abs(y - pcy) < pry + 4) continue;
-      if (rnd() < 0.5) {
-        px(x, y, rnd() < 0.5 ? petal : [250, 245, 235]);
-        px(x, y + 1, grassDark);
-      } else {
-        px(x, y, grassDark);
-        px(x + 1, y - 1, grassDark);
-        px(x + 2, y, grassDark);
-      }
-    }
-
-    const scale = H / ah;
-    scenery.horizonPx = horizon * scale;
+    // Tamaño de cada píxel del dibujo: crece con la ventana, como los Pokémon
+    const px = Math.max(2, Math.round(H / 270));
+    canvas.width = Math.ceil(W / px);
+    canvas.height = Math.ceil(H / px);
+    const fila = ParqueFondo.pinta(canvas.getContext("2d"), canvas.width, canvas.height, { estacion, hora });
+    scenery.horizonPx = (fila * H) / canvas.height;
   }
-
-  new MutationObserver(() => {
-    if (ready) {
-      paintScenery(true);
-      layoutGround();
-    }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-effect"] });
 
   function groundRect() {
     const g = root?.querySelector(".pp-ground");
