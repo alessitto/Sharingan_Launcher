@@ -6,8 +6,9 @@
 //   playDays  días jugados (los de antes de la 4.1): el tiempo que no está
 //             en playLog se reparte a partes iguales entre esos días y se
 //             avisa de que es aproximado.
-// Gráficos de una sola serie (el acento legible del tema), con tooltip al
-// pasar el ratón. "Tu año en Sharingan" genera una imagen para compartir.
+// Torres: una columna por mes y dentro, apilados, los juegos con su arte: lo
+// alto que es cada trozo son sus horas. "Tu año en imagen" dibuja lo mismo
+// para compartir.
 // "Tu Spotify" (4.3.3): artistas y canciones que más escuchas, solo si hay
 // Spotify conectado y tiene algo que enseñar (si no, ni sale).
 (() => {
@@ -58,6 +59,7 @@
     let total = 0;
     let approx = false;
     const byMonth = new Map(); // "AAAA-MM" -> s
+    const monthGame = new Map(); // "AAAA-MM" -> Map(juego -> s)
     const byWeekday = Array(7).fill(0);
     const byGame = [];
     const byGenre = new Map();
@@ -69,7 +71,10 @@
         if (!inPeriod(d) || !(v > 0)) continue;
         s += v;
         daySet.add(d);
-        byMonth.set(d.slice(0, 7), (byMonth.get(d.slice(0, 7)) || 0) + v);
+        const mes = d.slice(0, 7);
+        byMonth.set(mes, (byMonth.get(mes) || 0) + v);
+        if (!monthGame.has(mes)) monthGame.set(mes, new Map());
+        monthGame.get(mes).set(g, (monthGame.get(mes).get(g) || 0) + v);
         const wd = (new Date(`${d}T12:00:00`).getDay() + 6) % 7;
         byWeekday[wd] += v;
       }
@@ -94,7 +99,7 @@
     const inYear = (ms) => ms && (period === "all" || new Date(ms).getFullYear() === Number(period));
     const done = completedGamesCache.filter((g) => inYear(g.completedAt));
     const plats = completedGamesCache.filter((g) => g.isPlatinum && inYear(g.platinumAt || g.completedAt));
-    return { total, approx, byMonth, byWeekday, byGame, byGenre, days: daySet.size, streak: best, done, plats };
+    return { total, approx, byMonth, monthGame, byWeekday, byGame, byGenre, days: daySet.size, streak: best, done, plats };
   }
 
   function years() {
@@ -103,129 +108,132 @@
     return [...ys].filter(Boolean).sort((a, b) => b - a);
   }
 
-  // ------------------------------------------------------------ Gráficos
-  // Barras verticales (meses o días de la semana)
-  function columnChart(rows, { height = 220 } = {}) {
-    const max = Math.max(...rows.map((r) => r.v), 1);
-    const nice = niceMax(hours(max));
-    const W = 100 / rows.length;
-    const ticks = [0, nice / 2, nice];
-    return `
-      <div class="st-chart" style="--h:${height}px">
-        <div class="st-axis">${ticks
-          .slice()
-          .reverse()
-          .map((t) => `<span>${String(Math.round(t * 10) / 10).replace(".", ",")} h</span>`)
-          .join("")}</div>
-        <div class="st-plot">
-          ${ticks.map((t) => `<i class="st-grid" style="bottom:${(t / nice) * 100}%"></i>`).join("")}
-          ${rows
+  // ------------------------------------------------------------ Torres
+  // Las columnas: los meses del año o, desde siempre, cada mes desde que
+  // empezaste (si son más de 18, cada año).
+  function columnas(d) {
+    const de = (keys, corto, largo) => {
+      const juegos = new Map();
+      for (const k of keys) for (const [g, v] of d.monthGame.get(k) || []) juegos.set(g, (juegos.get(g) || 0) + v);
+      return { corto, largo, v: [...juegos.values()].reduce((a, b) => a + b, 0), juegos: [...juegos].sort((a, b) => b[1] - a[1]) };
+    };
+    const nombre = (k) => `${MONTHS_LONG[Number(k.slice(5)) - 1]} de ${k.slice(0, 4)}`;
+    if (period !== "all") return MONTHS.map((m, i) => de([`${period}-${String(i + 1).padStart(2, "0")}`], m, MONTHS_LONG[i]));
+    const con = [...d.byMonth.keys()].sort();
+    const now = new Date();
+    const meses = [];
+    for (let y = Number(con[0]?.slice(0, 4)) || now.getFullYear(), m = Number(con[0]?.slice(5)) || 1; y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth() + 1); m === 12 ? (y++, (m = 1)) : m++)
+      meses.push(`${y}-${String(m).padStart(2, "0")}`);
+    if (meses.length <= 18) return meses.map((k) => de([k], `${MONTHS[Number(k.slice(5)) - 1]}${k.endsWith("-01") || k === meses[0] ? ` ${k.slice(0, 4)}` : ""}`, nombre(k)));
+    return [...new Set(meses.map((k) => k.slice(0, 4)))].map((y) => de(meses.filter((k) => k.startsWith(y)), y, y));
+  }
+
+  // Dónde cabe el total (ocupa 3 columnas de 12): sobre las torres más bajas.
+  // Si no cabe en ningún lado, las torres se quedan más bajas.
+  function sitioDelTotal(cols, max) {
+    const n = cols.length;
+    const ancho = Math.min(n, Math.ceil(n / 4));
+    let mejor = { i: 0, alto: Infinity };
+    for (let i = 0; i + ancho <= n; i++) {
+      const alto = Math.max(...cols.slice(i, i + ancho).map((c) => c.v)) / max;
+      if (alto < mejor.alto - 0.001) mejor = { i, alto };
+    }
+    return { left: (mejor.i / n) * 100, techo: mejor.alto > 0.6 ? 0.62 : 1 };
+  }
+
+  const frase = (d) => {
+    const t = [`${period === "all" ? "jugadas" : `jugadas en ${period}`}, repartidas en ${d.days} ${d.days === 1 ? "día" : "días"}.`];
+    if (d.streak > 1) t.push(`Tu racha más larga, ${d.streak} días.`);
+    return t.join(" ");
+  };
+
+  function render() {
+    const d = compute();
+    const periodos = [...years().slice(0, 5).map((y) => [String(y), String(y)]), ["all", "Siempre"]];
+    const elegir = `<div class="o-tabs" role="tablist" aria-label="Periodo">${periodos
+      .map(([k, l]) => `<button type="button" role="tab" class="${k === period ? "is-on" : ""}" aria-selected="${k === period}" data-period="${k}">${l}</button>`)
+      .join("")}</div>`;
+    if (!d.total) {
+      root.innerHTML = `
+        <div class="o to-vacio">
+          <h1>Sin horas ${period === "all" ? "todavía" : `en ${period}`}</h1>
+          <p>El launcher cuenta solo el tiempo de los juegos que abres. Juega un rato y vuelve.</p>
+          ${elegir}
+          <div class="st-tip" hidden></div>
+        </div>`;
+      return;
+    }
+    const cols = columnas(d);
+    const max = Math.max(...cols.map((c) => c.v), 1);
+    const sitio = sitioDelTotal(cols, max);
+    const favDay = d.byWeekday.indexOf(Math.max(...d.byWeekday));
+    const maxDay = Math.max(...d.byWeekday, 1);
+    const top = d.byGame.slice(0, 8);
+    const genres = [...d.byGenre.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const barras = (rows) => {
+      const m = Math.max(...rows.map((r) => r.v), 1);
+      return `<div class="to-filas">${rows
+        .map(
+          (r) => `<${r.open ? `button type="button" data-open="${esc(r.open)}"` : "div"} class="to-fila"><span>${esc(r.label)}</span><i><em style="width:${Math.max(1, (r.v / m) * 100)}%"></em></i><b>${esc(fmtH(r.v))}</b></${r.open ? "button" : "div"}>`
+        )
+        .join("")}</div>`;
+    };
+    const hechos = [
+      d.done.length ? `${d.done.length} ${d.done.length === 1 ? "juego pasado" : "juegos pasados"}` : "",
+      d.plats.length ? `${d.plats.length} ${d.plats.length === 1 ? "platino" : "platinos"}` : "",
+    ].filter(Boolean);
+
+    root.innerHTML = `
+      <div class="o to">
+        <section class="to-torres" style="--n:${cols.length};--techo:${sitio.techo}">
+          <div class="to-total" style="left:${sitio.techo < 1 ? 0 : sitio.left}%">
+            <h1>${esc(fmtH(d.total))}</h1>
+            <p>${esc(frase(d))}</p>
+            ${elegir}
+          </div>
+          ${cols
             .map(
-              (r, i) => `
-            <div class="st-col" style="left:${i * W}%;width:${W}%" data-tip="${esc(r.tip)}">
-              <span class="st-bar" style="height:${r.v > 0 ? Math.max(1.5, (hours(r.v) / nice) * 100) : 0}%"></span>
+              (c) => `
+            <div class="to-mes">
+              <b>${c.v ? esc(c.v >= 3600 ? `${Math.round(hours(c.v)).toLocaleString("es-ES")} h` : fmtH(c.v)) : ""}</b>
+              <div class="to-torre" style="--h:${c.v / max}">
+                ${c.juegos
+                  .slice()
+                  .reverse()
+                  .map(
+                    ([g, v]) =>
+                      `<button type="button" class="to-trozo${v / max > 0.1 ? " con-logo" : ""}" style="flex-grow:${v}" data-open="${esc(g.id)}" data-tip="${esc(`${g.name}: ${fmtH(v)} en ${c.largo}`)}" aria-label="${esc(`${g.name}: ${fmtH(v)} en ${c.largo}`)}"><img data-ancho="${esc(g.id)}" alt="">${v / max > 0.1 ? `<span data-logo="${esc(g.id)}">${esc(g.name)}</span>` : ""}</button>`
+                  )
+                  .join("")}
+              </div>
+              <span>${esc(c.corto)}</span>
             </div>`
             )
             .join("")}
-        </div>
-        <div class="st-labels">${rows.map((r) => `<span>${esc(r.label)}</span>`).join("")}</div>
+        </section>
+        <section class="to-mas">
+          <div>
+            <h2>Lo que más has jugado</h2>
+            ${barras(top.map(({ g, s }) => ({ v: s, label: g.name, open: g.id })))}
+          </div>
+          <div>
+            <h2>Juegas más ${WEEK_LONG[favDay]}</h2>
+            <div class="to-semana">${d.byWeekday
+              .map((v, i) => `<div data-tip="${esc(`${WEEK_LONG[i][0].toUpperCase()}${WEEK_LONG[i].slice(1)}: ${v ? fmtH(v) : "nada"}`)}"><i style="--h:${v / maxDay}"></i><span>${WEEK[i]}</span></div>`)
+              .join("")}</div>
+          </div>
+          ${genres.length ? `<div><h2>Por género</h2>${barras(genres.map(([n, v]) => ({ v, label: generoEs(n) })))}</div>` : ""}
+          <div class="to-hechos">
+            <h2>${d.byGame.length} ${d.byGame.length === 1 ? "juego distinto" : "juegos distintos"}</h2>
+            ${hechos.length ? `<p>${hechos.join(" y ")}${period === "all" ? "" : ` en ${period}`}.</p>` : ""}
+            ${d.approx ? `<p class="to-gris">Las horas de antes de la versión 4.1 están repartidas por igual entre los días en que jugaste, así que son aproximadas.</p>` : ""}
+            <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-wrapped>${period === "all" ? "Guardar en una imagen" : `Guardar tu ${period} en una imagen`}</button>
+          </div>
+        </section>
+        <section class="to-sp" hidden></section>
+        <div class="st-tip" hidden></div>
       </div>`;
-  }
-
-  function niceMax(v) {
-    if (v <= 0) return 1;
-    const p = Math.pow(10, Math.floor(Math.log10(v)));
-    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
-    return 10 * p;
-  }
-
-  // Barras horizontales con etiqueta (juegos, géneros)
-  function barList(rows) {
-    const max = Math.max(...rows.map((r) => r.v), 1);
-    return `<div class="st-hbars">${rows
-      .map(
-        (r) => `
-      <div class="st-hbar${r.img ? "" : " no-img"}" data-tip="${esc(r.tip)}"${r.open ? ` data-open="${esc(r.open)}"` : ""}>
-        ${r.img ? `<img src="${esc(r.img)}" alt="" loading="lazy" onerror="this.onerror=null;this.src=noCoverSvg('')">` : ""}
-        <span class="st-hbar-name">${esc(r.label)}</span>
-        <span class="st-hbar-track"><i style="width:${Math.max(1.5, (r.v / max) * 100)}%"></i></span>
-        <b>${esc(fmtH(r.v))}</b>
-      </div>`
-      )
-      .join("")}</div>`;
-  }
-
-  // ------------------------------------------------------------ Pintar
-  function render() {
-    const d = compute();
-    const ys = years();
-    const label = period === "all" ? "Desde siempre" : period;
-    let monthRows;
-    if (period === "all") {
-      // Los últimos 12 meses
-      const now = new Date();
-      monthRows = Array.from({ length: 12 }, (_, i) => {
-        const dt = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
-        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
-        const v = d.byMonth.get(key) || 0;
-        return { v, label: MONTHS[dt.getMonth()], tip: `${MONTHS_LONG[dt.getMonth()]} ${dt.getFullYear()}: ${v ? fmtH(v) : "nada"}` };
-      });
-    } else {
-      monthRows = MONTHS.map((m, i) => {
-        const v = d.byMonth.get(`${period}-${String(i + 1).padStart(2, "0")}`) || 0;
-        return { v, label: m, tip: `${MONTHS_LONG[i]}: ${v ? fmtH(v) : "nada"}` };
-      });
-    }
-    const favDay = d.byWeekday.indexOf(Math.max(...d.byWeekday));
-    const genres = [...d.byGenre.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-
-    root.innerHTML = `
-      <header class="page-head">
-        <div class="page-head-title"><h2 class="section-title">Estadísticas</h2></div>
-        <div class="page-head-actions">
-          <select class="lib-select" data-period aria-label="Periodo">
-            ${ys.map((y) => `<option value="${y}"${String(y) === period ? " selected" : ""}>${y}</option>`).join("")}
-            <option value="all"${period === "all" ? " selected" : ""}>Desde siempre</option>
-          </select>
-          <button type="button" class="sl-btn sl-btn-primary" data-wrapped ${d.total ? "" : "disabled"}>${icon("sparkles")}Tu ${period === "all" ? "historia" : period} en Sharingan</button>
-        </div>
-      </header>
-      ${
-        !d.total
-          ? `<div class="empty-state"><span class="empty-icon">${icon("clock")}</span><p class="empty-title">Sin tiempo jugado ${period === "all" ? "todavía" : `en ${period}`}</p><p class="empty-text">El launcher mide solo el tiempo de los juegos con carpeta o .exe, los abras desde donde los abras.</p></div>`
-          : `
-      <div class="st-tiles">
-        <div class="st-tile is-hero"><small>Tiempo jugado · ${esc(label)}</small><b>${esc(fmtH(d.total))}</b></div>
-        <div class="st-tile"><small>Juegos jugados</small><b>${d.byGame.length}</b></div>
-        <div class="st-tile"><small>Días jugando</small><b>${d.days}</b></div>
-        <div class="st-tile"><small>Racha más larga</small><b>${d.streak} ${d.streak === 1 ? "día" : "días"}</b></div>
-        <div class="st-tile"><small>Pasados</small><b>${d.done.length}</b></div>
-        <div class="st-tile"><small>Platinos</small><b>${d.plats.length}</b></div>
-      </div>
-      <div class="st-grid2">
-        <section class="st-card st-wide">
-          <h3 class="st-h">Horas por mes</h3>
-          ${columnChart(monthRows)}
-        </section>
-        <section class="st-card">
-          <h3 class="st-h">Lo que más has jugado</h3>
-          ${barList(d.byGame.slice(0, 8).map(({ g, s }) => ({ v: s, label: g.name, img: coverOf(g), tip: `${g.name}: ${fmtH(s)}`, open: g.id })))}
-        </section>
-        <section class="st-card">
-          <h3 class="st-h">Días de la semana</h3>
-          <p class="st-note">Juegas más ${WEEK_LONG[favDay]}.</p>
-          ${columnChart(d.byWeekday.map((v, i) => ({ v, label: WEEK[i], tip: `${WEEK_LONG[i]}: ${v ? fmtH(v) : "nada"}` })), { height: 170 })}
-          ${
-            genres.length
-              ? `<h3 class="st-h st-h-gap">Por género</h3>${barList(genres.map(([n, v]) => ({ v, label: n, tip: `${n}: ${fmtH(v)}` })))}`
-              : ""
-          }
-        </section>
-      </div>
-      ${d.approx ? `<p class="st-foot">${icon("info")}El tiempo de antes de la versión 4.1 se reparte por igual entre los días en que jugaste: esas horas por día y por mes son aproximadas.</p>` : ""}`
-      }
-      <div class="st-sp" hidden></div>
-      <div class="st-tip" hidden></div>`;
+    window.Arte.rellena(root, d.byGame.map((x) => x.g));
     paintSpotify();
   }
 
@@ -235,7 +243,7 @@
     const S = window.SpotifyUI;
     const guest = document.body.classList.contains("is-guest");
     const res = !guest && S?.connected?.() ? await S.top(spRange) : null;
-    const box = root.querySelector(".st-sp");
+    const box = root.querySelector(".to-sp");
     if (seq !== spSeq || !box) return;
     const artists = res?.ok ? res.artists || [] : [];
     const tracks = res?.ok ? res.tracks || [] : [];
@@ -248,29 +256,23 @@
     }
     box.dataset.shown = "1";
     spItems = [...artists, ...tracks];
-    const row = (t, i, n) => `
-      <button type="button" class="st-sp-row" data-sp-item="${i}" title="Poner en Spotify">
-        <span class="st-sp-n">${n}</span>
-        <span class="st-sp-img${t.kind === "artist" ? " is-round" : ""}">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : icon("music")}</span>
-        <span class="st-sp-text"><b>${esc(t.name)}</b>${t.kind === "artist" ? "" : `<small>${esc(t.artists)}</small>`}</span>
+    const row = (t, i) => `
+      <button type="button" class="to-sp-fila" data-sp-item="${i}" title="Poner en Spotify">
+        <span class="to-sp-img${t.kind === "artist" ? " is-round" : ""}">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : ""}</span>
+        <span><b>${esc(t.name)}</b>${t.kind === "artist" ? "" : `<small>${esc(t.artists)}</small>`}</span>
       </button>`;
     box.innerHTML = `
-      <section class="st-card st-wide">
-        <div class="st-sp-head">
-          <h3 class="st-h">Tu Spotify</h3>
-          <div class="st-sp-ranges" role="tablist">${SP_RANGES.map(
-            ([k, label]) => `<button type="button" class="st-sp-range${k === spRange ? " is-on" : ""}" data-sp-range="${k}" role="tab" aria-selected="${k === spRange}">${label}</button>`
-          ).join("")}</div>
-        </div>
-        ${
-          empty
-            ? `<p class="st-note">Todavía no hay nada en este periodo.</p>`
-            : `<div class="st-sp-cols">
-          <div><h4 class="st-sp-sub">Artistas</h4>${artists.map((t, i) => row(t, i, i + 1)).join("")}</div>
-          <div><h4 class="st-sp-sub">Canciones</h4>${tracks.map((t, i) => row(t, artists.length + i, i + 1)).join("")}</div>
-        </div>`
-        }
-      </section>`;
+      <div class="to-sp-cab">
+        <h2>Lo que más escuchas</h2>
+        <div class="o-tabs" role="tablist">${SP_RANGES.map(
+          ([k, label]) => `<button type="button" class="${k === spRange ? "is-on" : ""}" data-sp-range="${k}" role="tab" aria-selected="${k === spRange}">${label}</button>`
+        ).join("")}</div>
+      </div>
+      ${
+        empty
+          ? `<p class="to-gris">Todavía no hay nada en este periodo.</p>`
+          : `<div class="to-sp-cols"><div>${artists.map((t, i) => row(t, i)).join("")}</div><div>${tracks.map((t, i) => row(t, artists.length + i)).join("")}</div></div>`
+      }`;
     box.hidden = false;
   }
 
@@ -285,6 +287,7 @@
   });
 
   // ------------------------------------------------------------ Tu año (imagen)
+  // Las mismas torres de la pantalla, para compartir.
   async function wrapped() {
     const d = compute();
     const W = 1080;
@@ -295,85 +298,67 @@
     const x = c.getContext("2d");
     const css = getComputedStyle(document.documentElement);
     const v = (n, fb) => css.getPropertyValue(n).trim() || fb;
-    const bg = v("--ink-950", "#0d0d0d");
-    const card = v("--ink-900", "#151515");
     const fg = v("--washi-50", "#fafafa");
     const muted = v("--ink-300", "#999");
-    const accentText = v("--accent-text", "#e05555");
-    const font = (w, s) => `${w} ${s}px Inter, "Segoe UI", sans-serif`;
-    const title = period === "all" ? "Mi historia en Sharingan" : `Mi ${period} en Sharingan`;
+    const letra = v("--letra", "sans-serif");
+    const font = (w, s) => `${w} ${s}px ${letra}`;
+    await Promise.all([900, 700, 500].map((w) => document.fonts.load(font(w, 40)).catch(() => {})));
+    const title = period === "all" ? "Mis horas en Sharingan" : `Mi ${period} en Sharingan`;
 
-    x.fillStyle = bg;
-    x.fillRect(0, 0, W, H);
-    const grad = x.createRadialGradient(W * 0.85, 0, 50, W * 0.85, 0, 900);
-    grad.addColorStop(0, `rgba(${v("--red-500-rgb", "166, 20, 20")}, 0.4)`);
-    grad.addColorStop(1, `rgba(${v("--red-500-rgb", "166, 20, 20")}, 0)`);
-    x.fillStyle = grad;
+    x.fillStyle = v("--ink-950", "#0d0d0d");
     x.fillRect(0, 0, W, H);
 
-    const logo = await loadImg("assets/icon.png");
-    if (logo) x.drawImage(logo, 80, 80, 64, 64);
-    x.fillStyle = muted;
-    x.font = font(600, 28);
-    x.fillText("Sharingan Launcher", 164, 124);
-    x.fillStyle = fg;
-    x.font = font(800, 72);
-    x.fillText(title, 80, 250);
-
-    // Cifras
-    x.fillStyle = accentText;
-    x.font = font(800, 150);
-    x.fillText(fmtH(d.total), 80, 430);
-    x.fillStyle = muted;
-    x.font = font(500, 32);
-    x.fillText("jugando", 80, 478);
-    const tiles = [
-      ["Juegos", d.byGame.length],
-      ["Días", d.days],
-      ["Racha", `${d.streak} d`],
-      ["Platinos", d.plats.length],
-    ];
-    tiles.forEach(([k, val], i) => {
-      const tx = 80 + i * 235;
-      roundRect(x, tx, 530, 215, 140, 22, card);
+    // Torres, a todo lo ancho
+    const cols = columnas(d);
+    const max = Math.max(...cols.map((k) => k.v), 1);
+    const w = W / cols.length;
+    const suelo = H - 130;
+    const alto = 700;
+    const arte = new Map();
+    await Promise.all(
+      d.byGame.map(async ({ g }) => {
+        const a = await window.Arte.ancho(g);
+        arte.set(g, { im: a && (await loadImg(a.url)), foco: a?.foco ?? 50 });
+      })
+    );
+    cols.forEach((k, i) => {
+      let y = suelo;
+      for (const [g, s] of k.juegos) {
+        const h = (s / max) * alto;
+        y -= h;
+        const { im, foco } = arte.get(g) || {};
+        x.fillStyle = v("--ink-800", "#222");
+        x.fillRect(i * w, y, w - 2, h - 2);
+        if (im && h > 3) {
+          const e = Math.max(w / im.width, h / im.height);
+          const sw = w / e;
+          const sh = h / e;
+          x.drawImage(im, (im.width - sw) * (foco / 100), (im.height - sh) / 2, sw, sh, i * w, y, w - 2, h - 2);
+        }
+      }
+      if (k.v) {
+        x.fillStyle = fg;
+        x.font = font(800, 26);
+        x.fillText(`${Math.round(hours(k.v))} h`, i * w + 6, y - 12);
+      }
       x.fillStyle = muted;
-      x.font = font(500, 26);
-      x.fillText(k, tx + 26, 578);
-      x.fillStyle = fg;
-      x.font = font(800, 52);
-      x.fillText(String(val), tx + 26, 640);
+      x.font = font(600, 26);
+      x.fillText(clip(x, k.corto, w - 8), i * w + 6, suelo + 36);
     });
 
-    // Top 5
+    // Lo que dice
     x.fillStyle = fg;
-    x.font = font(700, 38);
-    x.fillText("Lo que más jugué", 80, 750);
-    const top = d.byGame.slice(0, 5);
-    const max = Math.max(...top.map((t) => t.s), 1);
-    for (let i = 0; i < top.length; i++) {
-      const y = 790 + i * 100;
-      const img = await loadImg(coverOf(top[i].g));
-      if (img) {
-        x.save();
-        roundRect(x, 80, y, 60, 80, 8, card);
-        x.clip();
-        x.drawImage(img, 80, y, 60, 80);
-        x.restore();
-      }
-      x.fillStyle = fg;
-      x.font = font(600, 30);
-      x.fillText(clip(x, top[i].g.name, 560), 166, y + 34);
-      roundRect(x, 166, y + 52, 640, 12, 6, card);
-      roundRect(x, 166, y + 52, Math.max(12, (top[i].s / max) * 640), 12, 6, accentText);
-      x.fillStyle = muted;
-      x.font = font(600, 28);
-      x.textAlign = "right";
-      x.fillText(fmtH(top[i].s), W - 80, y + 64);
-      x.textAlign = "left";
-    }
+    x.font = font(900, 210);
+    x.fillText(fmtH(d.total), 44, 240);
+    x.font = font(600, 40);
+    x.fillText(title, 50, 310);
     x.fillStyle = muted;
-    x.font = font(500, 24);
-    x.fillText("alejandrodev.es/sharingan_launcher", 80, H - 70);
+    x.font = font(500, 34);
+    const linea = [`${d.days} ${d.days === 1 ? "día" : "días"}`, d.streak > 1 ? `una racha de ${d.streak}` : "", d.plats.length ? `${d.plats.length} ${d.plats.length === 1 ? "platino" : "platinos"}` : ""].filter(Boolean);
+    x.fillText(linea.length > 1 ? `${linea.slice(0, -1).join(", ")} y ${linea.at(-1)}` : linea[0], 50, 358);
+    x.fillText(clip(x, `Sobre todo, ${d.byGame[0].g.name}`, W - 100), 50, 402);
+    x.font = font(500, 28);
+    x.fillText("Sharingan Launcher", 50, H - 34);
 
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
@@ -382,12 +367,6 @@
     showNotification("Imagen creada: elige dónde guardarla.");
   }
 
-  function roundRect(x, X, Y, w, h, r, fill) {
-    x.beginPath();
-    x.roundRect(X, Y, w, h, r);
-    x.fillStyle = fill;
-    x.fill();
-  }
   function clip(x, text, max) {
     let t = String(text);
     while (x.measureText(t).width > max && t.length > 3) t = t.slice(0, -2);
@@ -405,14 +384,13 @@
   }
 
   // ------------------------------------------------------------ Eventos
-  root.addEventListener("change", (e) => {
-    if (e.target.matches("[data-period]")) {
-      period = e.target.value;
-      render();
-    }
-  });
   root.addEventListener("click", (e) => {
     if (e.target.closest("[data-wrapped]")) return wrapped().catch(() => showNotification("No se ha podido crear la imagen.", "error"));
+    const per = e.target.closest("[data-period]");
+    if (per) {
+      period = per.dataset.period;
+      return render();
+    }
     const open = e.target.closest("[data-open]");
     if (open) window.GamePage?.open(open.dataset.open);
   });
@@ -424,9 +402,8 @@
     if (!el) return (tip.hidden = true);
     tip.textContent = el.dataset.tip;
     tip.hidden = false;
-    const r = root.getBoundingClientRect();
-    tip.style.left = `${e.clientX - r.left + 14}px`;
-    tip.style.top = `${e.clientY - r.top + 14}px`;
+    tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 10)}px`;
+    tip.style.top = `${e.clientY + 18}px`;
   });
   root.addEventListener("pointerleave", () => {
     const tip = root.querySelector(".st-tip");

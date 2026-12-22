@@ -196,6 +196,7 @@ async function loadAppSettings() {
     applyGridColumns(settings.gridColumns);
     applyTheme(settings);
     setAynThorEnabled(settings.hasAynThor);
+    document.body.dataset.ficha = settings.gamePage === "mitades" ? "mitades" : "pestanas";
   } catch (err) {
     console.error("No se pudieron cargar los ajustes", err);
   }
@@ -320,6 +321,17 @@ const settingsPageHtml = {
   // Ventana y arranque (solo de este PC, no van con la cuenta)
   general: (s) => `
     <div class="settings-data st-general">
+      <div class="settings-data-row">
+        <div>
+          <p class="settings-data-title">Página del juego</p>
+          <p class="settings-update-text">Pestañas: el arte arriba y las secciones en la rueda. Mitades: el arte a la izquierda y lo demás en un panel.</p>
+        </div>
+        <div class="o-tabs st-ficha" role="radiogroup" aria-label="Página del juego">
+          ${[["pestanas", "Pestañas"], ["mitades", "Mitades"]]
+            .map(([k, l]) => `<button type="button" role="radio" data-ficha="${k}" class="${(s.gamePage || "pestanas") === k ? "is-on" : ""}" aria-checked="${(s.gamePage || "pestanas") === k}">${l}</button>`)
+            .join("")}
+        </div>
+      </div>
       <label class="settings-data-row">
         <div>
           <p class="settings-data-title">Al cerrar, seguir en la bandeja</p>
@@ -432,6 +444,16 @@ const settingsPageHtml = {
 
 function bindSettingsPage(id, page) {
   if (id === "general") {
+    page.querySelectorAll(".st-ficha [data-ficha]").forEach((b) =>
+      b.addEventListener("click", () => {
+        page.querySelectorAll(".st-ficha [data-ficha]").forEach((x) => {
+          x.classList.toggle("is-on", x === b);
+          x.setAttribute("aria-checked", x === b);
+        });
+        persistSetting({ gamePage: b.dataset.ficha });
+        window.GamePage?.setModo(b.dataset.ficha);
+      })
+    );
     page.querySelectorAll("[data-pref]").forEach((el) =>
       el.addEventListener("change", () => {
         window.electronAPI.setSettings({ [el.dataset.pref]: el.checked });
@@ -679,6 +701,7 @@ async function openSettingsModal(start) {
     startWithWindows: settings.startWithWindows,
     minimizeOnLaunch: settings.minimizeOnLaunch,
     hasAynThor: settings.hasAynThor,
+    gamePage: settings.gamePage,
   };
 
   await openModal({

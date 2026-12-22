@@ -329,6 +329,7 @@ ipcMain.handle("settings:set", (_e, patch = {}) => {
   // Ventana (Ajustes > General): solo de este PC
   if (patch.closeToTray !== undefined) appSettings.closeToTray = !!patch.closeToTray;
   if (patch.minimizeOnLaunch !== undefined) appSettings.minimizeOnLaunch = !!patch.minimizeOnLaunch;
+  if (patch.gamePage !== undefined) appSettings.gamePage = patch.gamePage === "mitades" ? "mitades" : "pestanas";
   if (patch.hasAynThor !== undefined) appSettings.hasAynThor = !!patch.hasAynThor;
   if (patch.startWithWindows !== undefined) {
     appSettings.startWithWindows = !!patch.startWithWindows;

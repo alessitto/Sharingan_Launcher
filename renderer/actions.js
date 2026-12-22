@@ -366,22 +366,6 @@ async function togglePlatinum(id) {
 }
 
 // Tu tiempo con el juego (en la columna de la portada).
-function infoPlayHtml(g) {
-  if (!(g.playSecs > 0) && !playingNow.has(String(g.id))) {
-    return canTrack(g) ? `<div class="info-play is-empty">${icon("clock")}<span>Aún no lo has jugado desde el launcher.</span></div>` : "";
-  }
-  const streak = playStreak(g.playDays);
-  const rows = [
-    ["Jugado", fmtPlaytime(g.playSecs)],
-    ["Última vez", playingNow.has(String(g.id)) ? "Ahora mismo" : playAgo(g.lastPlayed)],
-    ["Racha", streak ? `${streak} ${streak === 1 ? "día" : "días"}` : "—"],
-    ["Sesiones", String(g.playSessions || 1)],
-  ];
-  return `<div class="info-play"><p class="info-play-title">${icon("clock")}Tu tiempo</p>${rows
-    .map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`)
-    .join("")}</div>`;
-}
-
 // Las tres casillas salen siempre (con "…" mientras busca y "—" si no
 // hay datos), así la ficha no cambia de tamaño al llegar la respuesta.
 // d: null = buscando, false = sin datos.
@@ -391,19 +375,11 @@ function hltbHtml(d, played) {
   const tiles = [
     ["Historia", d?.main],
     ["Historia y extras", d?.plus],
-    ["Completarlo al 100 %", d?.full],
+    ["Al 100 %", d?.full],
   ];
-  // La barra de progreso se reserva siempre que hayas jugado.
   const bar = (v) => (played > 0 ? `<i>${v > 0 ? `<em style="width:${Math.min(100, Math.round((played / v) * 100))}%"></em>` : ""}</i>` : "");
-  const src =
-    d === null
-      ? "Buscando en HowLongToBeat…"
-      : !d
-        ? "No hay datos de duración para este juego."
-        : `${played > 0 ? `Llevas ${fmtPlaytime(played)}. ` : ""}Fuente: ${
-            d.source === "hltb" ? `<a href="#" data-ext="https://howlongtobeat.com/game/${d.id}">HowLongToBeat</a>` : "IGDB"
-          }`;
+  if (d === false) return `<p class="gp-gris">No hay datos de duración para este juego.</p>`;
   return `
-    <div class="info-hltb-tiles">${tiles.map(([k, v]) => `<div class="info-hltb-tile"><span>${k}</span><b>${h(v)}</b>${bar(v)}</div>`).join("")}</div>
-    <p class="info-hltb-src">${src}</p>`;
+    <div class="hltb">${tiles.map(([k, v]) => `<div><b>${h(v)}</b><span>${k}</span>${bar(v)}</div>`).join("")}</div>
+    ${d ? `<p class="gp-source">Según ${d.source === "hltb" ? `<a href="#" data-ext="https://howlongtobeat.com/game/${d.id}">HowLongToBeat</a>` : "IGDB"}.</p>` : ""}`;
 }

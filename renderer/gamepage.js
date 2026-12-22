@@ -2,10 +2,12 @@
 // Página del juego
 // =====================================================================
 // La misma página para cualquier juego (de la biblioteca, de pasados o de
-// Descubrir); solo cambian los datos. Arriba la cabecera con el arte del
-// juego y la barra de acciones (Jugar, marcar como pasado...), y debajo
-// las pestañas:
-//   Resumen     descripción, capturas y vídeos, duración, ficha y enlaces
+// Descubrir); solo cambian los datos. Dos maneras de verla, a elegir en
+// Ajustes › General (body[data-ficha]):
+//   pestanas   el arte arriba y las secciones en la rueda
+//   mitades    el arte a la izquierda y todo lo demás en un panel
+// Las secciones:
+//   Resumen     descripción, capturas y vídeos, duración, datos y enlaces
 //   Logros      los de Steam: tuyos (cuenta vinculada o archivos del PC)
 //   Reseñas     la nota media, tu reseña (nota y comentario) y las demás
 //   Mods        Nexus Mods y Steam Workshop (se abren en su web / en Steam)
@@ -25,24 +27,6 @@
   const nf = new Intl.NumberFormat("es-ES");
   const compact = new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 });
   const dec = (n, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace(".", ",");
-
-  // Iconos que no están en index.html (mismo trazo que el resto)
-  const EXTRA = {
-    image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
-    puzzle: '<path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>',
-    cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
-    chevL: '<path d="m15 18-6-6 6-6"/>',
-    chevR: '<path d="m9 18 6-6-6-6"/>',
-    youtube: '<path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>',
-    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-    eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
-    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
-    thumb: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
-  };
-  const ic = (name, cls = "") =>
-    EXTRA[name]
-      ? `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EXTRA[name]}</svg>`
-      : icon(name, cls);
 
   const starsHtml = (score, cls = "") =>
     `<span class="gp-stars ${cls}" aria-label="${dec(score)} de 5">${[1, 2, 3, 4, 5]
@@ -64,6 +48,7 @@
     return other ? { game: other, owned: false, done: false } : null;
   }
 
+  const modo = () => (document.body.dataset.ficha === "mitades" ? "mitades" : "pestanas");
   const isActive = () => document.getElementById("game")?.classList.contains("active");
   const alive = (s) => s === seq && st && isActive();
 
@@ -88,12 +73,17 @@
       reviews: null,
       community: null,
       igdbId: null,
+      reqs: null,
       mods: { source: "nexus", sort: "popular", query: "", page: 0, data: null, items: [], loading: false },
       revPage: 0,
     };
     const s = ++seq;
     document.querySelectorAll(".section").forEach((x) => x.classList.toggle("active", x.id === "game"));
     document.body.classList.add("in-game");
+    document.body.classList.remove("pantalla-llena");
+    document.body.dataset.seccion = "game";
+    // En el menú sigue marcada la pantalla de la que vienes
+    if (!document.querySelector(".topnav-item.active")) document.querySelector('.topnav-item[data-section="library"]')?.classList.add("active");
     document.body.classList.remove("in-pokepark", "in-community");
     window.Community?.setVisible(false);
     main?.scrollTo(0, 0);
@@ -112,7 +102,7 @@
   }
 
   function onLeave() {
-    document.body.classList.remove("in-game");
+    document.body.classList.remove("in-game", "ficha-mitades");
     closeMenus();
     closeLightbox();
   }
@@ -125,7 +115,6 @@
     else st.owned = st.done = false;
     paintHead();
     paintBar();
-    if (st.tab === "overview") paintAsidePlay();
     if (st.tab === "reviews") paintReviews();
     if (st.tab === "achievements") paintTab();
   }
@@ -133,7 +122,6 @@
   function refreshPlay() {
     if (!st || !isActive()) return;
     paintBar();
-    paintAsidePlay();
   }
 
   // ------------------------------------------------------------ Carga
@@ -155,7 +143,6 @@
       .then((m) => {
         if (!alive(s)) return;
         st.media = m || { screenshots: [], artworks: [], videos: [], links: [] };
-        paintHero();
         if (st.tab === "overview") paintTab();
       })
       .catch(() => {});
@@ -178,6 +165,7 @@
       })
       .catch(() => {});
     loadAchievements(s);
+    loadReqs(s);
     if (st.tab !== "overview") paintTab();
   }
 
@@ -222,110 +210,126 @@
     { id: "reqs", name: "Requisitos" },
   ];
 
+  // En la rueda, las secciones de la ficha
+  window.Rueda.registra("game", () =>
+    st && modo() === "pestanas" ? { items: TABS.map((t) => ({ id: t.id, label: t.name })), on: st.tab, onPick: switchTab } : null
+  );
+
   function render() {
     const g = st.game;
-    const backTo = { popular: "Descubrir", library: "Biblioteca", completed: "Pasados", community: "Comunidad", pokepark: "PokéPark" }[from?.section] || "Biblioteca";
+    const backTo = { home: "Volver al inicio", play: "Volver a Jugar ahora", popular: "Volver a Descubrir", stats: "Volver a Estadísticas", community: "Volver a Comunidad", pokepark: "Volver al PokéPark" }[from?.section] || "Volver a la biblioteca";
+    document.body.classList.toggle("ficha-mitades", modo() === "mitades");
     root.innerHTML = `
-      <article class="gp" data-game="${esc(st.id)}">
-        <header class="gp-hero">
-          <div class="gp-hero-bg is-cover" style="background-image:url('${esc(coverOf(g))}')"></div>
-          <div class="gp-hero-shade"></div>
-          <button type="button" class="gp-back" data-act="back">${icon("arrowLeft")}<span>${esc(backTo)}</span></button>
-          <div class="gp-hero-content">
-            <div class="gp-cover"><img src="${esc(coverOf(g))}" alt="${esc(g.name)}" onerror="this.onerror=null;this.src=noCoverSvg(this.alt)"></div>
-            <div class="gp-head"></div>
-          </div>
-        </header>
-        <div class="gp-bar"></div>
-        <nav class="gp-tabs" role="tablist"></nav>
-        <div class="gp-body"></div>
+      <article class="gp o is-${modo()}" data-game="${esc(st.id)}">
+        <div class="gp-fondo" aria-hidden="true"></div>
+        <button type="button" class="gp-volver" data-act="back">${backTo}</button>
+        <h1 class="gp-logo" data-logo="${esc(st.id)}">${esc(g.name)}</h1>
+        <div class="gp-panel">
+          <div class="gp-bar"></div>
+          <p class="gp-frase"></p>
+          <nav class="gp-tabs" role="tablist"></nav>
+          <div class="gp-body"></div>
+        </div>
       </article>`;
+    window.Rueda.pinta();
+    window.Arte.rellena(root, [g]);
+    paintHero();
     paintHead();
     paintBar();
     paintTabs();
     paintTab();
   }
 
-  function paintHero() {
-    const bg = root.querySelector(".gp-hero-bg");
-    const m = st.media;
-    const art = m?.hero || m?.screenshots?.[0];
-    if (!bg || !art) return;
-    const url = IMG("1080p", art);
-    const img = new Image();
-    img.onload = () => {
-      if (!bg.isConnected) return;
-      const next = document.createElement("div");
-      next.className = "gp-hero-bg is-art";
-      next.style.backgroundImage = `url('${url}')`;
-      bg.after(next);
-      requestAnimationFrame(() => next.classList.add("is-in"));
-    };
-    img.src = url;
+  async function paintHero() {
+    const s = seq;
+    const box = root.querySelector(".gp-fondo");
+    const a = await window.Arte.ancho(st.game);
+    if (!alive(s) || !a || !box?.isConnected) return;
+    const im = new Image();
+    im.src = a.url;
+    im.alt = "";
+    im.className = a.portada ? "is-portada" : "";
+    im.style.setProperty("--foco", `${a.foco}%`);
+    await im.decode().catch(() => {});
+    if (alive(s) && box.isConnected) box.replaceChildren(im);
   }
 
+  // El arte se apaga al bajar, para que se lea lo que pasa por encima
+  document.querySelector(".main-content")?.addEventListener(
+    "scroll",
+    (e) => {
+      if (isActive()) root.querySelector(".gp-fondo")?.style.setProperty("--ve", Math.max(0, 1 - e.target.scrollTop / 320));
+    },
+    { passive: true }
+  );
+
+  const anio = () => (st.details?.first_release_date ? new Date(st.details.first_release_date * 1000).getFullYear() : releaseYear(st.game));
+  const firmas = (k) => [...new Set((st.details?.involved_companies || []).filter((c) => c[k]).map((c) => c.company?.name).filter(Boolean))];
+  const horas = (secs) => (secs >= 3600 ? Math.floor(secs / 3600) : 0);
+
+  // La frase de arriba (en mitades)
   function paintHead() {
-    const head = root.querySelector(".gp-head");
-    if (!head) return;
+    const p = root.querySelector(".gp-frase");
+    if (!p) return;
+    const g = st.game;
+    const h = horas(g.playSecs || 0);
+    const n = g.playSessions || 0;
+    let t;
+    if (!st.owned) t = [firmas("developer")[0], anio()].filter(Boolean).join(", ");
+    else if (playingNow.has(st.id)) t = fraseJuego(g);
+    else if (h && n > 1 && g.lastPlayed) t = `${nf.format(h)} ${h === 1 ? "hora" : "horas"} en ${nf.format(n)} sesiones. La última, ${ultimaVez(g.lastPlayed)}.`;
+    else t = fraseJuego(g);
+    if (st.done) t = `${g.isPlatinum ? "Pasado con platino." : "Pasado."} ${/^Sin/.test(t) ? "" : t}`;
+    p.textContent = t;
+  }
+
+  // Los datos del juego, en líneas: lo tuyo primero
+  function datosHtml() {
     const g = st.game;
     const d = st.details;
-    const year = d?.first_release_date ? new Date(d.first_release_date * 1000).getFullYear() : releaseYear(g);
-    const devs = [...new Set((d?.involved_companies || []).filter((c) => c.developer).map((c) => c.company?.name).filter(Boolean))];
-    const genres = (d?.genres || g.genres || []).map((x) => x.name).filter(Boolean);
-    const sub = [year, devs.slice(0, 2).join(", ")].filter(Boolean).map((x) => esc(x));
-    const tags = [];
-    if (st.done) tags.push(g.isPlatinum ? `<span class="gp-tag is-gold">${icon("crown")}Platinado</span>` : `<span class="gp-tag is-ok">${icon("check")}Pasado</span>`);
-    else if (st.owned) tags.push(`<span class="gp-tag">${icon("grid")}En tu biblioteca</span>`);
-    if (st.owned && g.notInstalled) tags.push(`<span class="gp-tag is-muted">${icon("download")}Sin instalar</span>`);
-    if (st.owned && STORE_NAMES[g.platform]) tags.push(`<span class="gp-tag is-store">${storeLogo(g.platform)}${STORE_NAMES[g.platform]}</span>`);
-    if (playingNow.has(st.id)) tags.push(`<span class="gp-tag is-live"><i></i>Jugando ahora</span>`);
-    if (st.owned && aynThorEnabled && g.aynThor) tags.push(`<span class="gp-tag is-thor">${icon("handheld")}Ayn Thor</span>`);
-    head.innerHTML = `
-      ${tags.length ? `<div class="gp-tags">${tags.join("")}</div>` : ""}
-      <h1 class="gp-title">${esc(g.name)}</h1>
-      ${sub.length ? `<p class="gp-sub">${sub.join('<span class="gp-dot">·</span>')}</p>` : d === undefined ? `<p class="gp-sub gp-shimmer">&nbsp;</p>` : ""}
-      ${genres.length ? `<div class="gp-genres">${genres.slice(0, 4).map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}`;
+    const f = [];
+    if (st.owned) {
+      const live = playingNow.has(st.id);
+      const n = g.playSessions || 0;
+      if (st.done) f.push(["Estado", g.isPlatinum ? "Pasado con platino" : "Pasado"]);
+      else if (g.notInstalled) f.push(["Estado", "Sin instalar"]);
+      f.push(["Jugado", g.playSecs > 0 ? `${horas(g.playSecs) ? `${nf.format(horas(g.playSecs))} h` : fmtPlaytime(g.playSecs)}${n > 1 ? ` en ${nf.format(n)} sesiones` : ""}` : "Sin estrenar"]);
+      if (live || g.lastPlayed) f.push(["Última vez", live ? "Ahora mismo" : cap(ultimaVez(g.lastPlayed).replace(/^el /, ""))]);
+      const racha = playStreak(g.playDays);
+      if (racha > 1) f.push(["Racha", `${racha} días`]);
+    }
+    const a = st.ach;
+    if (a?.ok && a.total) f.push(["Logros", a.steamData || a.emus?.length || a.unlocked ? `${a.unlocked} de ${a.total}` : a.total, "achievements"]);
+    const c = st.community;
+    if (c?.count) f.push(["Nota", `${dec(c.avg)} de 5, ${c.count} ${c.count === 1 ? "voto" : "votos"}`, "reviews"]);
+    else if (d?.total_rating_count >= 5) f.push(["Nota", `${Math.round(d.total_rating)} de 100`, "reviews"]);
+    const devs = firmas("developer").slice(0, 2);
+    const pubs = firmas("publisher").filter((x) => !devs.includes(x)).slice(0, 2);
+    if (devs.length || anio()) f.push(["Estudio", [...devs, anio()].filter(Boolean).join(", ")]);
+    if (pubs.length) f.push(["Editor", pubs.join(", ")]);
+    if (st.owned && STORE_NAMES[g.platform]) f.push(["Tienda", STORE_NAMES[g.platform]]);
+    if (d?.genres?.length) f.push(["Género", d.genres.slice(0, 3).map((x) => generoEs(x.name)).join(", ")]);
+    const MODOS = { "Single player": "Un jugador", Multiplayer: "Multijugador", "Co-operative": "Cooperativo", "Split screen": "Pantalla partida", "Massively Multiplayer Online (MMO)": "MMO", "Battle Royale": "Battle royale" };
+    if (d?.game_modes?.length) f.push(["Modos", d.game_modes.map((x) => MODOS[x.name] || x.name).join(", ")]);
+    const pcs = (d?.platforms || []).map((p) => p.abbreviation).filter(Boolean);
+    if (pcs.length) f.push(["Plataformas", pcs.slice(0, 6).join(", ")]);
+    if (st.reqs?.veredicto) f.push(["Tu PC", st.reqs.veredicto, "reqs"]);
+    return f.map(([k, v, tab]) => `<div><dt>${k}</dt><dd>${tab ? `<button type="button" data-tab="${tab}">${esc(v)}</button>` : esc(v)}</dd></div>`).join("");
+  }
+  function paintDatos() {
+    const dl = root.querySelector(".gp-datos");
+    if (dl) dl.innerHTML = datosHtml();
   }
 
   // ------------------------------------------------------------ Barra de acciones
   function primaryHtml() {
     const g = st.game;
     const id = esc(st.id);
-    if (!st.owned) return `<button type="button" class="sl-btn sl-btn-primary gp-primary" data-act="add">${icon("plus")}<span>Añadir a la biblioteca</span></button>`;
-    if (g.notInstalled)
-      return `<button type="button" class="sl-btn sl-btn-primary gp-primary dl-btn${downloads.has(st.id) ? " is-busy" : ""}" data-dl="${id}" data-act="download">${icon("download")}<span>${esc(downloadLabel(st.id))}</span></button>`;
-    if (canPlay(g)) {
-      const live = playingNow.has(st.id);
-      return `<button type="button" class="sl-btn sl-btn-primary gp-primary gp-play${live ? " is-live" : ""}" data-act="play">${icon("play")}<span>${live ? "Jugando" : "Jugar"}</span></button>`;
-    }
-    return `<button type="button" class="sl-btn sl-btn-primary gp-primary" data-act="link">${icon("link")}<span>Vincular ejecutable</span></button>`;
-  }
-
-  function statTiles() {
-    const g = st.game;
-    const tiles = [];
-    if (st.owned) {
-      const live = playingNow.has(st.id);
-      tiles.push(["Tiempo jugado", g.playSecs > 0 ? fmtPlaytime(g.playSecs) : canTrack(g) ? "Sin jugar" : "—", "clock"]);
-      tiles.push(["Última vez", live ? "Ahora mismo" : g.lastPlayed ? cap(playAgo(g.lastPlayed)) : "—", "calendar"]);
-    } else {
-      const d = st.details;
-      const y = d?.first_release_date ? new Date(d.first_release_date * 1000).getFullYear() : releaseYear(g);
-      tiles.push(["Lanzamiento", y || "—", "calendar"]);
-    }
-    const a = st.ach;
-    const achText = !a ? "…" : a.ok && a.total ? (a.steamData || a.emus?.length || a.unlocked ? `${a.unlocked} / ${a.total}` : `${a.total}`) : "—";
-    tiles.push(["Logros", achText, "trophy", "achievements"]);
-    const c = st.community;
-    const d = st.details;
-    const rating = c?.count ? `${dec(c.avg)} ${icon("star")}` : d?.total_rating_count >= 5 ? `${Math.round(d.total_rating)}<small>/100</small>` : "—";
-    tiles.push([c?.count ? `Nota (${c.count})` : "Nota IGDB", rating, "star", "reviews"]);
-    return tiles
-      .map(
-        ([k, v, ico, tab]) =>
-          `<${tab ? `button type="button" data-tab="${tab}"` : "div"} class="gp-stat">${ic(ico)}<span><small>${k}</small><b>${v}</b></span></${tab ? "button" : "div"}>`
-      )
-      .join("");
+    const b = (act, label, extra = "", cls = "") => `<button type="button" class="sl-btn sl-btn-primary o-jugar gp-primary${cls}" data-act="${act}"${extra}><span>${label}</span></button>`;
+    if (!st.owned) return b("add", "Añadir a la biblioteca");
+    if (g.notInstalled) return b("download", esc(downloadLabel(st.id)), ` data-dl="${id}"`, ` dl-btn${downloads.has(st.id) ? " is-busy" : ""}`);
+    if (canPlay(g)) return b("play", playingNow.has(st.id) ? "Jugando" : "Jugar");
+    return b("link", "Vincular ejecutable");
   }
 
   const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -337,20 +341,18 @@
     const second = !st.owned
       ? ""
       : st.done
-        ? `<button type="button" class="sl-btn sl-btn-ghost" data-act="platinum">${icon("crown")}${g.isPlatinum ? "Quitar platino" : "Marcar platino"}</button>`
-        : `<button type="button" class="sl-btn sl-btn-ghost" data-act="complete">${icon("check")}Marcar como pasado</button>`;
-    const thor =
-      st.owned && aynThorEnabled
-        ? `<button type="button" class="sl-btn sl-btn-ghost gp-thor${g.aynThor ? " is-on" : ""}" data-act="aynthor" aria-pressed="${!!g.aynThor}" title="${g.aynThor ? "Quitar del Ayn Thor" : "Lo voy a jugar en el Ayn Thor"}">${icon("handheld")}${g.aynThor ? "En el Ayn Thor" : "Jugar en el Ayn Thor"}</button>`
-        : "";
+        ? `<button type="button" class="o-link" data-act="platinum">${g.isPlatinum ? "Quitar platino" : "Marcar platino"}</button>`
+        : `<button type="button" class="o-link" data-act="complete">Marcar como pasado</button>`;
+    const thor = st.owned && aynThorEnabled ? `<button type="button" class="o-link" data-act="aynthor" aria-pressed="${!!g.aynThor}">${g.aynThor ? "Quitar del Ayn Thor" : "Para el Ayn Thor"}</button>` : "";
     bar.innerHTML = `
-      <div class="gp-actions">
-        ${primaryHtml()}
+      ${primaryHtml()}
+      <div class="gp-otras">
         ${second}
         ${thor}
-        ${st.owned ? `<div class="gp-more"><button type="button" class="sl-btn sl-btn-ghost gp-more-btn" data-act="menu" aria-label="Más opciones" title="Más opciones">${icon("more")}</button><div class="gp-menu" hidden>${menuHtml()}</div></div>` : ""}
-      </div>
-      <div class="gp-stats">${statTiles()}</div>`;
+        ${st.owned ? `<div class="gp-more"><button type="button" class="o-link" data-act="menu" aria-haspopup="menu">Más</button><div class="gp-menu" hidden>${menuHtml()}</div></div>` : ""}
+      </div>`;
+    paintHead();
+    paintDatos();
   }
 
   function menuHtml() {
@@ -364,7 +366,7 @@
     else items.push(["sortkey", "pencil", "Nombre para ordenar"]);
     items.push(["remove", "trash", st.done ? "Quitar de pasados" : "Quitar de la biblioteca", true]);
     return items
-      .map(([act, ico, label, danger]) => `<button type="button" class="gp-menu-item${danger ? " is-danger" : ""}${act.startsWith("saga") ? " needs-account" : ""}" data-act="${act}">${icon(ico)}${esc(label)}</button>`)
+      .map(([act, , label, danger]) => `<button type="button" class="gp-menu-item${danger ? " is-danger" : ""}${act.startsWith("saga") ? " needs-account" : ""}" data-act="${act}">${esc(label)}</button>`)
       .join("");
   }
 
@@ -375,6 +377,7 @@
   function paintTabs() {
     const nav = root.querySelector(".gp-tabs");
     if (!nav || !st) return;
+    paintDatos();
     const a = st.ach;
     const count = {
       achievements: a?.ok && a.total ? (a.unlocked ? `${a.unlocked}/${a.total}` : a.total) : "",
@@ -392,11 +395,14 @@
   function switchTab(t) {
     if (!st || st.tab === t) return;
     st.tab = t;
+    window.Rueda.marca(t);
     paintTabs();
     paintTab();
-    const tabs = root.querySelector(".gp-tabs");
+    const body = root.querySelector(".gp-body");
+    body.scrollTop = 0;
     const main = document.querySelector(".main-content");
-    if (tabs && main && tabs.getBoundingClientRect().top < main.getBoundingClientRect().top) tabs.scrollIntoView({ block: "start", behavior: "smooth" });
+    const y = root.querySelector(".gp-bar").offsetTop;
+    if (modo() === "pestanas" && main.scrollTop > y) main.scrollTo({ top: y });
   }
 
   function paintTab() {
@@ -411,8 +417,8 @@
   }
 
   const loadingHtml = (text) => `<div class="gp-loading"><span class="sl-spinner"></span><p>${esc(text)}</p></div>`;
-  const emptyHtml = (ico, title, text = "", extra = "") =>
-    `<div class="gp-empty"><span class="gp-empty-icon">${ic(ico)}</span><p class="gp-empty-title">${esc(title)}</p>${text ? `<p class="gp-empty-text">${text}</p>` : ""}${extra}</div>`;
+  const emptyHtml = (title, text = "", extra = "") => `<div class="o-nada"><h2>${esc(title)}</h2>${text ? `<p>${text}</p>` : ""}${extra}</div>`;
+  const reintentar = (act) => `<button type="button" class="o-link" data-act="${act}">Reintentar</button>`;
 
   // ------------------------------------------------------------ Resumen
   function paintOverview(body) {
@@ -423,96 +429,59 @@
       body.innerHTML = loadingHtml("Cargando la ficha…");
       return;
     }
-    const year = d?.first_release_date ? new Date(d.first_release_date * 1000) : null;
-    const devs = [...new Set((d?.involved_companies || []).filter((c) => c.developer).map((c) => c.company?.name).filter(Boolean))];
-    const pubs = [...new Set((d?.involved_companies || []).filter((c) => c.publisher).map((c) => c.company?.name).filter(Boolean))];
-    const facts = [
-      year ? ["Lanzamiento", year.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })] : null,
-      devs.length ? [devs.length > 1 ? "Desarrolladores" : "Desarrollador", devs.slice(0, 3).join(", ")] : null,
-      pubs.length ? [pubs.length > 1 ? "Editores" : "Editor", pubs.slice(0, 3).join(", ")] : null,
-      d?.genres?.length ? ["Géneros", d.genres.map((x) => x.name).join(", ")] : null,
-      d?.game_modes?.length ? ["Modos", d.game_modes.map((x) => x.name).join(", ")] : null,
-      d?.platforms?.length ? ["Plataformas", d.platforms.map((p) => p.abbreviation).filter(Boolean).slice(0, 8).join(" · ")] : null,
-    ].filter(Boolean);
-
     const shots = m ? [...m.screenshots.map((id) => ({ id, kind: "shot" })), ...m.artworks.map((id) => ({ id, kind: "art" }))] : [];
     const vids = m?.videos || [];
+    const cuantas = Math.max(3, 6 - Math.min(3, vids.length));
     const mediaHtml = !m
-      ? `<div class="gp-media is-loading">${'<span class="gp-shimmer"></span>'.repeat(4)}</div>`
+      ? `<div class="gp-media">${'<span class="gp-shot"></span>'.repeat(3)}</div>`
       : shots.length || vids.length
         ? `<div class="gp-media">${shots
-            .slice(0, 6)
+            .slice(0, cuantas)
             .map((x, i) => `<button type="button" class="gp-shot" data-shot="${i}" aria-label="Ver captura ${i + 1}"><img src="${IMG("screenshot_big", x.id)}" alt="" loading="lazy"></button>`)
             .join("")}${vids
             .slice(0, 3)
             .map(
               (v) =>
-                `<button type="button" class="gp-shot is-video" data-video="${esc(v.id)}" title="${esc(v.name)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="gp-play-badge">${icon("play")}</span><span class="gp-video-name">${esc(v.name)}</span></button>`
+                `<button type="button" class="gp-shot is-video" data-video="${esc(v.id)}" title="${esc(v.name)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy"><span>Ver vídeo</span></button>`
             )
-            .join("")}</div>${shots.length > 6 ? `<button type="button" class="cm-link gp-more-shots" data-shot="6">Ver las ${shots.length} imágenes</button>` : ""}`
-        : `<p class="gp-muted">No hay capturas de este juego.</p>`;
+            .join("")}</div>${shots.length > cuantas ? `<button type="button" class="o-link" data-shot="${cuantas}">Ver las ${shots.length} imágenes</button>` : ""}`
+        : "";
 
     // En español si Steam lo tiene; si no, el de IGDB (en inglés)
     const es = st.text;
-    const summary = es?.short || d?.summary || g.summary || "";
+    // (Steam a veces empieza a gritos: "EL NUEVO JUEGO DE ROL.")
+    const summary = (es?.short || d?.summary || g.summary || "").replace(/^[^a-záéíóúñ.]{16,}\./, (t) => t[0] + t.slice(1).toLowerCase());
     const story = es ? es.about : m?.storyline || "";
     const played = st.owned ? g.playSecs : 0;
     const saga = st.owned ? sagaForGame(st.id) : null;
     const sagaGames = saga ? saga.gameIds.map((gid) => allOwned().find((x) => Number(x.id) === Number(gid))).filter(Boolean) : [];
 
     body.innerHTML = `
-      <div class="gp-cols">
-        <div class="gp-main">
+      <div class="gp-dos">
+        <div>
+          ${summary ? `<p class="gp-texto">${esc(summary)}</p>` : `<p class="gp-gris">No hay descripción de este juego.</p>`}
+          ${story && story !== summary ? `<details class="gp-story"><summary class="o-link">${es ? "Leer más" : "Leer la historia"}</summary><p>${esc(story)}</p></details>` : ""}
+          ${mediaHtml}
           <section class="gp-sec">
-            <h2 class="gp-h">Acerca del juego</h2>
-            ${summary ? `<p class="gp-summary">${esc(summary)}</p>` : `<p class="gp-muted">No hay descripción de este juego.</p>`}
-            ${story && story !== summary ? `<details class="gp-story"><summary>${es ? "Leer más" : "Historia"}</summary><p>${esc(story)}</p></details>` : ""}
+            <h2>Cuánto dura</h2>
+            <div data-hltb>${hltbHtml(null, played)}</div>
           </section>
-          <section class="gp-sec">
-            <h2 class="gp-h">Capturas y vídeos</h2>
-            ${mediaHtml}
-          </section>
-          <section class="gp-sec">
-            <h2 class="gp-h">Duración</h2>
-            <div class="info-hltb" data-hltb>${hltbHtml(null, played)}</div>
-          </section>
-        </div>
-        <aside class="gp-aside">
-          <div class="gp-play-card"></div>
-          ${facts.length ? `<div class="gp-card"><h3 class="gp-card-title">Ficha</h3><dl class="gp-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>` : ""}
           ${
             sagaGames.length > 1
-              ? `<div class="gp-card"><h3 class="gp-card-title">${icon("layers")}${esc(saga.name)}</h3><div class="gp-saga">${sagaGames
-                  .map(
-                    (x, i) =>
-                      `<button type="button" class="gp-saga-item${String(x.id) === st.id ? " is-current" : ""}" data-open="${esc(x.id)}"><span>${i + 1}</span><img src="${esc(coverOf(x))}" alt="" loading="lazy"><b>${esc(x.name)}</b></button>`
-                  )
-                  .join("")}</div></div>`
+              ? `<section class="gp-sec">
+            <h2>${esc(saga.name)}</h2>
+            <div class="gp-saga">${sagaGames
+              .map((x) => `<button type="button" class="${String(x.id) === st.id ? "is-on" : ""}" data-open="${esc(x.id)}" title="${esc(x.name)}"><img src="${esc(coverOf(x))}" alt="${esc(x.name)}" loading="lazy" onerror="this.onerror=null;this.src=noCoverSvg(this.alt)"></button>`)
+              .join("")}</div>
+          </section>`
               : ""
           }
-          ${
-            m?.links?.length
-              ? `<div class="gp-card"><h3 class="gp-card-title">Enlaces</h3><div class="gp-links">${m.links
-                  .map((l) => `<button type="button" class="gp-link" data-ext="${esc(l.url)}">${l.kind === "steam" ? storeLogo("steam") : l.kind === "gog" ? storeLogo("gog") : l.kind === "epic" ? storeLogo("epic") : icon("globe")}<span>${esc(l.label)}</span>${icon("external", "gp-link-ext")}</button>`)
-                  .join("")}</div></div>`
-              : ""
-          }
-          <p class="gp-source">Ficha y capturas: IGDB</p>
-        </aside>
+          ${m?.links?.length ? `<p class="gp-enlaces">${m.links.map((l) => `<button type="button" class="o-link" data-ext="${esc(l.url)}">${esc(l.name || l.label || l.kind)}</button>`).join("")}</p>` : ""}
+          <p class="gp-source">Datos y capturas de IGDB.</p>
+        </div>
+        <dl class="gp-datos">${datosHtml()}</dl>
       </div>`;
-    paintAsidePlay();
     fillHltb(body);
-  }
-
-  function paintAsidePlay() {
-    const box = root.querySelector(".gp-play-card");
-    if (!box || !st) return;
-    if (!st.owned) {
-      box.innerHTML = "";
-      return;
-    }
-    const html = infoPlayHtml(st.game);
-    box.innerHTML = html ? `<div class="gp-card">${html}</div>` : "";
   }
 
   async function fillHltb(body) {
@@ -538,15 +507,15 @@
     lb = document.createElement("div");
     lb.className = "gp-lightbox";
     lb.innerHTML = `
-      <button type="button" class="gp-lb-close" aria-label="Cerrar">${icon("x")}</button>
-      <button type="button" class="gp-lb-nav is-prev" aria-label="Anterior">${ic("chevL")}</button>
+      <button type="button" class="gp-lb-close" >Cerrar</button>
+      <button type="button" class="gp-lb-nav is-prev">Anterior</button>
       <figure><img alt=""><figcaption></figcaption></figure>
-      <button type="button" class="gp-lb-nav is-next" aria-label="Siguiente">${ic("chevR")}</button>`;
+      <button type="button" class="gp-lb-nav is-next">Siguiente</button>`;
     const img = lb.querySelector("img");
     const cap = lb.querySelector("figcaption");
     const show = () => {
       img.src = IMG("1080p", list[i]);
-      cap.textContent = `${i + 1} / ${list.length}`;
+      cap.textContent = `${i + 1} de ${list.length}`;
     };
     lb.addEventListener("click", (e) => {
       if (e.target.closest(".is-prev")) i = (i - 1 + list.length) % list.length;
@@ -589,14 +558,14 @@
     if (!a.ok) {
       body.innerHTML =
         a.reason === "no_steam"
-          ? emptyHtml("trophy", "Sin logros de Steam", "No hemos encontrado este juego en Steam, así que no hay lista de logros que enseñar.")
+          ? emptyHtml("Sin logros de Steam", "No hemos encontrado este juego en Steam, así que no hay lista de logros que enseñar.")
           : a.reason === "no_key"
-            ? emptyHtml("trophy", "Falta la clave de Steam", "Esta versión del launcher no lleva la clave de la Web API de Steam.")
-            : emptyHtml("alert", "No se han podido cargar los logros", "Revisa tu conexión.", `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="ach-retry">${icon("refresh")}Reintentar</button>`);
+            ? emptyHtml("Falta la clave de Steam", "Esta versión del launcher no lleva la clave de la Web API de Steam.")
+            : emptyHtml("No se han podido cargar los logros", "Revisa tu conexión.", reintentar("ach-retry"));
       return;
     }
     if (!a.total) {
-      body.innerHTML = emptyHtml("trophy", "Este juego no tiene logros", "En Steam no tiene ninguno.");
+      body.innerHTML = emptyHtml("Este juego no tiene logros", "En Steam no tiene ninguno.");
       return;
     }
     const known = a.steamData || a.steamPc || a.emus?.length || a.unlocked > 0;
@@ -607,7 +576,7 @@
     else if (a.steamPc) src = "Leídos de Steam en este PC (vale también para juegos añadidos con LuaTools o SteamTools).";
     else if (a.emus?.length) src = `Leídos de los archivos del juego en este PC (${esc(a.emus.join(", "))}). Se avisan solos mientras juegas.`;
     else if (!a.steamLinked)
-      src = `¿Lo juegas en Steam? <button type="button" class="cm-link" data-act="link-steam">Vincula tu cuenta</button> para ver los que tienes. Si no, aparecerán al conseguirlos jugando.`;
+      src = `¿Lo juegas en Steam? <button type="button" class="o-link" data-act="link-steam">Vincula tu cuenta</button> para ver los que tienes. Si no, aparecerán al conseguirlos jugando.`;
     else src = "Steam no deja ver tus logros de este juego: no lo tienes en esa cuenta o tu perfil es privado. Los que consigas jugando en este PC aparecerán aquí.";
 
     let list = a.list.slice();
@@ -617,61 +586,74 @@
     if (achView.sort === "recent") list.sort((x, y) => (y.unlockedAt || 0) - (x.unlockedAt || 0));
 
     const secretLeft = a.list.filter((x) => x.hidden && !x.unlocked).length;
-    const rarity = (p) => (p == null ? "" : p < 1 ? `<span class="gp-rarity is-ultra">Ultra raro</span>` : p < 5 ? `<span class="gp-rarity">Raro</span>` : "");
+    const cuanto = known
+      ? a.unlocked >= a.total ? `Los ${a.total} logros conseguidos` : `${a.unlocked} de ${a.total} logros`
+      : `${a.total} logros`;
+    const mosaico = modo() === "mitades";
+    const visto = (x) => !(x.hidden && !x.unlocked) || achView.showHidden || achView.revealed.has(x.name);
+    const cuando = (x) => (x.unlockedAt ? new Date(x.unlockedAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Conseguido");
+    const pc = (x) => (x.percent == null ? "" : `${x.percent < 5 ? "Raro: lo" : "Lo"} tiene el ${dec(x.percent)} %`);
+    const vacio = `<p class="gp-gris">${achView.filter === "got" ? "Todavía no tienes ninguno." : "Los tienes todos."}</p>`;
+    const lista = mosaico
+      ? `<div class="gp-mosaico">${list
+          .map((x) => {
+            const v = visto(x);
+            const info = v ? [x.title, x.desc, [x.unlocked ? cuando(x) : "", pc(x)].filter(Boolean).join(". ")] : ["Logro oculto", "Pulsa para verlo.", ""];
+            return `<button type="button" class="${x.unlocked ? "is-on" : ""}" ${x.hidden && !x.unlocked ? `data-reveal="${esc(x.name)}"` : ""} data-info="${esc(JSON.stringify(info))}" aria-label="${esc(info[0])}">${
+              v ? `<img src="${esc(x.unlocked ? x.icon : x.iconGray || x.icon)}" alt="" loading="lazy">` : `<span>?</span>`
+            }</button>`;
+          })
+          .join("")}</div>`
+      : `<div class="gp-ach-list">${list
+          .map((x) => {
+            const v = visto(x);
+            const oculto = x.hidden && !x.unlocked;
+            return `
+            <div class="gp-ach${x.unlocked ? " is-on" : ""}"${oculto ? ` data-reveal="${esc(x.name)}" role="button" tabindex="0"` : ""}>
+              ${v ? `<img src="${esc(x.unlocked ? x.icon : x.iconGray || x.icon)}" alt="" loading="lazy">` : `<span class="gp-ach-oculto">?</span>`}
+              <div>
+                <b>${v ? esc(x.title) : "Logro oculto"}</b>
+                <p>${v ? esc(x.desc || "") : "Pulsa para verlo."}</p>
+                <small>${[x.unlocked ? cuando(x) : "", v ? pc(x) : ""].filter(Boolean).join(". ")}</small>
+              </div>
+            </div>`;
+          })
+          .join("")}</div>`;
     body.innerHTML = `
       <div class="gp-ach-head">
-        <div class="gp-ach-progress">
-          <div class="gp-ach-count">${known ? `<b>${a.unlocked}</b><span>de ${a.total}</span>` : `<b>${a.total}</b><span>logros</span>`}</div>
-          ${known ? `<div class="gp-ach-bar"><i style="width:${pct}%"></i></div><span class="gp-ach-pct">${pct} %</span>` : ""}
-        </div>
-        <p class="gp-ach-src">${src}</p>
-        <div class="gp-ach-tools">
-          <div class="gp-seg" data-group="ach-filter">
-            ${[["all", "Todos"], ["got", "Conseguidos"], ["todo", "Pendientes"]].map(([k, l]) => `<button type="button" class="${achView.filter === k ? "is-active" : ""}" data-ach-filter="${k}">${l}</button>`).join("")}
+        <h2>${cuanto}</h2>
+        ${known ? `<div class="gp-ach-bar"><i style="width:${pct}%"></i></div>` : ""}
+        <p class="gp-gris gp-ach-src">${src}</p>
+        <div class="gp-herr">
+          <div class="o-tabs">
+            ${[["all", "Todos"], ["got", "Conseguidos"], ["todo", "Los que faltan"]].map(([k, l]) => `<button type="button" class="${achView.filter === k ? "is-on" : ""}" data-ach-filter="${k}">${l}</button>`).join("")}
           </div>
-          ${
-            secretLeft
-              ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm gp-ach-reveal" data-act="ach-hidden">${ic(achView.showHidden ? "eyeOff" : "eye")}${
-                  achView.showHidden ? "Ocultar" : "Mostrar"
-                } ${secretLeft} ${secretLeft === 1 ? "oculto" : "ocultos"}</button>`
-              : ""
-          }
-          <select class="gp-select" data-ach-sort aria-label="Ordenar logros">
+          ${secretLeft ? `<button type="button" class="o-link" data-act="ach-hidden">${achView.showHidden ? "Tapar" : "Ver"} ${secretLeft} ${secretLeft === 1 ? "oculto" : "ocultos"}</button>` : ""}
+          <select class="o-elige" data-ach-sort aria-label="Ordenar logros">
             <option value="default"${achView.sort === "default" ? " selected" : ""}>Orden del juego</option>
             <option value="rare"${achView.sort === "rare" ? " selected" : ""}>Más raros primero</option>
             <option value="recent"${achView.sort === "recent" ? " selected" : ""}>Últimos conseguidos</option>
           </select>
         </div>
+        ${mosaico ? `<p class="gp-ach-info" aria-live="polite"></p>` : ""}
       </div>
-      <div class="gp-ach-list">
-        ${
-          list.length
-            ? list
-                .map((x) => {
-                  const hid = x.hidden && !x.unlocked;
-                  const shown = !hid || achView.showHidden || achView.revealed.has(x.name);
-                  return `
-            <div class="gp-ach${x.unlocked ? " is-on" : ""}${hid ? (shown ? " is-secret is-revealed" : " is-secret") : ""}"${
-                    hid ? ` data-reveal="${esc(x.name)}" role="button" tabindex="0" title="${shown ? "Clic para volver a ocultarlo" : "Clic para ver el logro oculto"}"` : ""
-                  }>
-              ${shown ? `<img src="${esc(x.unlocked ? x.icon : x.iconGray)}" alt="" loading="lazy">` : `<span class="gp-ach-mystery">${ic("eyeOff")}</span>`}
-              <div class="gp-ach-text">
-                <b>${shown ? esc(x.title) : "Logro oculto"}${shown ? rarity(x.percent) : ""}</b>
-                <p>${shown ? `${hid ? `<em class="gp-ach-spoiler">Oculto</em>` : ""}${esc(x.desc || "")}` : "Sus detalles se revelan al conseguirlo. Haz clic para verlo ya."}</p>
-              </div>
-              <div class="gp-ach-meta">
-                ${x.unlocked ? `<span class="gp-ach-date">${icon("check")}${x.unlockedAt ? new Date(x.unlockedAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "Conseguido"}</span>` : `<span class="gp-ach-lock">${ic("lock")}</span>`}
-                ${x.percent != null ? `<span class="gp-ach-global" title="Jugadores de Steam que lo tienen"><i style="--w:${Math.max(2, Math.min(100, x.percent))}%"></i><em>${dec(x.percent)} %</em></span>` : ""}
-              </div>
-            </div>`;
-                })
-                .join("")
-            : `<p class="gp-muted gp-pad">${achView.filter === "got" ? "Todavía no tienes ninguno." : "¡Los tienes todos!"}</p>`
-        }
-      </div>
-      ${manualPlatinumHtml(a, known)}
-      <p class="gp-source">Lista y porcentajes: Steam</p>`;
+      ${list.length ? lista : vacio}
+      ${manualPlatinumHtml(a, known)}`;
+    if (mosaico) infoLogro(null);
   }
+
+  // En el mosaico, arriba se lee el logro que tienes bajo el ratón
+  function infoLogro(b) {
+    const p = root.querySelector(".gp-ach-info");
+    if (!p) return;
+    const [t, d, x] = b ? JSON.parse(b.dataset.info) : ["", "Los apagados son los que te faltan.", ""];
+    p.innerHTML = `${t ? `<b>${esc(t)}</b>` : ""}<span>${esc(d)}</span>${x ? `<small>${esc(x)}</small>` : ""}`;
+  }
+  for (const ev of ["pointerover", "focusin"])
+    root.addEventListener(ev, (e) => {
+      const b = e.target.closest?.("[data-info]");
+      if (b) infoLogro(b);
+    });
 
   // Platino a mano, plegado y al final: para copias que no guardan los
   // logros donde el launcher los busca. Escondido a propósito, para que
@@ -680,14 +662,14 @@
     const g = st.game;
     if (!st.owned) return "";
     if (g.isPlatinum)
-      return `<p class="gp-ach-plat">${icon("crown")}${g.platinumBy === "manual" ? "Platino marcado a mano." : a.unlocked >= a.total ? "¡Platino! Los tienes todos." : "Platinado."}</p>`;
+      return g.platinumBy === "manual" ? `<p class="gp-gris gp-ach-plat">Platino marcado a mano.</p>` : "";
     if (known && a.unlocked >= a.total) return "";
     return `
       <details class="gp-ach-manual">
-        <summary>¿Ya los tienes todos y no se registran?</summary>
+        <summary class="o-link">¿Ya los tienes todos y no se registran?</summary>
         <div>
           <p>Si tu copia del juego no guarda los logros donde el launcher sabe leerlos, puedes marcar el platino tú. Solo si de verdad los has conseguido todos.</p>
-          <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="plat-manual">${icon("crown")}Marcar como platino</button>
+          <button type="button" class="o-link" data-act="plat-manual">Marcar como platino</button>
         </div>
       </details>`;
   }
@@ -696,7 +678,7 @@
   window.electronAPI.onAchievementUnlocked?.((a) => {
     const t = document.createElement("div");
     t.className = "ach-toast";
-    t.innerHTML = `${a.icon ? `<img src="${esc(a.icon)}" alt="">` : `<span class="ach-toast-ico">${icon("trophy")}</span>`}<div><small>Logro desbloqueado · ${esc(a.gameName)}</small><b>${esc(a.title)}</b>${a.desc ? `<p>${esc(a.desc)}</p>` : ""}</div>`;
+    t.innerHTML = `${a.icon ? `<img src="${esc(a.icon)}" alt="">` : `<span class="ach-toast-ico">${icon("trophy")}</span>`}<div><small>Logro de ${esc(a.gameName)}</small><b>${esc(a.title)}</b>${a.desc ? `<p>${esc(a.desc)}</p>` : ""}</div>`;
     document.body.appendChild(t);
     requestAnimationFrame(() => t.classList.add("is-in"));
     setTimeout(() => {
@@ -753,7 +735,7 @@
       return;
     }
     if (r.error === "no_id") {
-      body.innerHTML = emptyHtml("star", "No se puede reseñar", "No hemos encontrado este juego en el catálogo.");
+      body.innerHTML = emptyHtml("No se puede reseñar", "No hemos encontrado este juego en el catálogo.");
       return;
     }
     const me = window.Community?.user?.();
@@ -766,15 +748,12 @@
     const max = Math.max(1, ...Object.values(dist));
     const summary = `
       <div class="gp-rev-sum">
-        <div class="gp-rev-avg">
-          ${r.avg != null ? `<b>${dec(r.avg)}</b>` : `<b class="is-none">Sin nota</b>`}
-          ${starsHtml(r.avg || 0, "is-lg")}
-          <span>${r.count ? `${nf.format(r.count)} ${r.count === 1 ? "valoración" : "valoraciones"}` : "Sin valoraciones todavía"}</span>
-        </div>
+        ${r.avg != null ? `<p class="gp-rev-avg">${dec(r.avg)}<small>de 5</small></p>${starsHtml(r.avg || 0)}` : ""}
+        <p class="gp-gris">${r.count ? `${nf.format(r.count)} ${r.count === 1 ? "valoración" : "valoraciones"} de usuarios del launcher` : "Sin valoraciones todavía"}</p>
         ${
-          r.distribution
+          r.distribution && r.count
             ? `<div class="gp-rev-dist">${[5, 4, 3, 2, 1]
-                .map((n) => `<div><span>${n}${icon("star")}</span><i><em style="width:${Math.round(((dist[n] || 0) / max) * 100)}%"></em></i><small>${dist[n] || 0}</small></div>`)
+                .map((n) => `<div><span>${n}</span><i><em style="width:${Math.round(((dist[n] || 0) / max) * 100)}%"></em></i><small>${dist[n] || 0}</small></div>`)
                 .join("")}</div>`
             : ""
         }
@@ -782,35 +761,33 @@
 
     let mine;
     if (!me) {
-      mine = `<div class="gp-card gp-rev-mine is-locked">${icon("user")}<p>Inicia sesión para puntuar este juego y dejar tu opinión.</p><button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-act="login">Entrar</button></div>`;
+      mine = `<div class="gp-rev-mine is-locked"><p>Entra en tu cuenta para puntuar este juego y dejar tu opinión.</p><button type="button" class="o-link" data-act="login">Entrar</button></div>`;
     } else if (!st.done) {
-      mine = `<div class="gp-card gp-rev-mine is-locked">${icon("trophy")}<p>Podrás reseñarlo cuando lo tengas en <b>Juegos pasados</b>.</p>${
-        st.owned ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="complete">${icon("check")}Marcar como pasado</button>` : ""
-      }</div>`;
+      mine = `<div class="gp-rev-mine is-locked"><p>Podrás reseñarlo cuando lo hayas pasado.</p>${st.owned ? `<button type="button" class="o-link" data-act="complete">Marcar como pasado</button>` : ""}</div>`;
     } else {
       const saved = r.mine || (r.legacy ? { score: window.Community?.myRating?.(r.gameId) || 0, comment: "" } : null);
       draft ||= { score: saved?.score || 0, comment: saved?.comment || "" };
       // Publicada y sin editar: se ve como queda, con Editar y Borrar.
       if (saved?.score && !revEditing) {
         mine = `
-        <div class="gp-card gp-rev-mine is-published">
+        <div class="gp-rev-mine is-published">
           <div class="gp-rev-mine-head">
             ${window.Community?.avatar(me.username, "is-md", me) || ""}
-            <div><b>Tu reseña</b><small>Publicada${saved.updatedAt ? ` · ${new Date(saved.updatedAt).toLocaleDateString("es-ES")}` : ""}</small></div>
+            <div><b>Tu reseña</b><small>Publicada${saved.updatedAt ? ` el ${new Date(saved.updatedAt).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}` : ""}</small></div>
             ${starsHtml(saved.score, "gp-rev-stars")}
           </div>
           ${saved.comment ? `<p class="gp-rev-body">${esc(saved.comment).replace(/\n/g, "<br>")}</p>` : `<p class="gp-rev-body is-empty">Solo has puntuado.</p>`}
           <div class="gp-rev-actions">
             <span class="gp-rev-left"></span>
-            <button type="button" class="sl-btn sl-btn-danger-ghost sl-btn-sm" data-act="rev-delete">${icon("trash")}Borrar</button>
-            <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="rev-edit">${icon("pencil")}Editar</button>
+            <button type="button" class="o-link" data-act="rev-delete">Borrar</button>
+            <button type="button" class="o-link" data-act="rev-edit">Editar</button>
           </div>
         </div>`;
       } else mine = `
-        <div class="gp-card gp-rev-mine">
+        <div class="gp-rev-mine">
           <div class="gp-rev-mine-head">
             ${window.Community?.avatar(me.username, "is-md", me) || ""}
-            <div><b>Tu reseña</b><small>${saved?.score ? `Publicada${saved.updatedAt ? ` · ${new Date(saved.updatedAt).toLocaleDateString("es-ES")}` : ""}` : "Aún no lo has puntuado"}</small></div>
+            <div><b>Tu reseña</b><small>${saved?.score ? `Publicada${saved.updatedAt ? ` el ${new Date(saved.updatedAt).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}` : ""}` : "Aún no lo has puntuado"}</small></div>
           </div>
           <div class="gp-rate" role="radiogroup" aria-label="Tu nota">${[1, 2, 3, 4, 5]
             .map((n) => `<button type="button" class="gp-rate-star${n <= draft.score ? " is-on" : ""}" data-rate="${n}" aria-label="${n} de 5">${icon("star")}</button>`)
@@ -818,8 +795,8 @@
           <textarea class="gp-rev-text" maxlength="2000" rows="3" placeholder="¿Qué te ha parecido? (opcional)">${esc(draft.comment)}</textarea>
           <div class="gp-rev-actions">
             <small class="gp-rev-left">${r.legacy ? "El servidor aún no guarda comentarios: de momento solo se publica la nota." : `${2000 - draft.comment.length} caracteres`}</small>
-            ${saved?.score ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="rev-cancel">Cancelar</button>` : ""}
-            <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-act="rev-save" ${draft.score ? "" : "disabled"}>${saved?.score ? "Guardar cambios" : "Publicar"}</button>
+            ${saved?.score ? `<button type="button" class="o-link" data-act="rev-cancel">Cancelar</button>` : ""}
+            <button type="button" class="sl-btn sl-btn-primary o-jugar is-media" data-act="rev-save" ${draft.score ? "" : "disabled"}>${saved?.score ? "Guardar cambios" : "Publicar"}</button>
           </div>
         </div>`;
     }
@@ -832,24 +809,24 @@
         <article class="gp-rev">
           ${window.Community?.avatar(x.author, "", { id: x.userId, avatarV: x.avatarV }) || ""}
           <div class="gp-rev-main">
-            <p class="gp-rev-head"><b class="cm-user" data-profile="${esc(x.author)}">${esc(x.author)}</b>${x.admin ? `<span class="cm-admin">${icon("crown")}Admin</span>` : ""}<time>${x.updatedAt ? new Date(x.updatedAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : ""}</time>${starsHtml(x.score, "gp-rev-stars")}</p>
+            <p class="gp-rev-head"><b class="cm-user" data-profile="${esc(x.author)}">${esc(x.author)}</b>${x.admin ? `<span class="cm-admin">Admin</span>` : ""}<time>${x.updatedAt ? new Date(x.updatedAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : ""}</time>${starsHtml(x.score, "gp-rev-stars")}</p>
             ${x.comment ? `<p class="gp-rev-body">${esc(x.comment).replace(/\n/g, "<br>")}</p>` : `<p class="gp-rev-body is-empty">Solo ha puntuado.</p>`}
           </div>
-          ${me?.admin && x.comment ? `<button type="button" class="icon-btn gp-rev-mod" data-act="rev-moderate" data-user="${x.userId}" title="Quitar comentario">${icon("trash")}</button>` : ""}
+          ${me?.admin && x.comment ? `<button type="button" class="o-link gp-rev-mod" data-act="rev-moderate" data-user="${x.userId}">Quitar comentario</button>` : ""}
         </article>`
           )
           .join("")
-      : `<p class="gp-muted gp-pad">${r.legacy ? "Las reseñas de la gente se verán aquí cuando se actualice el servidor." : "Nadie más ha reseñado este juego todavía."}</p>`;
+      : `<p class="gp-gris">${r.legacy ? "Las reseñas de la gente se verán aquí cuando se actualice el servidor." : "Nadie más ha reseñado este juego todavía."}</p>`;
 
     body.innerHTML = `
-      <div class="gp-cols is-reviews">
-        <div class="gp-main">
+      <div class="gp-dos is-reviews">
+        <div>
           ${mine}
-          <h2 class="gp-h">Opiniones de la comunidad</h2>
+          <h2>Lo que dice la gente</h2>
           <div class="gp-rev-list">${list}</div>
-          ${r.more ? `<button type="button" class="sl-btn sl-btn-ghost gp-rev-more" data-act="rev-more">Cargar más</button>` : ""}
+          ${r.more ? `<button type="button" class="o-link" data-act="rev-more">Cargar más</button>` : ""}
         </div>
-        <aside class="gp-aside">${summary}<p class="gp-source">Valoraciones de usuarios de Sharingan Launcher</p></aside>
+        ${summary}
       </div>`;
     const ta = body.querySelector(".gp-rev-text");
     ta?.addEventListener("input", () => {
@@ -928,7 +905,7 @@
       return;
     }
     if (m.error && !m.data) {
-      body.innerHTML = emptyHtml("alert", "No se han podido cargar los mods", "Revisa tu conexión.", `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-act="mods-retry">${icon("refresh")}Reintentar</button>`);
+      body.innerHTML = emptyHtml("No se han podido cargar los mods", "Revisa tu conexión.", reintentar("mods-retry"));
       return;
     }
     const d = m.data || {};
@@ -937,19 +914,21 @@
     const note =
       m.source === "nexus"
         ? nexusName
-          ? `Mods de Nexus Mods para <b>${esc(nexusName)}</b> · <button type="button" class="cm-link" data-act="nexus-change">¿No es este juego?</button><br>Para instalarlos, en Nexus usa <b>Mod Manager Download</b> con Vortex o Mod Organizer 2.`
-          : `No hemos encontrado este juego en Nexus Mods. <button type="button" class="cm-link" data-act="nexus-change">Buscarlo a mano</button>`
-        : `Mods del Steam Workshop. Con <b>Suscribirse</b> se abre en Steam: al suscribirte, Steam lo descarga e instala solo.`;
+          ? `De Nexus Mods, para ${esc(nexusName)}. <button type="button" class="o-link" data-act="nexus-change">No es este juego</button><br>En Nexus, usa Mod Manager Download con Vortex o Mod Organizer 2.`
+          : `No hemos encontrado este juego en Nexus Mods. <button type="button" class="o-link" data-act="nexus-change">Buscarlo a mano</button>`
+        : `Del Steam Workshop. Al suscribirte, Steam lo descarga y lo instala solo.`;
     body.innerHTML = `
-      <div class="gp-mods-head">
-        <div class="gp-seg">
-          <button type="button" class="${m.source === "nexus" ? "is-active" : ""}" data-mod-src="nexus">Nexus Mods${d.nexusGame ? `<em>${compact.format(d.nexusGame.modCount)}</em>` : ""}</button>
-          ${hasWs ? `<button type="button" class="${m.source === "workshop" ? "is-active" : ""}" data-mod-src="workshop">${storeLogo("steam")}Workshop${d.workshopCount ? `<em>${compact.format(d.workshopCount)}</em>` : ""}</button>` : ""}
+      <div class="gp-herr">
+        <div class="o-tabs">
+          <button type="button" class="${m.source === "nexus" ? "is-on" : ""}" data-mod-src="nexus">Nexus Mods${d.nexusGame ? ` (${compact.format(d.nexusGame.modCount)})` : ""}</button>
+          ${hasWs ? `<button type="button" class="${m.source === "workshop" ? "is-on" : ""}" data-mod-src="workshop">Workshop${d.workshopCount ? ` (${compact.format(d.workshopCount)})` : ""}</button>` : ""}
         </div>
-        <label class="search-field gp-mods-search">${icon("search")}<input type="text" placeholder="Buscar mods…" value="${esc(m.query)}" aria-label="Buscar mods" data-mod-q></label>
-        <select class="gp-select" data-mod-sort aria-label="Ordenar mods">${MOD_SORTS.map(([k, l]) => `<option value="${k}"${m.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select>
       </div>
-      <p class="gp-mods-note">${note}</p>
+      <div class="o-busca">
+        <input type="text" placeholder="Busca un mod" value="${esc(m.query)}" aria-label="Buscar mods" spellcheck="false" data-mod-q>
+        <select class="o-elige" data-mod-sort aria-label="Ordenar mods">${MOD_SORTS.map(([k, l]) => `<option value="${k}"${m.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+      </div>
+      <p class="gp-gris gp-mods-note">${note}</p>
       <div class="gp-mods-list"></div>`;
     paintModsList();
   }
@@ -961,8 +940,8 @@
     const ws = m.source === "workshop";
     if (!m.items.length) {
       box.innerHTML = m.loading
-        ? `<div class="gp-mods-grid">${'<div class="gp-mod is-skeleton"><span class="gp-shimmer"></span></div>'.repeat(8)}</div>`
-        : (m.source === "nexus" && !m.data?.nexusGame) ? "" : `<p class="gp-muted gp-pad">${m.query ? "No hay mods que coincidan con la búsqueda." : "No hay mods para este juego."}</p>`;
+        ? `<div class="gp-mods-grid">${'<div class="gp-mod is-skeleton"><div class="gp-mod-img"></div></div>'.repeat(6)}</div>`
+        : (m.source === "nexus" && !m.data?.nexusGame) ? "" : `<p class="gp-gris">${m.query ? "No hay mods que coincidan con la búsqueda." : "No hay mods para este juego."}</p>`;
       return;
     }
     box.innerHTML = `
@@ -970,21 +949,19 @@
         .map(
           (x) => `
         <article class="gp-mod" data-ext="${esc(x.url)}" tabindex="0">
-          <div class="gp-mod-img">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${ic("puzzle", "gp-mod-ph")}</div>
-          <div class="gp-mod-body">
-            <b>${esc(x.name)}</b>
-            <small>${ws ? (x.tags || []).map(esc).join(" · ") : `${x.author ? `por ${esc(x.author)}` : ""}${x.category ? ` · ${esc(x.category)}` : ""}`}</small>
-            <p>${esc(x.summary)}</p>
-            <div class="gp-mod-stats">
-              ${ws ? `<span title="Suscripciones">${icon("users")}${compact.format(x.subscriptions)}</span>${x.score != null ? `<span title="Valoración">${ic("thumb")}${Math.round(x.score * 100)} %</span>` : ""}` : `<span title="Endorsements">${icon("heart")}${compact.format(x.endorsements)}</span><span title="Descargas">${icon("download")}${compact.format(x.downloads)}</span>`}
-              ${ws ? `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm gp-mod-sub" data-steam="steam://url/CommunityFilePage/${esc(x.id)}">Suscribirse</button>` : ""}
-            </div>
-          </div>
+          <div class="gp-mod-img">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
+          <b>${esc(x.name)}</b>
+          <p>${esc(x.summary)}</p>
+          <small>${
+            ws
+              ? `${compact.format(x.subscriptions)} suscripciones${x.score != null ? `, ${Math.round(x.score * 100)} % a favor` : ""}`
+              : `${x.author ? `De ${esc(x.author)}. ` : ""}${compact.format(x.downloads || 0)} descargas`
+          }</small>
+          ${ws ? `<button type="button" class="o-link" data-steam="steam://url/CommunityFilePage/${esc(x.id)}">Suscribirse en Steam</button>` : ""}
         </article>`
         )
         .join("")}</div>
-      ${m.items.length < m.total ? `<div class="gp-center"><button type="button" class="sl-btn sl-btn-ghost" data-act="mods-more" ${m.loading ? "disabled" : ""}>${m.loading ? "Cargando…" : "Cargar más"}</button></div>` : ""}
-      <p class="gp-source">${ws ? "Steam Workshop" : "Nexus Mods"} · ${nf.format(m.total)} mods</p>`;
+      ${m.items.length < m.total ? `<button type="button" class="o-link gp-mas" data-act="mods-more" ${m.loading ? "disabled" : ""}>${m.loading ? "Cargando…" : `Cargar más (hay ${nf.format(m.total)})`}</button>` : ""}`;
   }
 
   async function changeNexusGame() {
@@ -1014,7 +991,7 @@
                 .sort((a, b) => b.modCount - a.modCount)
                 .map((g) => `<button type="button" class="gp-nx-item" data-domain="${esc(g.domain)}" data-name="${esc(g.name)}" data-count="${g.modCount}"><b>${esc(g.name)}</b><small>${nf.format(g.modCount)} mods</small></button>`)
                 .join("")
-            : `<p class="gp-muted gp-pad">No hay ningún juego con ese nombre en Nexus Mods.</p>`;
+            : `<p class="gp-gris">No hay ningún juego con ese nombre en Nexus Mods.</p>`;
         };
         q.addEventListener("input", () => {
           clearTimeout(t);
@@ -1037,27 +1014,45 @@
   }
 
   // ------------------------------------------------------------ Requisitos
-  async function paintReqs(body) {
-    const s = seq;
-    body.innerHTML = loadingHtml("Comparando con tu equipo…");
+  // Se piden una vez por juego: el veredicto sale también en el resumen.
+  async function loadReqs(s) {
     const g = st.game;
-    const [reqsResult, mySpecs] = await Promise.all([
+    const [res, mySpecs] = await Promise.all([
       window.electronAPI.getRealRequirements({ igdbId: st.igdbId, steamAppId: g.steamAppId, gameName: st.details?.name || g.name }).catch(() => null),
       window.electronAPI.getSystemSpecs().catch(() => null),
     ]);
-    if (!alive(s) || st.tab !== "reqs") return;
+    if (!alive(s)) return;
+    const hwCheck = res ? await window.electronAPI.hardwareCheck({ min: res.min, rec: res.rec }).catch(() => null) : null;
+    if (!alive(s)) return;
+    st.reqs = { res, mySpecs, hwCheck, veredicto: "" };
+    const r = hwCheck?.min;
+    if (r && r.global !== "unknown")
+      st.reqs.veredicto = {
+        green: Object.values(r.components).every((c) => c.status !== "green" || c.meetsRec !== false) && hwCheck.rec?.global === "green" ? "Cumple los recomendados" : "Lo mueve",
+        yellow: "Va justo",
+        red: "No llega al mínimo",
+      }[r.global];
+    paintDatos();
+    if (st.tab === "reqs") paintTab();
+  }
+
+  function paintReqs(body) {
+    if (!st.reqs) {
+      body.innerHTML = loadingHtml("Comparando con tu equipo…");
+      return;
+    }
+    const g = st.game;
+    const { res: reqsResult, mySpecs, hwCheck } = st.reqs;
     const reqs = reqsResult || { min: "", rec: "" };
-    const hwCheck = reqsResult ? await window.electronAPI.hardwareCheck({ min: reqs.min, rec: reqs.rec }).catch(() => null) : null;
-    if (!alive(s) || st.tab !== "reqs") return;
     if (!reqsResult) {
-      body.innerHTML = emptyHtml("cpu", "Sin requisitos", "Steam no tiene los requisitos de este juego.");
+      body.innerHTML = emptyHtml("Sin requisitos", "Steam no tiene los requisitos de este juego.");
       return;
     }
 
     // Semáforo (hardware/compare.js en main): cada componente se compara
     // por puntuación con el mínimo y el recomendado; el global es el peor.
     const REQ_CLS = { green: "req-pass", yellow: "req-warn", red: "req-fail", unknown: "req-unknown" };
-    const REQ_ICON = { green: "check", yellow: "alert", red: "x", unknown: "help" };
+    const REQ_TXT = { green: "Bien", yellow: "Justo", red: "No llega" };
     const COMP_NAME = { cpu: "Procesador", gpu: "Gráfica", ram: "RAM", vram: "VRAM", storage: "Disco", os: "Windows", dx: "DirectX" };
     const lineStatus = (line, level) => {
       const cat = hwCheck?.cats?.[line];
@@ -1078,7 +1073,7 @@
             const val = line.slice(at + 1).trim();
             const c = lineStatus(line, level);
             return `<div class="req-line ${c ? REQ_CLS[c.status] : ""}"${c?.why ? ` title="${esc(c.why)}"` : ""}><span class="req-key">${esc(key)}${
-              c ? `<i class="req-mark">${icon(REQ_ICON[c.status])}</i>` : ""
+              c && REQ_TXT[c.status] ? `<i class="req-mark">${REQ_TXT[c.status]}</i>` : ""
             }</span><span class="req-val">${esc(val)}</span></div>`;
           }
           return `<div class="req-line is-note"><span class="req-val">${esc(line)}</span></div>`;
@@ -1094,10 +1089,6 @@
         red: `No llega al mínimo: ${r.culprits.map((k) => COMP_NAME[k].toLowerCase()).join(", ")}`,
         unknown: "No hay datos suficientes para compararlo",
       }[r.global];
-      const chips = Object.entries(r.components)
-        .filter(([, c]) => REQ_CLS[c.status])
-        .map(([k, c]) => `<span class="req-chip is-${c.status}" title="${esc(c.why || "")}">${icon(REQ_ICON[c.status])}${COMP_NAME[k]}</span>`)
-        .join("");
       const whyRows = ["cpu", "gpu"]
         .map((k) => r.components[k])
         .filter((c) => c?.why && c.status !== "na")
@@ -1111,8 +1102,7 @@
           : "";
       return `
         <div class="req-verdict is-${r.global}">
-          <p class="req-verdict-title"><i class="req-dot"></i>${esc(head)}</p>
-          <div class="req-chips">${chips}</div>
+          <h2>${esc(head)}</h2>
           ${whyRows ? `<ul class="req-verdict-why">${whyRows}</ul>` : ""}
           ${unknown}
           ${channelTip}
@@ -1129,18 +1119,18 @@
           hw.laptop ? "portátil" : null,
         ]
           .filter(Boolean)
-          .join(" · ")
+          .join(", ")
       : null;
     body.innerHTML = `
       <div class="gp-reqs">
-        ${reqsResult.matchedName && !sameGameName(reqsResult.matchedName, g.name) ? `<p class="req-matched">${icon("info")}<span>Requisitos de «${esc(reqsResult.matchedName)}» en Steam (encontrado por el nombre).</span></p>` : ""}
         ${verdictHtml()}
-        <div class="req-real-container">
-          <div class="req-box"><h5 class="req-title">Mínimos</h5>${formatSteamReqs(reqs.min, "min")}</div>
-          <div class="req-box"><h5 class="req-title">Recomendados</h5>${formatSteamReqs(reqs.rec, "rec")}</div>
+        ${specsLine ? `<p class="gp-gris">Tu equipo: ${esc(specsLine)}.</p>` : ""}
+        <div class="req-dos">
+          <section><h2>Mínimos</h2>${formatSteamReqs(reqs.min, "min")}</section>
+          <section><h2>Recomendados</h2>${formatSteamReqs(reqs.rec, "rec")}</section>
         </div>
-        ${specsLine ? `<p class="my-specs">${icon("info")}<span>Tu equipo: ${esc(specsLine)}. Verde: de sobra · amarillo: justo · rojo: no llega · gris: sin datos para comparar.</span></p>` : ""}
-        <p class="gp-source">Requisitos: Steam · Rendimiento: Blender Open Data y Wikipedia</p>
+        ${reqsResult.matchedName && !sameGameName(reqsResult.matchedName, g.name) ? `<p class="gp-gris">Son los de «${esc(reqsResult.matchedName)}» en Steam, encontrado por el nombre.</p>` : ""}
+        <p class="gp-source">Requisitos de Steam. Rendimiento según Blender Open Data y Wikipedia.</p>
       </div>`;
   }
 
@@ -1392,5 +1382,11 @@
     }
   });
 
-  window.GamePage = { open, back, onLeave, refresh, refreshPlay };
+  // Al cambiar de Pestañas a Mitades en Ajustes
+  function setModo(m) {
+    document.body.dataset.ficha = m === "mitades" ? "mitades" : "pestanas";
+    if (st && isActive()) render();
+  }
+
+  window.GamePage = { open, back, onLeave, refresh, refreshPlay, setModo };
 })();

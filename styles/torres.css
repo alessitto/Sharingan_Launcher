@@ -1,0 +1,329 @@
+/* =====================================================================
+   Estadísticas (renderer/stats.js): torres
+   ===================================================================== */
+
+[data-seccion="stats"] .main-content {
+  padding: 0;
+}
+
+.to-gris,
+.to-total p,
+.to-vacio p {
+  color: var(--gris);
+}
+
+.to-torres {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  height: calc(100vh - var(--barra));
+  min-height: 420px;
+  padding-bottom: calc(var(--u) * 10);
+}
+
+.to-total {
+  position: absolute;
+  top: calc(var(--u) * 26);
+  z-index: 2;
+  width: calc(var(--u) * 350);
+  padding-left: calc(var(--u) * 24);
+}
+
+.o .to-total h1 {
+  font-size: calc(var(--u) * 104);
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+.to-total p {
+  margin: calc(var(--u) * 12) 0 calc(var(--u) * 20);
+  font-size: calc(var(--u) * 22);
+}
+
+/* Cada columna: horas, torre y mes */
+.to-mes {
+  padding-right: 2px;
+}
+
+.to-mes > b,
+.to-mes > span {
+  display: block;
+  padding-left: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 20);
+  white-space: nowrap;
+}
+
+.to-mes > b {
+  margin-bottom: calc(var(--u) * 5);
+  font-weight: 800;
+}
+
+.to-mes > span {
+  margin-top: calc(var(--u) * 8);
+  font-weight: 700;
+  color: var(--gris);
+}
+
+.to-torre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: calc((100vh - var(--barra) - var(--u) * 100) * var(--h) * var(--techo));
+}
+
+:root .to-trozo {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--suave);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.to-trozo img[data-ancho] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.to-trozo.con-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(0, 0, 0, 0.6));
+}
+
+:root .to-trozo:is(:hover, :focus-visible) {
+  z-index: 3;
+  overflow: visible;
+  outline: calc(var(--u) * 4) solid var(--washi-50);
+}
+
+.to-trozo span {
+  position: absolute;
+  left: calc(var(--u) * 8);
+  right: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 8);
+  z-index: 1;
+  font: 800 calc(var(--u) * 18) / 1.05 var(--letra);
+  color: #fff;
+  text-align: left;
+}
+
+.to-trozo .logo-juego {
+  max-width: 82%;
+  max-height: calc(var(--u) * 46);
+  object-position: 0 100%;
+}
+
+/* Debajo, al bajar */
+.to-mas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 64) calc(var(--u) * 72);
+  padding: calc(var(--u) * 70) calc(var(--u) * 40) calc(var(--u) * 50) calc(var(--u) * 24);
+}
+
+.to h2 {
+  margin-bottom: calc(var(--u) * 18);
+}
+
+:root .to-fila {
+  display: grid;
+  grid-template-columns: 36% 1fr calc(var(--u) * 70);
+  align-items: center;
+  gap: calc(var(--u) * 18);
+  width: 100%;
+  height: auto;
+  padding: calc(var(--u) * 8) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 600 calc(var(--u) * 21) / 1.25 var(--letra);
+  color: var(--washi-50);
+  text-align: left;
+}
+
+:root button.to-fila {
+  cursor: pointer;
+}
+
+:root button.to-fila:hover span {
+  text-decoration: underline;
+}
+
+.to-fila span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.to-fila i {
+  height: calc(var(--u) * 14);
+}
+
+.to-fila em {
+  display: block;
+  height: 100%;
+  background: var(--red-500);
+}
+
+.to-fila b {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.to-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: calc(var(--u) * 6);
+  height: calc(var(--u) * 330);
+}
+
+.to-semana div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.to-semana i {
+  height: calc(var(--h) * 90%);
+  min-height: 2px;
+  background: var(--red-500);
+}
+
+.to-semana div:hover i {
+  background: var(--washi-50);
+}
+
+.to-semana span {
+  margin-top: calc(var(--u) * 8);
+  color: var(--gris);
+}
+
+.to-hechos p {
+  max-width: calc(var(--u) * 560);
+  margin-bottom: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 25);
+}
+
+.to-hechos .to-gris {
+  font-size: calc(var(--u) * 20);
+}
+
+.to-hechos .o-jugar {
+  margin-top: calc(var(--u) * 12);
+}
+
+.to-vacio {
+  max-width: calc(var(--u) * 800);
+  padding: calc(var(--u) * 60) calc(var(--u) * 24);
+}
+
+.to-vacio p {
+  margin: calc(var(--u) * 14) 0 calc(var(--u) * 28);
+  font-size: calc(var(--u) * 25);
+}
+
+/* Tu Spotify */
+.to-sp {
+  padding: 0 calc(var(--u) * 40) calc(var(--u) * 60) calc(var(--u) * 24);
+}
+
+.to-sp[hidden] {
+  display: none;
+}
+
+.to-sp-cab {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 36);
+}
+
+.to-sp-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 72);
+}
+
+:root .to-sp-fila {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  width: 100%;
+  height: auto;
+  padding: calc(var(--u) * 9) 0;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 calc(var(--u) * 20) / 1.25 var(--letra);
+  color: var(--washi-50);
+  text-align: left;
+  cursor: pointer;
+}
+
+.to-sp-fila:hover b {
+  text-decoration: underline;
+}
+
+.to-sp-fila :is(b, small) {
+  display: block;
+}
+
+.to-sp-fila b {
+  font-size: calc(var(--u) * 22);
+  font-weight: 800;
+}
+
+.to-sp-fila small {
+  color: var(--gris);
+}
+
+.to-sp-img {
+  flex: none;
+  width: calc(var(--u) * 58);
+  height: calc(var(--u) * 58);
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--suave);
+}
+
+.to-sp-img.is-round {
+  border-radius: 50%;
+}
+
+.to-sp-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Lo que hay bajo el ratón */
+.st-tip {
+  position: fixed;
+  z-index: 50;
+  max-width: calc(var(--u) * 360);
+  padding: calc(var(--u) * 6) calc(var(--u) * 12) calc(var(--u) * 7);
+  border-radius: 4px;
+  background: var(--washi-50);
+  color: rgb(var(--bg-rgb));
+  font: 700 calc(var(--u) * 19) / 1.25 var(--letra);
+  pointer-events: none;
+}
+
+.st-tip[hidden] {
+  display: none;
+}
