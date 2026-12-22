@@ -1505,3 +1505,20 @@
   outline: calc(var(--u) * 4) solid var(--washi-50) !important;
   outline-offset: calc(var(--u) * 5);
 }
+
+/* Los botones de cuando no hay nada que enseñar */
+:root .empty-state button {
+  height: auto;
+  min-height: 0;
+  padding: calc(var(--u) * 14) calc(var(--u) * 30);
+  font: 800 calc(var(--u) * 24) / 1.1 var(--letra);
+}
+
+:root .empty-state :is(.empty-actions, [data-empty-act]) {
+  margin-top: calc(var(--u) * 26);
+}
+
+:root .empty-state .empty-actions {
+  justify-content: flex-start;
+  gap: calc(var(--u) * 16);
+}
