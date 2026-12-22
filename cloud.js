@@ -1,5 +1,5 @@
 // =====================================================================
-// Cuenta y nube (API de alejandrodev.es/sharingan_api)
+// Cuenta y nube (sharingan_api; dónde está lo dice servidor.js)
 // =====================================================================
 // La cuenta es opcional. Con sesión iniciada, la biblioteca, el PokéPark y
 // el progreso de los logros se guardan también en la cuenta: se suben unos
@@ -23,7 +23,6 @@
 // gana si ha cambiado desde la última vez; al cerrar sesión las claves se
 // borran del PC.
 const crypto = require("crypto");
-const API_URL = process.env.SL_CLOUD_URL || "https://alejandrodev.es/sharingan_api/index.php";
 const PUSH_DELAY_MS = 4000;
 
 class CloudError extends Error {
@@ -50,6 +49,7 @@ const MESSAGES = {
   invalid_body: "El texto es demasiado corto o demasiado largo.",
   not_found: "No se ha encontrado.",
   network: "No se puede conectar con el servidor. Revisa tu conexión.",
+  apagado: "El servidor vuelve en unos días. Lo tuyo se guarda en este PC y se subirá solo.",
   invalid_channel: "Ese canal no existe.",
   invalid_type: "Elige si es un bug, una sugerencia o una duda.",
   invalid_rating: "La nota tiene que ser de 1 a 5 estrellas.",
@@ -84,7 +84,7 @@ const describe = (err) => {
 };
 
 function createCloud(hooks) {
-  const { safeStorage, settings, saveSettings, notify } = hooks;
+  const { safeStorage, settings, saveSettings, notify, servidor } = hooks;
   let pushTimer = null;
   let pushing = false;
   let entering = false; // entrando en una cuenta: no se marca ni se sube nada hasta acabar
@@ -127,13 +127,16 @@ function createCloud(hooks) {
       pending: dirty.size > 0,
       syncing: pushing,
       // Para pedir las fotos de perfil (?r=avatar&u=<id>&v=<versión>)
-      apiUrl: API_URL,
+      apiUrl: servidor.actual().api,
+      webUrl: servidor.actual().web,
     };
   }
 
   // ------------------------------------------------------------ HTTP
   async function api(route, { body, query, auth = true, timeout = 20000 } = {}) {
-    const url = new URL(API_URL);
+    const base = await servidor.api();
+    if (!base) throw new CloudError("apagado", 0);
+    const url = new URL(base);
     url.searchParams.set("r", route);
     for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, String(v));
     const headers = { "Content-Type": "application/json", Accept: "application/json" };
@@ -151,13 +154,15 @@ function createCloud(hooks) {
         signal: AbortSignal.timeout(timeout),
       });
     } catch {
+      servidor.fallo();
       throw new CloudError("network", 0);
     }
     const json = await res.json().catch(() => null);
     if (!json || !json.ok) {
       const code = json?.error || `http_${res.status}`;
-      // Token caducado o anulado: se cierra la sesión local.
-      if (res.status === 401 && tok && route !== "auth/login") setSession(null, null);
+      // Token caducado o anulado: se cierra la sesión local. Solo si lo dice
+      // la API: la página de otro (dominio caducado, wifi de un hotel) no.
+      if (res.status === 401 && json?.error === "unauthorized" && tok && route !== "auth/login") setSession(null, null);
       throw new CloudError(code, res.status, typeof json?.message === "string" ? json.message : null);
     }
     return json;
@@ -333,7 +338,7 @@ function createCloud(hooks) {
       saveSettings();
     } catch (err) {
       // Sin conexión: se queda pendiente y se reintenta más tarde.
-      if (err.code === "network") pushTimer = setTimeout(() => push().catch(() => {}), 60000);
+      if (err.code === "network" || err.code === "apagado") pushTimer = setTimeout(() => push().catch(() => {}), 60000);
       throw err;
     } finally {
       pushing = false;
@@ -373,7 +378,7 @@ function createCloud(hooks) {
       settings.cloudProfileHash = h;
       saveSettings();
     } catch (err) {
-      if (err.code === "network") profileTimer = setTimeout(() => pushProfile().catch(() => {}), 60000);
+      if (err.code === "network" || err.code === "apagado") profileTimer = setTimeout(() => pushProfile().catch(() => {}), 60000);
       throw err;
     } finally {
       profilePushing = false;
@@ -553,6 +558,7 @@ function createCloud(hooks) {
     ipc,
     markDirty,
     loggedIn: () => !!token(),
+    avisar: () => notify("cloud:status", status()),
     // Al arrancar: bajar/combinar lo de la cuenta (sin bloquear la app).
     start: () => {
       if (!token()) return;
@@ -585,4 +591,4 @@ function createCloud(hooks) {
   };
 }
 
-module.exports = { createCloud, API_URL };
+module.exports = { createCloud };

@@ -1,8 +1,8 @@
 // =====================================================================
 // Minijuegos del PokéPark: Pokédle, Voltorb Flip y Blackjack
 // =====================================================================
-// Desde la 3.5.7 se juegan en el servidor (pokepark_econ.php en la API de
-// alejandrodev.es), que guarda la partida, cobra la apuesta y paga el premio
+// Desde la 3.5.7 se juegan en el servidor (pokepark_econ.php en nuestra
+// API), que guarda la partida, cobra la apuesta y paga el premio
 // en el dinero de la cuenta. Este módulo solo hace de puente: la ventana
 // recibe lo que ya se puede ver (cartas boca arriba, casillas volteadas) y
 // la silueta del Pokédle como imagen, nunca el tablero ni la baraja.

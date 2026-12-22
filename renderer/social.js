@@ -18,7 +18,6 @@
   const esc = (s) => escapeHtml(String(s ?? ""));
   const avatar = (name, cls, u) => window.Community?.avatar(name, cls, u) || "";
   const me = () => window.Community?.user?.() || null;
-  const PRIVACY_URL = "https://alejandrodev.es/sharingan_launcher/privacidad.html";
   const fmtH = (h) => (h >= 10 ? `${Math.round(h).toLocaleString("es-ES")} h` : `${String(h).replace(".", ",")} h`);
 
   let data = { friends: [], incoming: [], outgoing: [] };
@@ -404,7 +403,7 @@
       await api("refreshMe");
       return true;
     };
-    if (act === "privacy-policy") return void window.electronAPI.openExternal(PRIVACY_URL);
+    if (act === "privacy-policy") return void window.electronAPI.openPrivacidad().then((ok) => ok || showNotification("La web vuelve en unos días."));
     if (act === "my-profile") return void openUserProfile(me()?.username);
     if (act === "privacy") return after(await api("setPrivacy", el.checked), el.checked ? "Tu perfil ahora es privado." : "Tu perfil ahora es público.");
     if (act === "email") {

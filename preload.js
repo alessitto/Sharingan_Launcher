@@ -142,4 +142,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onTrayLaunch: (cb) => ipcRenderer.on('tray:launch', (_e, id) => cb(id)),
 
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
+  openPrivacidad: () => ipcRenderer.invoke('app:privacidad'),
 });

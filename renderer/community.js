@@ -162,7 +162,7 @@
     pinta(autofocus);
 
     wrap.addEventListener("click", (e) => {
-      if (e.target.closest("[data-privacy]")) return window.electronAPI.openExternal("https://alejandrodev.es/sharingan_launcher/privacidad.html");
+      if (e.target.closest("[data-privacy]")) return window.electronAPI.openPrivacidad().then((ok) => ok || showNotification("La web vuelve en unos días."));
       const b = e.target.closest("[data-paso]");
       if (!b) return;
       if (wrap.user) usuario = wrap.user.value.trim();
@@ -949,7 +949,7 @@
   // ------------------------------------------------------------ Init
   function applyStatus(s) {
     cloudStatus = s || {};
-    if (cloudStatus.apiUrl) apiUrl = cloudStatus.apiUrl;
+    if ("apiUrl" in cloudStatus) apiUrl = cloudStatus.apiUrl;
     const prev = me?.id;
     me = cloudStatus.user || null;
     renderAccountBtn();

@@ -17,7 +17,9 @@ const path = require("path");
 const UA_CHROME = () =>
   `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 
-const STEAM_RETURN = "https://alejandrodev.es/sharingan_launcher/steam-link";
+// Vuelta de Steam: la app la corta antes de que salga, no llega a ninguna web.
+// Es la dirección que Steam enseña al iniciar sesión.
+const WEB = "https://neova.es/";
 
 const EPIC_OAUTH = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth/token";
 const EPIC_LIBRARY = "https://library-service.live.use1a.on.epicgames.com/library/api/public/items";
@@ -51,7 +53,7 @@ class StoreError extends Error {
 const EPIC_PUBLIC = { clientId: "34a02cf8f4414e29b15921876da36f9a", clientSecret: "daafbccc737745039dffe53d94fc76cf" };
 const GOG_PUBLIC = { clientId: "46899977096215655", clientSecret: "9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9" };
 
-function createStores({ safeStorage, settings, saveSettings, BrowserWindow, session, fetch, getWin, steamGet, epic = {}, gog = {}, cacheDir, tempDir }) {
+function createStores({ safeStorage, settings, saveSettings, BrowserWindow, session, fetch, getWin, web, steamGet, epic = {}, gog = {}, cacheDir, tempDir }) {
   const EPIC_CLIENT = epic.clientId || EPIC_PUBLIC.clientId;
   const EPIC_SECRET = epic.clientSecret || EPIC_PUBLIC.clientSecret;
   const EPIC_REDIRECT = `https://www.epicgames.com/id/api/redirect?clientId=${EPIC_CLIENT}&responseType=code`;
@@ -150,11 +152,12 @@ function createStores({ safeStorage, settings, saveSettings, BrowserWindow, sess
 
   // ------------------------------------------------------------ Steam
   async function linkSteam() {
+    const vuelta = new URL("steam-link", web() || WEB).href;
     const q = new URLSearchParams({
       "openid.ns": "http://specs.openid.net/auth/2.0",
       "openid.mode": "checkid_setup",
-      "openid.return_to": STEAM_RETURN,
-      "openid.realm": "https://alejandrodev.es/",
+      "openid.return_to": vuelta,
+      "openid.realm": new URL("/", vuelta).href,
       "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select",
       "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select",
     });
@@ -162,7 +165,7 @@ function createStores({ safeStorage, settings, saveSettings, BrowserWindow, sess
       url: `https://steamcommunity.com/openid/login?${q}`,
       partition: "persist:store-steam",
       title: "Vincular Steam",
-      catchUrl: STEAM_RETURN,
+      catchUrl: vuelta,
     });
 
     // Se le pregunta a Steam si la respuesta es suya de verdad.

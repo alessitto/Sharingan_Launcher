@@ -4,7 +4,8 @@ const path = require("path");
 const { execFile, spawn } = require("child_process");
 const saves = require("./saves");
 const ai = require("./ai");
-const { createCloud, API_URL } = require("./cloud");
+const { createCloud } = require("./cloud");
+const { createServidor } = require("./servidor");
 const { createSpotify } = require("./spotify");
 const { createStores } = require("./stores");
 const { createMinigames } = require("./minigames");
@@ -14,6 +15,7 @@ const { createFreeGames } = require("./freegames");
 const { createGameInfo } = require("./gameinfo");
 const themes = require("./themes");
 let cloud = null; // se crea al arrancar (setupCloud)
+let servidor = null; // dónde está la API (servidor.js)
 let stores = null; // cuentas de Steam/Epic/GOG (setupStores)
 const fs = require("fs");
 const fetch = require("node-fetch"); // npm install node-fetch@2
@@ -1122,11 +1124,13 @@ async function igdbGamesQuery(body, endpoint = "games", isRetry = false) {
 
 // -------------------- Claves de IGDB y Steam: en el servidor --------------------
 // Desde la 4.1 el instalador no lleva config.json: IGDB y la Web API de Steam
-// se consultan por la API de alejandrodev.es (proxy.php), que es quien tiene
+// se consultan por nuestra API (proxy.php), que es quien tiene
 // las claves. En desarrollo, con config.json, se va directo.
 async function igdbViaApi(body, endpoint = "games") {
   try {
-    const u = new URL(API_URL);
+    const base = await servidor.api();
+    if (!base) return null;
+    const u = new URL(base);
     u.searchParams.set("r", "proxy/igdb");
     const res = await fetch(u.toString(), {
       method: "POST",
@@ -1154,7 +1158,9 @@ async function steamGet(apiPath, params = {}) {
     q.set("key", STEAM_WEB_API_KEY);
     url = `https://api.steampowered.com/${apiPath}/?${q}`;
   } else {
-    const u = new URL(API_URL);
+    const base = await servidor.api();
+    if (!base) throw new Error("servidor apagado");
+    const u = new URL(base);
     u.searchParams.set("r", "proxy/steam");
     u.searchParams.set("path", apiPath);
     for (const [k, v] of q) u.searchParams.set(k, v);
@@ -1617,7 +1623,23 @@ ipcMain.handle("stats:save", (_e, stats) => {
 
 // -------------------- Cuenta y nube --------------------
 function setupCloud() {
+  servidor = createServidor({
+    settings: appSettings,
+    saveSettings,
+    fetch: globalThis.fetch,
+    fijo: process.env.SL_CLOUD_URL || null,
+    // Solo en desarrollo: otro servidor.json para probar la mudanza
+    url: (!app.isPackaged && process.env.SL_SERVIDOR_JSON) || undefined,
+    // Se ha mudado (o ha vuelto): se sincroniza con el sitio nuevo. Al abrir
+    // no hace falta: la primera sincronización ya espera a saber la dirección.
+    alCambiar: (ahora, primera) => {
+      if (!primera && ahora.api) cloud?.start();
+      cloud?.avisar();
+    },
+  });
+  servidor.start();
   cloud = createCloud({
+    servidor,
     safeStorage,
     settings: appSettings,
     saveSettings,
@@ -1674,7 +1696,7 @@ function setupSpotify() {
     saveSettings,
     shell,
     ownerClientId: spotifyOwnerClientId,
-    userAgent: `Sharingan Launcher/${app.getVersion()} (https://alejandrodev.es/sharingan_launcher/)`,
+    userAgent: `Sharingan Launcher/${app.getVersion()} (https://github.com/alessitto/Sharingan_Launcher)`,
   });
   for (const [name, fn] of Object.entries(spotify.ipc)) ipcMain.handle(`spotify:${name}`, (_e, ...args) => fn(...args));
 }
@@ -1722,7 +1744,9 @@ const gameInfo = createGameInfo({
   Fuse,
   igdbQuery: (body, endpoint) => igdbGamesQuery(body, endpoint),
   logoQuery: async (q) => {
-    const u = new URL(API_URL);
+    const base = await servidor.api();
+    if (!base) return null;
+    const u = new URL(base);
     u.searchParams.set("r", "proxy/logo");
     for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, String(v));
     const res = await fetch(u.toString(), { timeout: 20000, headers: { Accept: "application/json" } });
@@ -1868,6 +1892,7 @@ function setupStores() {
     session,
     fetch,
     getWin: () => win,
+    web: () => servidor.actual().web,
     steamGet: (p, q) => steamGet(p, q),
     epic: { clientId: config.epicClientId, clientSecret: config.epicClientSecret },
     gog: { clientId: config.gogClientId, clientSecret: config.gogClientSecret },
@@ -3198,6 +3223,12 @@ ipcMain.handle("ai:recommend", (_e, opts = {}) =>
 );
 
 // Enlaces externos desde la ventana: solo https.
+// Política de privacidad, en la web de ahora. false = la web está apagada
+ipcMain.handle("app:privacidad", () => {
+  const { web } = servidor.actual();
+  if (web) shell.openExternal(new URL("privacidad.html", web).href);
+  return !!web;
+});
 ipcMain.handle("app:openExternal", (_e, url) => {
   const u = String(url);
   // Además de webs, la página de un objeto del Workshop en el cliente de Steam
