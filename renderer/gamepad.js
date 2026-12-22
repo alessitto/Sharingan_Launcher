@@ -47,7 +47,10 @@ function piezas() {
   const menu = document.querySelector(".dropdown-content.show, .dropdown-content.is-shown");
   const sec = document.querySelector(".section.active");
   if (!sec) return [];
-  const todas = menu ? menu.querySelectorAll(PULSABLE) : sec.querySelectorAll(`.game-card, ${PULSABLE}`);
+  // Lo que hay dentro de la rueda (los datos del Pokémon) también cuenta
+  const todas = menu
+    ? menu.querySelectorAll(PULSABLE)
+    : [...sec.querySelectorAll(`.game-card, ${PULSABLE}`), ...document.querySelectorAll(`.rueda:not([hidden]) .rueda-dentro :is(${PULSABLE})`)];
   return [...todas].filter(
     (e) => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && (e.matches(".game-card") || !e.closest(".game-card") || menu)
   );

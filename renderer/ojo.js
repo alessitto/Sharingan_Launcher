@@ -48,7 +48,7 @@
     if (caja) return caja;
     caja = document.createElement("div");
     caja.className = "rueda";
-    caja.innerHTML = `<div class="rueda-disco"></div><div class="rueda-centro"></div><div class="rueda-aro" role="tablist" aria-orientation="vertical"></div>`;
+    caja.innerHTML = `<div class="rueda-disco"></div><div class="rueda-centro"></div><div class="rueda-dentro"></div><div class="rueda-rastro" aria-hidden="true"></div><div class="rueda-aro" role="tablist" aria-orientation="vertical"></div>`;
     document.querySelector(".app").prepend(caja);
 
     caja.addEventListener("click", (e) => {
@@ -126,16 +126,58 @@
     cfg.on = id;
     if (cfg.tipo === "bola") giro -= Math.sign(d) * 360;
     else giro -= d * cfg.paso;
+    if (cfg.circular && d) daLaVuelta(antes, ahora, d);
     coloca();
+  }
+
+  const MARGEN = 66; // donde esperan las que no se ven
+  const seVe = (a) => Math.abs(a) < (cfg.angulos ? MARGEN : 45);
+  const sitio = (n) => (seVe(angulo(n)) ? angulo(n) : Math.sign(n) * MARGEN);
+
+  // En una rueda circular, la que se sale por una punta vuelve a entrar por la
+  // otra. En vez de cruzar por delante de las demás, una copia sigue su camino
+  // y se apaga, y la de verdad salta sin verse al otro lado y entra desde fuera.
+  function daLaVuelta(antes, ahora, d) {
+    const rastro = caja.querySelector(".rueda-rastro");
+    const saltan = [];
+    caja.querySelectorAll(".rueda-op").forEach((b, i) => {
+      const de = puestos(i, antes);
+      const a = puestos(i, ahora);
+      if (a === de - d) return; // sigue el giro sin dar la vuelta
+      if (seVe(angulo(de))) {
+        const copia = b.cloneNode(true);
+        copia.className = `rueda-copia${b.classList.contains("is-on") ? " is-on" : ""}`;
+        copia.removeAttribute("data-id");
+        copia.removeAttribute("role");
+        copia.tabIndex = -1;
+        rastro.append(copia);
+        saltan.push([copia, Math.sign(de - d) * Math.max(Math.abs(sitio(de - d)), Math.abs(sitio(de)))]);
+        setTimeout(() => copia.remove(), 700);
+      }
+      b.classList.add("sin-giro", "is-fuera");
+      b.classList.remove("is-on");
+      b.style.setProperty("--a", `${Math.sign(d) * MARGEN}deg`);
+      saltan.push([b]);
+    });
+    if (!saltan.length) return;
+    void caja.offsetWidth; // que el salto quede hecho antes de volver a animar
+    for (const [b, a] of saltan) {
+      if (a === undefined) b.classList.remove("sin-giro");
+      else {
+        b.classList.remove("is-on");
+        b.classList.add("is-fuera");
+        b.style.setProperty("--a", `${a}deg`);
+      }
+    }
   }
 
   function coloca() {
     const on = Math.max(0, indice(cfg.on));
     caja.querySelector(".rueda-disco").style.setProperty("--giro", `${giro}deg`);
     caja.querySelectorAll(".rueda-op").forEach((b, i) => {
-      const a = angulo(puestos(i, on));
-      const visible = Math.abs(a) < (cfg.angulos ? 66 : 45);
-      b.style.setProperty("--a", `${visible ? a : Math.sign(a) * 66}deg`);
+      const n = puestos(i, on);
+      const visible = seVe(angulo(n));
+      b.style.setProperty("--a", `${sitio(n)}deg`);
       b.classList.toggle("is-on", i === on);
       b.classList.toggle("is-fuera", !visible);
       b.setAttribute("aria-selected", i === on);
@@ -155,6 +197,9 @@
     const c = { paso: 7.4, tipo: "ojo", clase: "", ...nueva };
     const nuevaClave = JSON.stringify([c.tipo, c.boton, c.clase, c.items.map((x) => [x.id, x.label, x.html, !!x.off])]);
     const mismas = cfg && nuevaClave === clave;
+    // Un elemento de la pantalla que va encima del disco (los datos del Pokémon)
+    const dentro = caja.querySelector(".rueda-dentro");
+    if (dentro.firstElementChild !== (c.dentro || null)) dentro.replaceChildren(...(c.dentro ? [c.dentro] : []));
     const centro = caja.querySelector(".rueda-centro");
     if (centro.dataset.html !== (c.centro || "")) centro.innerHTML = centro.dataset.html = c.centro || "";
     const antes = cfg?.on;
@@ -163,6 +208,7 @@
       const mismoDisco = caja.dataset.disco === `${c.tipo}${c.boton || ""}`;
       clave = nuevaClave;
       caja.className = `rueda ${c.clase}`;
+      caja.querySelector(".rueda-rastro").replaceChildren();
       caja.style.setProperty("--cx", c.cx ?? -420);
       caja.style.setProperty("--cy", c.cy ? `calc(var(--u) * ${c.cy})` : "50%");
       caja.style.setProperty("--rd", c.disco ?? 540);
@@ -228,6 +274,9 @@
     });
   }
 
+  // Lo que encuentra el proceso principal: { logos, steamAppId, igdbId }
+  const datos = (g) => una(`d${g.id}`, () => window.electronAPI.gameLogo({ id: g.id, name: g.name, igdbId: igdbIdDe(g) }));
+
   const igdbIdDe = (g) =>
     g.igdbId || (!(g.installDir || g.steamAppId || g.epicAppName || g.gogGameId || g.gogProductId) && Number(g.id) > 0 ? Number(g.id) : null);
 
@@ -275,11 +324,14 @@
   // { url, foco } de la imagen ancha; si no hay, la portada
   function ancho(g) {
     return una(`a${g.id}`, async () => {
-      if (g.steamAppId) {
-        const im = await carga(STEAM(g, "library_hero.jpg")).catch(() => null);
+      // Los que no son de Steam ni de Descubrir, por su nombre
+      const d = g.steamAppId || igdbIdDe(g) ? null : await datos(g);
+      const steamAppId = g.steamAppId || d?.steamAppId;
+      if (steamAppId) {
+        const im = await carga(STEAM({ steamAppId }, "library_hero.jpg")).catch(() => null);
         if (im) return { url: im.src, foco: foco(im) };
       }
-      const id = igdbIdDe(g);
+      const id = igdbIdDe(g) || d?.igdbId;
       if (id) {
         const m = await window.electronAPI.gameMedia({ igdbId: id }).catch(() => null);
         const pic = m?.hero || m?.screenshots?.[0];
@@ -290,9 +342,62 @@
     });
   }
 
-  // El logotipo (solo los de Steam lo tienen); null si no hay
-  function logo(g) {
-    return una(`l${g.id}`, async () => (g.steamAppId ? (await carga(STEAM(g, "logo.png"))).src : null));
+  // Los logotipos del juego, el de Steam si lo hay: [{ url, tono }]
+  function logos(g) {
+    return una(`l${g.id}`, async () => {
+      const deSteam = g.steamAppId && (await carga(STEAM(g, "logo.png")).catch(() => null));
+      return deSteam ? [{ url: deSteam.src, tono: "" }] : (await datos(g))?.logos || [];
+    });
+  }
+
+  const LUZ = (r, v, a) => r * 0.3 + v * 0.59 + a * 0.11;
+
+  // Cómo es de claro (0-255) y si es de una sola tinta (blanco, negro o gris)
+  function tinta(im) {
+    try {
+      const w = 96;
+      const h = Math.max(8, Math.round((im.height / im.width) * w));
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.drawImage(im, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      let n = 0;
+      let suma = 0;
+      let cuadrados = 0;
+      let color = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        const l = LUZ(d[i], d[i + 1], d[i + 2]);
+        n++;
+        suma += l;
+        cuadrados += l * l;
+        color += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      }
+      if (!n) return null;
+      const luz = suma / n;
+      return { luz, plano: color / n < 14 && Math.sqrt(Math.max(0, cuadrados / n - luz * luz)) < 40 };
+    } catch {
+      return null;
+    }
+  }
+
+  // El logotipo que se lee donde va: claro si el texto de ahí es claro. Los de
+  // una sola tinta se pasan al color contrario si hace falta.
+  async function logo(g, claro = true) {
+    const va = claro ? "white" : "black";
+    const lista = [...(await logos(g)) || []].sort((a, b) => (a.tono ? (a.tono === va ? 1 : 2) : 0) - (b.tono ? (b.tono === va ? 1 : 2) : 0));
+    let peor = null;
+    for (const l of lista) {
+      const im = await carga(l.url).catch(() => null);
+      if (!im) continue;
+      const t = tinta(im);
+      const mal = !!t && (claro ? t.luz < 70 : t.luz > 185);
+      if (!mal || t.plano) return { url: l.url, invierte: mal };
+      peor ||= { url: l.url, invierte: false };
+    }
+    return peor;
   }
 
   // Rellena las imágenes marcadas con data-ancho / data-logo dentro de "raiz"
@@ -311,12 +416,14 @@
       const g = por.get(el.dataset.logo);
       if (!g) return;
       el.classList.add("is-listo");
-      logo(g).then((url) => {
-        if (!url || !el.isConnected) return;
+      const [r, v, a] = (getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+      logo(g, LUZ(r, v, a) > 128).then((l) => {
+        if (!l || !el.isConnected) return;
         const im = new Image();
         im.alt = g.name;
         im.className = "logo-juego";
-        im.src = url;
+        im.src = l.url;
+        if (l.invierte) im.style.filter = "invert(1)";
         el.replaceChildren(im);
       });
     });

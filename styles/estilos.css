@@ -169,7 +169,7 @@
 
 /* ------------------------------------------------------------ Inicio */
 /* Que el menú no pise la portada de arriba de la rueda */
-:root[data-effect] .rueda.is-portadas .rueda-aro {
+:root[data-effect] .rueda.is-portadas :is(.rueda-aro, .rueda-rastro) {
   position: absolute;
   inset: 0;
   clip-path: inset(calc(var(--u) * 66) 0 0 0);

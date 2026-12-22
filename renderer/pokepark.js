@@ -1142,7 +1142,7 @@
   }
 
   function onHandClick(e) {
-    if (!hand || !e.target.closest(".pp-park") || e.target.closest(".pp-hud, .pp-dock, .pk-placa, .pk-franja")) return;
+    if (!hand || !e.target.closest(".pp-park") || e.target.closest(".pp-hud, .pp-dock, .pk-franja")) return;
     e.preventDefault();
     e.stopPropagation();
     if (hand.busy) return;
@@ -1274,7 +1274,7 @@
     root.addEventListener("mousemove", onHandMove);
     root.addEventListener("mousedown", (e) => {
       if (!hand || e.button !== 0 || !e.target.closest(".pp-park")) return;
-      if (hand.kind === "comb" && !e.target.closest(".pp-dock, .pp-hud, .pk-placa")) {
+      if (hand.kind === "comb" && !e.target.closest(".pp-dock, .pp-hud")) {
         hand.down = true;
         hand.last = parkPoint(e);
         e.preventDefault();
@@ -2027,6 +2027,7 @@
     return {
       tipo: "bola",
       clase: "is-equipo",
+      dentro: placa,
       cx: 10,
       cy: 430,
       disco: 480,
@@ -2069,7 +2070,6 @@
           <button type="button" class="pp-gate-btn" data-pp="gate"></button>
           <button type="button" data-pp="fullscreen" title="Esc para salir">Pantalla completa</button>
         </div>
-        <div class="pk-placa o" hidden></div>
         <div class="pp-empty o"></div>
         <nav class="pp-dock pk-dock" aria-label="Acciones del parque">
           ${SECCIONES.map(([id, label]) => `<button type="button" data-pp="${id}">${label}${id === "tasks" ? '<em class="nav-count pp-task-badge"></em>' : id === "trades" ? '<em class="nav-count pp-trade-badge"></em>' : ""}</button>`).join("")}
@@ -2145,18 +2145,36 @@
     return dato("Amistad", f >= 1 ? "Al máximo" : `${Math.floor(f * 5)} de 5`, f * 100);
   }
 
-  // La placa del elegido, al lado de la Poké Ball
+  // Los datos del elegido, dentro de la Poké Ball: el nombre en la mitad roja,
+  // el nivel en la franja y lo demás en la blanca. Así no tapan el parque.
+  // Va en la rueda, que está por encima del parque.
+  const placa = document.createElement("div");
+  placa.className = "pk-placa o";
+  placa.hidden = true;
+  placa.addEventListener("click", (e) => onRootClick(e));
+  let placaDe = null;
   function pintaPlaca() {
-    const box = root.querySelector(".pk-placa");
+    const box = placa;
     const sel = selected();
     box.hidden = !sel || !!sel.wild;
-    if (box.hidden) return;
+    if (box.hidden) {
+      placaDe = null;
+      return;
+    }
     box.innerHTML = `
-      <h2>${esc(displayName(sel))}${sel.shiny ? SHINY_MARK : ""}</h2>
-      ${tiposHtml(lookSp(sel))}
-      ${datoNivel(sel)}
-      ${datoAmistad(sel)}
-      <p class="pk-placa-acc"><button type="button" class="o-link" data-pp="berries" data-uid="${sel.uid}">Dar una baya</button><button type="button" class="o-link" data-pp="ficha">Ver ficha</button></p>`;
+      <div class="pk-placa-roja"><h2>${esc(displayName(sel))}${sel.shiny ? SHINY_MARK : ""}</h2>${tiposHtml(lookSp(sel))}</div>
+      <div class="pk-placa-franja">${datoNivel(sel)}</div>
+      <div class="pk-placa-blanca">
+        ${datoAmistad(sel)}
+        <p class="pk-placa-acc"><button type="button" class="o-link" data-pp="berries" data-uid="${sel.uid}">Dar una baya</button><button type="button" class="o-link" data-pp="ficha">Ver ficha</button></p>
+      </div>`;
+    // Con nombres largos o letras anchas, lo justo para que quepa en su línea
+    for (const el of box.querySelectorAll("h2, .pk-dato p, .pk-placa-acc")) {
+      for (let k = 0.95; el.scrollWidth > el.clientWidth && k > 0.45; k -= 0.05) el.style.setProperty("--cabe", k.toFixed(2));
+    }
+    // Al cambiar de Pokémon la bola da una vuelta: los datos salen al pararse
+    if (placaDe !== sel.uid) box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], 750);
+    placaDe = sel.uid;
   }
 
   function abreFicha() {
@@ -2728,7 +2746,7 @@
     const t = e.target.closest("[data-pp]");
     if (!t) {
       // Clic en el parque (no en un Pokémon/objeto/bolsa): sin selección.
-      if (e.target.closest(".pp-park") && !e.target.closest(".pp-dock, .pk-placa, .pk-hud, .pk-franja") && selectedUid) {
+      if (e.target.closest(".pp-park") && !e.target.closest(".pp-dock, .pk-hud, .pk-franja") && selectedUid) {
         selectedUid = null;
         render();
       }

@@ -173,7 +173,7 @@
   height: 100%;
 }
 
-:root .rueda-op {
+:root :is(.rueda-op, .rueda-copia) {
   position: absolute;
   left: calc(var(--u) * var(--cx));
   top: var(--cy);
@@ -192,7 +192,7 @@
   pointer-events: auto;
   transform-origin: 0 0;
   transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) translateY(-50%);
-  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), font-size 0.35s, opacity 0.3s, color 0.15s;
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), font-size 0.35s, opacity 0.3s, visibility 0.3s, color 0.15s;
 }
 
 :root .rueda-op:hover,
@@ -202,7 +202,7 @@
   box-shadow: none;
 }
 
-:root .rueda-op.is-on {
+:root :is(.rueda-op, .rueda-copia).is-on {
   font-size: calc(var(--u) * 38);
   font-weight: var(--gordo);
 }
@@ -212,9 +212,18 @@
   cursor: default;
 }
 
-:root .rueda-op.is-fuera {
+:root :is(.rueda-op, .rueda-copia).is-fuera {
   opacity: 0;
   visibility: hidden;
+}
+
+/* La que da la vuelta: la copia que se apaga y el salto sin animar */
+:root .rueda-copia {
+  pointer-events: none;
+}
+
+:root .rueda .rueda-aro .rueda-op.sin-giro {
+  transition: none;
 }
 
 .rueda-op:focus-visible {
@@ -245,6 +254,10 @@
   .rueda-disco,
   :root .rueda-op {
     transition: none;
+  }
+
+  .rueda-rastro {
+    display: none;
   }
 }
 
@@ -744,7 +757,7 @@
 }
 
 /* Las portadas de la rueda */
-:root .rueda.is-portadas .rueda-op {
+:root .rueda.is-portadas :is(.rueda-op, .rueda-copia) {
   width: calc(var(--u) * 128);
   height: calc(var(--u) * 192);
   padding: 0;
@@ -753,10 +766,10 @@
   background: var(--negro);
   outline: calc(var(--u) * 5) solid var(--negro);
   transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) translate(-50%, -50%);
-  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.3s, outline-color 0.3s;
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.3s, visibility 0.3s, outline-color 0.3s;
 }
 
-:root .rueda.is-portadas .rueda-op.is-on {
+:root .rueda.is-portadas :is(.rueda-op, .rueda-copia).is-on {
   z-index: 2;
   width: calc(var(--u) * 212);
   height: calc(var(--u) * 318);

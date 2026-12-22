@@ -21,7 +21,7 @@ const NEXUS_GQL = "https://api.nexusmods.com/v2/graphql";
 const STEAM_API = "https://api.steampowered.com";
 const DAY = 864e5;
 
-function createGameInfo({ fetch, igdbQuery, steamGet, steamAppList, Fuse, steamId, steamRoot, cacheFile, notify, onAllUnlocked }) {
+function createGameInfo({ fetch, igdbQuery, logoQuery, steamGet, steamAppList, Fuse, steamId, steamRoot, cacheFile, notify, onAllUnlocked }) {
   // ------------------------------------------------------------ Caché en disco
   let cache = null;
   let saveTimer = null;
@@ -32,7 +32,7 @@ function createGameInfo({ fetch, igdbQuery, steamGet, steamAppList, Fuse, steamI
     } catch {
       cache = {};
     }
-    for (const k of ["appid", "schema", "global", "nexusGame", "media", "store"]) cache[k] ||= {};
+    for (const k of ["appid", "schema", "global", "nexusGame", "media", "store", "logo"]) cache[k] ||= {};
     return cache;
   };
   const save = () => {
@@ -245,6 +245,85 @@ function createGameInfo({ fetch, igdbQuery, steamGet, steamAppList, Fuse, steamI
     }
     put("appid", key, { appid: appid || 0 });
     return appid;
+  }
+
+  // ------------------------------------------------------------ Logotipo
+  // El de Steam; si no tiene (los antiguos y los que no están en Steam), el de
+  // IGDB y, si tampoco, el de SteamGridDB (por la API, que es quien tiene la
+  // clave). Devuelve { logos: [{ url, tono }], steamAppId, igdbId }: tono es
+  // "white", "black" o "" si es a color.
+  const igdbName = (s) => String(s).replace(/[®™©]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').trim();
+
+  // Solo vale si se llama igual: mejor sin logotipo que con el de otro juego.
+  async function igdbIdFor(game) {
+    if (Number(game.igdbId) > 0) return Number(game.igdbId);
+    if (!game.name) return null;
+    const target = norm(game.name);
+    for (const how of [`where name ~ "${igdbName(game.name)}";`, `search "${igdbName(game.name)}";`]) {
+      const rows = await igdbQuery(`fields name,rating_count; ${how} limit 20;`);
+      if (!Array.isArray(rows)) throw new Error("igdb");
+      const same = rows.filter((r) => norm(r.name) === target).sort((a, b) => (b.rating_count || 0) - (a.rating_count || 0));
+      if (same.length) return same[0].id;
+    }
+    return null;
+  }
+
+  // Los juegos nuevos de Steam guardan el logotipo en una ruta que no se puede
+  // adivinar, pero el cliente de Steam lo tiene ya bajado.
+  function steamLogoFile(appid) {
+    try {
+      const root = steamRoot();
+      const dir = root && path.join(root, "appcache", "librarycache", String(appid));
+      if (!dir || !fs.existsSync(dir)) return null;
+      for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = f.isDirectory() ? path.join(dir, f.name, "logo.png") : path.join(dir, f.name);
+        if (path.basename(p) === "logo.png" && fs.existsSync(p)) return `data:image/png;base64,${fs.readFileSync(p).toString("base64")}`;
+      }
+    } catch {}
+    return null;
+  }
+
+  async function findLogo(game) {
+    let failed = false;
+    const igdbId = await igdbIdFor(game).catch(() => ((failed = true), null));
+    const appid = await resolveAppId({ ...game, igdbId }).catch(() => null);
+    const out = { logos: [], steamAppId: appid || null, igdbId };
+    if (appid) {
+      const url = `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/logo.png`;
+      const res = await fetch(url, { method: "HEAD", timeout: 10000 }).catch(() => ((failed = true), null));
+      if (res?.ok) out.logos.push({ url, tono: "" });
+    }
+    if (!out.logos.length && igdbId) {
+      const rows = await igdbQuery(`fields artworks.image_id,artworks.artwork_type.name; where id = ${igdbId};`).catch(() => null);
+      if (!Array.isArray(rows)) failed = true;
+      for (const a of rows?.[0]?.artworks || []) {
+        const m = /^game logo \((white|black|color)\)/i.exec(a.artwork_type?.name || "");
+        if (m && a.image_id) out.logos.push({ url: `https://images.igdb.com/igdb/image/upload/t_1080p/${a.image_id}.png`, tono: m[1].toLowerCase() === "color" ? "" : m[1].toLowerCase() });
+      }
+    }
+    if (!out.logos.length && logoQuery) {
+      const list = await logoQuery({ steam: appid || "", name: igdbName(game.name || "") }).catch(() => null);
+      if (!Array.isArray(list)) failed = true;
+      else out.logos = list.filter((l) => /^https:\/\//.test(l?.url || "")).map((l) => ({ url: l.url, tono: ["white", "black"].includes(l.tono) ? l.tono : "" }));
+    }
+    return { out, failed };
+  }
+
+  // De uno en uno, para no pasar del límite de peticiones de IGDB
+  let logoTurn = Promise.resolve();
+  async function logo(game) {
+    const key = String(game.id);
+    const hit = cached("logo", key, 30 * DAY);
+    let data = hit && (hit.data.logos.length || Date.now() - hit.at < 2 * DAY) ? hit.data : null;
+    if (!data) {
+      const job = logoTurn.then(() => findLogo(game));
+      logoTurn = job.catch(() => null);
+      const { out, failed } = await job;
+      data = out;
+      if (out.logos.length || !failed) put("logo", key, { data });
+    }
+    const file = !data.logos.some((l) => /steamstatic/.test(l.url)) && data.steamAppId ? steamLogoFile(data.steamAppId) : null;
+    return file ? { ...data, logos: [{ url: file, tono: "" }, ...data.logos] } : data;
   }
 
   // ------------------------------------------------------------ Logros
@@ -689,6 +768,7 @@ function createGameInfo({ fetch, igdbQuery, steamGet, steamAppList, Fuse, steamI
 
   return {
     media,
+    logo,
     storeText,
     achievements,
     mods,

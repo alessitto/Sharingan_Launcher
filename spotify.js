@@ -48,7 +48,6 @@ const MESSAGES = {
   invalid_client: "Spotify no encuentra ninguna app con ese Client ID. Cópialo otra vez desde tu app (y que no sea el Client secret).",
   not_connected: "Conecta tu cuenta de Spotify.",
   premium_required: "Spotify solo deja controlar la música con una cuenta Premium.",
-  not_in_queue: "Esa canción ya no está en la cola.",
   no_device: "No hay ningún dispositivo con Spotify abierto. Ábrelo en el PC o en el móvil.",
   rate_limited: "Spotify pide ir más despacio. Espera unos segundos.",
   network: "No se puede conectar con Spotify. Revisa tu conexión.",
@@ -700,16 +699,35 @@ function createSpotify(hooks) {
       return { queue: queue.map(brief), recent: past || [] };
     },
     // Ir a una canción de la cola sin perder el resto: se pasa de una en una
-    // hasta llegar. Lo ya escuchado se mete antes en la cola.
+    // hasta llegar. Lo ya escuchado (o lo que ya no está) se pone al momento y
+    // después sigue la cola que había.
     jump: async (uri, listened) => {
       if (!/^spotify:(track|episode):[A-Za-z0-9]+$/.test(String(uri || ""))) throw new SpotifyError("bad_request", 400);
-      if (listened) {
+      const before = (await upNext()).map((t) => t.uri);
+      let steps = listened ? 0 : before.indexOf(uri) + 1;
+      let skipped = [];
+      if (!steps) {
         await call("POST", "/me/player/queue", { query: { uri } });
         radio?.uris.push(uri);
+        // Spotify tarda un momento en enseñarla en la cola. Va detrás de lo que
+        // se haya añadido a mano; si no llega a verse, es que es la siguiente.
+        steps = 1;
+        const was = before.indexOf(uri);
+        const times = before.filter((u) => u === uri).length;
+        for (let i = 0; i < 8; i++) {
+          const now = (await upNext()).map((t) => t.uri);
+          const at = now.indexOf(uri);
+          if (at >= 0 && (was < 0 || at < was || now.filter((u) => u === uri).length > times)) {
+            steps = at + 1;
+            skipped = now.slice(0, at);
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
       }
-      const steps = (await upNext()).findIndex((t) => t.uri === uri) + 1;
-      if (!steps) throw new SpotifyError("not_in_queue", 404);
       for (let i = 0; i < steps; i++) await call("POST", "/me/player/next");
+      // Lo añadido a mano que iba delante vuelve a la cola, en su orden
+      for (const u of skipped) await call("POST", "/me/player/queue", { query: { uri: u } });
       return {};
     },
     addToQueue: async (uri) => {

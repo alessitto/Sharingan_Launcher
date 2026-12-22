@@ -154,6 +154,7 @@
   let giroCola = 0;
   // Lo escuchado desde que se abrió la app (Spotify tarda en apuntarlo)
   const oidas = [];
+  let repetida = null; // una ya escuchada que se ha vuelto a poner desde la cola
   let desde = 0;
   // Compartir con tus amigos lo que suena (se recuerda; de serie, sí).
   let shareOn = (() => {
@@ -798,8 +799,9 @@
   function apunta(antes, ahora) {
     if (!desde) desde = Date.now();
     if (!antes || !ahora || antes.id === ahora.id) return;
-    if (oidas.at(-1)?.uri === ahora.uri) oidas.pop();
+    if (oidas.at(-1)?.uri === ahora.uri && repetida !== ahora.uri) oidas.pop();
     else oidas.push({ uri: antes.uri, name: antes.name, artists: antes.artists });
+    if (repetida === ahora.uri) repetida = null;
     if (oidas.length > 20) oidas.shift();
     const i = cola ? cola.queue.findIndex((t) => t.uri === ahora.uri) : -1;
     if (i >= 0) cola.queue = cola.queue.slice(i + 1);
@@ -890,8 +892,10 @@
   async function ponDeCola(t, b) {
     if (t.ahora) return;
     b.classList.add("is-espera");
+    repetida = t.oida ? t.uri : null;
     const res = await run("jump", t.uri, !!t.oida);
     b.classList.remove("is-espera");
+    if (!res.ok) repetida = null;
     if (res.ok) mira = 0;
   }
 

@@ -182,7 +182,7 @@
             giro: -30,
             paso: 25,
             angulos: [0, 25, 43.5, 62],
-            circular: lista.length >= 7,
+            circular: true,
             lleno: true,
             repite: true,
             onPick(id, misma) {

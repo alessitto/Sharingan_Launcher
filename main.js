@@ -1715,6 +1715,13 @@ const gameInfo = createGameInfo({
   fetch,
   Fuse,
   igdbQuery: (body, endpoint) => igdbGamesQuery(body, endpoint),
+  logoQuery: async (q) => {
+    const u = new URL(API_URL);
+    u.searchParams.set("r", "proxy/logo");
+    for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, String(v));
+    const res = await fetch(u.toString(), { timeout: 20000, headers: { Accept: "application/json" } });
+    return res.ok ? (await res.json()).logos : null;
+  },
   steamGet: (p, q) => steamGet(p, q),
   steamAppList: () => getSteamAppListCached(),
   steamId: () => stores?.steamId() || null,
@@ -1738,6 +1745,7 @@ const gameInfo = createGameInfo({
 // Juego de la biblioteca o, si es de Descubrir, lo que manda la ventana.
 const gameFor = (g) => (g && findAnyGame(Number(g.id))) || { id: g?.id, name: String(g?.name || ""), igdbId: Number(g?.igdbId) || null, steamAppId: null };
 ipcMain.handle("game:media", (_e, q) => gameInfo.media({ igdbId: Number(q?.igdbId) || null }).catch(() => null));
+ipcMain.handle("game:logo", (_e, q) => gameInfo.logo({ ...gameFor(q), igdbId: Number(q?.igdbId) || null }).catch(() => null));
 ipcMain.handle("game:text", (_e, g) => gameInfo.storeText(gameFor(g)).catch(() => null));
 ipcMain.handle("game:achievements", (_e, g) => gameInfo.achievements(gameFor(g)).catch(() => ({ ok: false, reason: "network" })));
 ipcMain.handle("game:mods", (_e, g, opts = {}) =>

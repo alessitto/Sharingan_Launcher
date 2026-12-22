@@ -67,7 +67,7 @@
   opacity: 0.4;
 }
 
-:root .rueda.is-equipo .rueda-op {
+:root .rueda.is-equipo :is(.rueda-op, .rueda-copia) {
   padding: 0;
   transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) rotate(calc(var(--a) * -1)) translate(-50%, -50%);
 }
@@ -176,31 +176,87 @@
   border-bottom: 3px solid var(--red-500);
 }
 
+/* Encima de la Poké Ball, entre el botón y el elegido */
 .pk-placa {
   position: absolute;
-  left: calc(var(--u) * 590);
-  top: calc(var(--u) * 455);
+  left: calc(var(--u) * 146);
+  top: calc(var(--u) * 430);
   z-index: 5;
-  transform: translateY(-50%);
-  width: calc(var(--u) * 320);
-  padding: calc(var(--u) * 22) calc(var(--u) * 26) calc(var(--u) * 24);
-  border-radius: var(--e);
-  background: rgb(var(--bg-rgb));
+  width: calc(var(--u) * 244);
+  height: 0;
+  font: 600 calc(var(--u) * 23) / 1.35 var(--letra);
+  pointer-events: auto;
 }
 
-.pk-placa[hidden],
-.is-fullscreen .pk-placa {
+.pk-placa[hidden] {
   display: none;
 }
 
-.o.pk-placa h2 {
-  font-size: calc(var(--u) * 42);
-  line-height: 1;
+.pk-placa > div {
+  position: absolute;
+  left: 0;
+  right: 0;
 }
 
-.pk-placa-acc {
+.pk-placa-roja {
+  bottom: calc(var(--u) * 58);
+  color: var(--on-accent);
+}
+
+.o.pk-placa h2 {
+  font-size: calc(var(--u) * 42 * var(--cabe, 1));
+  line-height: 1;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.pk-placa .pk-tipos {
+  margin-bottom: 0;
+}
+
+.pk-placa-franja {
+  top: 0;
+  transform: translateY(-50%);
+  color: #fff;
+}
+
+.pk-placa-blanca {
+  top: calc(var(--u) * 60);
+  color: #111;
+}
+
+.pk-placa .pk-dato p {
+  gap: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 23 * var(--cabe, 1));
+  white-space: nowrap;
+  color: inherit;
+}
+
+.pk-placa .pk-dato span {
+  color: inherit;
+}
+
+.pk-placa .pk-barra {
+  margin-bottom: 0;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+.pk-placa .pk-barra i {
+  background: currentColor;
+}
+
+.o.pk-placa .pk-placa-acc {
   display: flex;
   justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  margin-top: calc(var(--u) * 20);
+}
+
+:root .pk-placa-acc .o-link,
+:root .pk-placa-acc .o-link:hover {
+  font-size: calc(var(--u) * 23 * var(--cabe, 1));
+  color: #111;
+  border-color: #111;
 }
 
 .pk-tipos {
