@@ -57,10 +57,7 @@
 :root[data-effect="retro"] .update-toast,
 :root[data-effect="retro"] .dropdown-content,
 :root[data-effect="retro"] .empty-state,
-:root[data-effect="retro"] .pp-park,
-:root[data-effect="retro"] .pp-team,
-:root[data-effect="retro"] .pp-detail,
-:root[data-effect="retro"] .pp-feed-menu {
+:root[data-effect="retro"] .pp-park {
   border: 2px solid var(--retro-line) !important;
   box-shadow: 5px 5px 0 var(--retro-drop) !important;
 }

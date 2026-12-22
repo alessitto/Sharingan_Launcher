@@ -89,8 +89,6 @@
 /* Paneles con corchetes de HUD */
 :root[data-effect="cyber"] .game-card,
 :root[data-effect="cyber"] .empty-state,
-:root[data-effect="cyber"] .pp-team,
-:root[data-effect="cyber"] .pp-detail,
 :root[data-effect="cyber"] .notification,
 :root[data-effect="cyber"] .update-toast,
 :root[data-effect="cyber"] .dropdown-content,
@@ -210,7 +208,6 @@
 :root[data-effect="aero"] button.primary,
 :root[data-effect="aero"] .sl-btn-primary,
 :root[data-effect="aero"] .scroll-top-btn,
-:root[data-effect="aero"] .pp-bag-btn,
 :root[data-effect="aero"] .index-btn.is-active {
   color: var(--on-accent);
   border-color: transparent;
@@ -221,9 +218,7 @@
 
 :root[data-effect="aero"] .sl-btn-ghost,
 :root[data-effect="aero"] .icon-btn,
-:root[data-effect="aero"] .filter-btn,
-:root[data-effect="aero"] .pp-tool-btn,
-:root[data-effect="aero"] .pp-chip {
+:root[data-effect="aero"] .filter-btn {
   border-color: transparent;
   border-radius: 999px;
   background: var(--ae-gloss), rgba(var(--fg-rgb), 0.1);
@@ -233,8 +228,6 @@
 /* Paneles: cristal blanco con brillo arriba */
 :root[data-effect="aero"] .game-card,
 :root[data-effect="aero"] .empty-state,
-:root[data-effect="aero"] .pp-team,
-:root[data-effect="aero"] .pp-detail,
 :root[data-effect="aero"] .notification,
 :root[data-effect="aero"] .update-toast,
 :root[data-effect="aero"] .dropdown-content,
@@ -315,8 +308,6 @@
 /* Planos: sin bordes ni sombras */
 :root[data-effect="minimal"] .game-card,
 :root[data-effect="minimal"] .empty-state,
-:root[data-effect="minimal"] .pp-team,
-:root[data-effect="minimal"] .pp-detail,
 :root[data-effect="minimal"] .cm-room,
 :root[data-effect="minimal"] .cm-channels,
 :root[data-effect="minimal"] .cm-ach-card,
@@ -355,8 +346,6 @@
 :root[data-effect="minimal"] button.primary,
 :root[data-effect="minimal"] .icon-btn,
 :root[data-effect="minimal"] .filter-btn,
-:root[data-effect="minimal"] .pp-tool-btn,
-:root[data-effect="minimal"] .pp-bag-btn,
 :root[data-effect="minimal"] .scroll-top-btn {
   border-radius: 8px;
   box-shadow: none;
@@ -444,8 +433,6 @@
 /* Cajas de texto, como en una interfaz de terminal */
 :root[data-effect="terminal"] .game-card,
 :root[data-effect="terminal"] .empty-state,
-:root[data-effect="terminal"] .pp-team,
-:root[data-effect="terminal"] .pp-detail,
 :root[data-effect="terminal"] .pp-park,
 :root[data-effect="terminal"] .notification,
 :root[data-effect="terminal"] .update-toast,
@@ -475,8 +462,6 @@
 :root[data-effect="terminal"] button.primary,
 :root[data-effect="terminal"] .icon-btn,
 :root[data-effect="terminal"] .filter-btn,
-:root[data-effect="terminal"] .pp-tool-btn,
-:root[data-effect="terminal"] .pp-bag-btn,
 :root[data-effect="terminal"] .scroll-top-btn {
   box-shadow: none;
 }
@@ -545,8 +530,6 @@
 /* Tarjetas físicas: papel con grano, canto fino y sombra de apoyo */
 :root[data-effect="paper"] .game-card,
 :root[data-effect="paper"] .empty-state,
-:root[data-effect="paper"] .pp-team,
-:root[data-effect="paper"] .pp-detail,
 :root[data-effect="paper"] .notification,
 :root[data-effect="paper"] .update-toast,
 :root[data-effect="paper"] .dropdown-content,

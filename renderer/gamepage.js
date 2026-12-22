@@ -85,6 +85,7 @@
     // En el menú sigue marcada la pantalla de la que vienes
     if (!document.querySelector(".topnav-item.active")) document.querySelector('.topnav-item[data-section="library"]')?.classList.add("active");
     document.body.classList.remove("in-pokepark", "in-community");
+    window.PokePark?.onHide?.();
     window.Community?.setVisible(false);
     main?.scrollTo(0, 0);
     document.getElementById("scrollTopBtn")?.classList.remove("show");

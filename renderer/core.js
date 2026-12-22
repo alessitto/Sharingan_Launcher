@@ -357,6 +357,7 @@ function showSection(id, el) {
   document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark"].includes(id));
   document.body.classList.toggle("in-pokepark", id === "pokepark");
   if (id === "pokepark") window.PokePark?.onShow();
+  else window.PokePark?.onHide?.();
   document.body.classList.toggle("in-community", id === "community");
   window.Community?.setVisible(id === "community");
   if (id === "home") window.Home?.onShow();

@@ -228,8 +228,7 @@ input[type="text"]:focus {
 }
 
 /* Campos dentro de una caja con su propio marco: el halo lo lleva la caja */
-.sg-root .sg-search input:focus,
-.pp-tr-to-box input.pp-tr-to:focus {
+.sg-root .sg-search input:focus {
   box-shadow: none;
 }
 

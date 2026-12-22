@@ -129,6 +129,7 @@
   background: var(--red-500);
   color: var(--on-accent);
   font-size: 0.85em;
+  font-style: normal;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -156,10 +157,10 @@
 
 .rueda-disco {
   position: absolute;
-  left: calc(var(--u) * (var(--cx) - 540));
-  top: calc(50% - var(--u) * 540);
-  width: calc(var(--u) * 1080);
-  height: calc(var(--u) * 1080);
+  left: calc(var(--u) * (var(--cx) - var(--rd)));
+  top: calc(var(--cy) - var(--u) * var(--rd));
+  width: calc(var(--u) * var(--rd) * 2);
+  height: calc(var(--u) * var(--rd) * 2);
   border-radius: 50%;
   pointer-events: auto;
   transform: rotate(var(--giro, 0deg));
@@ -175,7 +176,7 @@
 :root .rueda-op {
   position: absolute;
   left: calc(var(--u) * var(--cx));
-  top: 50%;
+  top: var(--cy);
   height: auto;
   min-height: 0;
   padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 6) 0;
@@ -245,6 +246,13 @@
   :root .rueda-op {
     transition: none;
   }
+}
+
+.rueda-centro {
+  position: absolute;
+  left: calc(var(--u) * var(--cx));
+  top: var(--cy);
+  transform: translate(-50%, -50%);
 }
 
 /* ===============================

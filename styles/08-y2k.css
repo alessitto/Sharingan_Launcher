@@ -81,7 +81,6 @@
 :root[data-effect="y2k"] button.primary,
 :root[data-effect="y2k"] .sl-btn-primary,
 :root[data-effect="y2k"] .scroll-top-btn,
-:root[data-effect="y2k"] .pp-bag-btn,
 :root[data-effect="y2k"] .index-btn.is-active {
   color: var(--on-accent);
   border-color: transparent;
@@ -97,9 +96,7 @@
 
 :root[data-effect="y2k"] .sl-btn-ghost,
 :root[data-effect="y2k"] .icon-btn,
-:root[data-effect="y2k"] .filter-btn,
-:root[data-effect="y2k"] .pp-tool-btn,
-:root[data-effect="y2k"] .pp-chip {
+:root[data-effect="y2k"] .filter-btn {
   border-color: transparent;
   border-radius: 999px;
   background: var(--y2k-gloss), rgba(var(--fg-rgb), 0.1);
@@ -115,8 +112,6 @@
 /* Tarjetas y ventanas: canto cromado y brillo arriba */
 :root[data-effect="y2k"] .game-card,
 :root[data-effect="y2k"] .empty-state,
-:root[data-effect="y2k"] .pp-team,
-:root[data-effect="y2k"] .pp-detail,
 :root[data-effect="y2k"] .pp-park,
 :root[data-effect="y2k"] .notification,
 :root[data-effect="y2k"] .update-toast,

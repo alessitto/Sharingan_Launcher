@@ -102,7 +102,8 @@
     return 0;
   }
   const sellPrice = (slug) => BERRY_SELL[slug] || Math.floor(buyPrice(slug) / 2);
-  const fmtMoney = (n) => `${Math.floor(n).toLocaleString("es-ES")} ₽`;
+  const fmtNum = (n) => Math.floor(n).toLocaleString("es-ES", { useGrouping: "always" });
+  const fmtMoney = (n) => `${fmtNum(n)} ₽`;
 
   // Visitas: legendarios, singulares y ultraentes llegan al azar, se quedan
   // 8 h y su amistad se conserva entre visitas. Cuanta más amistad, más
@@ -378,7 +379,6 @@
     save();
     transforming.add(mon.uid);
     render();
-    root.querySelector(".pp-portrait")?.classList.add("is-megaevolving");
     playTransform(mon, bond);
     if (bond) {
       floatText(mon, "¡Fuerte Afecto!");
@@ -568,17 +568,6 @@
     });
   }
 
-  function heartsHtml(fr) {
-    const val = (Math.max(0, Math.min(FRIENDSHIP_MAX, fr)) / FRIENDSHIP_MAX) * 5;
-    let html = "";
-    for (let i = 0; i < 5; i++) {
-      const fill = Math.max(0, Math.min(1, val - i));
-      html += `<span class="pp-heart" style="--fill:${Math.round(fill * 100)}%">${HEART_SVG}</span>`;
-    }
-    return html;
-  }
-  const HEART_SVG =
-    '<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
 
   // ------------------------------------------------------------ Hora del día
   function timeOfDay(d = new Date()) {
@@ -1040,9 +1029,9 @@
   }
 
   const HAND_HINTS = {
-    ball: "Apunta y haz clic para lanzar · Esc para guardarla",
-    berry: "Haz clic en tus Pokémon para darles la baya · Esc para guardarla",
-    comb: "Frota sobre un Pokémon para cepillarlo · Esc para dejarlo",
+    ball: "Apunta y haz clic para lanzar (Esc para guardarla)",
+    berry: "Haz clic en tus Pokémon para darles la baya (Esc para guardarla)",
+    comb: "Frota sobre un Pokémon para cepillarlo (Esc para dejarlo)",
   };
 
   function startHand(kind, slug = null) {
@@ -1153,7 +1142,7 @@
   }
 
   function onHandClick(e) {
-    if (!hand || !e.target.closest(".pp-park") || e.target.closest(".pp-hud, .pp-dock")) return;
+    if (!hand || !e.target.closest(".pp-park") || e.target.closest(".pp-hud, .pp-dock, .pk-placa, .pk-franja")) return;
     e.preventDefault();
     e.stopPropagation();
     if (hand.busy) return;
@@ -1285,7 +1274,7 @@
     root.addEventListener("mousemove", onHandMove);
     root.addEventListener("mousedown", (e) => {
       if (!hand || e.button !== 0 || !e.target.closest(".pp-park")) return;
-      if (hand.kind === "comb" && !e.target.closest(".pp-dock, .pp-hud")) {
+      if (hand.kind === "comb" && !e.target.closest(".pp-dock, .pp-hud, .pk-placa")) {
         hand.down = true;
         hand.last = parkPoint(e);
         e.preventDefault();
@@ -1470,13 +1459,11 @@
     let dragUid = null;
     let q = "";
     let renaming = false;
-    let releaseMon = null;
     let hoverTimer = null;
     let popupEl = null;
     const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const find = (uid) => (uid && [...state.party, ...boxedMons()].find((m) => m.uid === uid)) || null;
     const matches = (m) => !!m && (norm(displayName(m)).includes(q) || norm(speciesName(m.sp)).includes(q) || String(m.sp) === q);
-    const tcOf = (m) => TYPE_COLORS[species(lookSp(m)).t[0]] || "#888";
 
     const attrs = (loc) =>
       loc.kind === "party" ? `data-k="party" data-i="${loc.i}"` : loc.kind === "box" ? `data-k="box" data-b="${loc.b}" data-i="${loc.i}"` : `data-k="eevee" data-sp="${loc.sp}"`;
@@ -1487,144 +1474,114 @@
       if (d.k === "eevee") return { kind: "eevee", sp: Number(d.sp) };
       return null;
     };
+    const clases = (m) => `${m.uid === picked ? " is-on" : ""}${m.trade ? " is-off" : ""}${q && !matches(m) ? " is-off" : ""}`;
     const cell = (m, loc) =>
       m
-        ? `<button type="button" class="pp-pc-cell${m.uid === picked ? " is-picked" : ""}${m.trade ? " is-trading" : ""}${q ? (matches(m) ? " is-match" : " is-dim") : ""}" ${attrs(loc)} data-uid="${m.uid}" draggable="true" style="--tc:${tcOf(m)}" title="${esc(displayName(m))} · Nv. ${m.lv}${m.trade ? " · en una oferta" : ""}">
-            ${thumbHtml(m, 'draggable="false"')}
-            ${m.shiny ? SHINY_MARK : ""}
-            ${m.held ? `<img class="pp-pc-held" src="${ITEM_IMG(m.held)}" alt="" draggable="false" onerror="this.remove()">` : ""}
-            <span class="pp-slot-lv">Nv.${m.lv}</span>
-          </button>`
-        : `<span class="pp-pc-cell is-empty" ${attrs(loc)}></span>`;
+        ? `<button type="button" class="pk-hueco${clases(m)}" ${attrs(loc)} data-uid="${m.uid}" draggable="true" title="${esc(displayName(m))}, nivel ${m.lv}${m.held ? `, con ${esc(itemName(m.held))}` : ""}">${thumbHtml(m, 'draggable="false"')}${m.shiny ? SHINY_MARK : ""}</button>`
+        : `<span class="pk-hueco" ${attrs(loc)}></span>`;
 
     function teamHtml() {
       return Array.from({ length: PARTY_MAX }, (_, i) => {
         const m = state.party[i];
-        return m ? cell(m, { kind: "party", i }) : `<span class="pp-pc-cell is-empty is-team" data-k="party" data-i="${i}">${POKEBALL_SVG}</span>`;
+        const loc = { kind: "party", i };
+        return m
+          ? `<button type="button" class="pk-hueco${clases(m)}" ${attrs(loc)} data-uid="${m.uid}" draggable="true">${thumbHtml(m, 'draggable="false"')}<b>${esc(displayName(m))}${m.shiny ? SHINY_MARK : ""}</b><small>${m.trade ? "En oferta" : `Nivel ${m.lv}`}</small></button>`
+          : `<span class="pk-hueco" ${attrs(loc)}><small>Hueco libre</small></span>`;
       }).join("");
     }
 
-    function tabsHtml() {
-      const tabs = state.boxes.map((b, i) => {
-        const n = b.filter(Boolean).length;
-        const hits = q ? b.filter(matches).length : 0;
-        return `<button type="button" class="pp-pc-tab pp-wall-${state.boxWalls[i]}${cur === i ? " is-active" : ""}${n >= BOX_SIZE ? " is-full" : ""}" data-tab="${i}" title="${esc(boxName(i))} · ${n}/${BOX_SIZE}">
-          <span>${i + 1}</span><i><em style="width:${(n / BOX_SIZE) * 100}%"></em></i>${hits ? `<b>${hits}</b>` : ""}
-        </button>`;
-      });
-      const ev = EEVEE_LINE.filter((sp) => state.eevee[sp]);
-      const evHits = q ? ev.filter((sp) => matches(state.eevee[sp])).length : 0;
-      tabs.push(`<button type="button" class="pp-pc-tab is-eevee${cur === "eevee" ? " is-active" : ""}${ev.length === EEVEE_LINE.length ? " is-full" : ""}" data-tab="eevee" title="Colección Eevee · ${ev.length}/${EEVEE_LINE.length}">
-        <img src="${pngOf(133)}" alt="" draggable="false"><i><em style="width:${(ev.length / EEVEE_LINE.length) * 100}%"></em></i>${evHits ? `<b>${evHits}</b>` : ""}
-      </button>`);
-      return tabs.join("");
-    }
+    // Rueda: una opción por caja y la colección Eevee
+    const cuenta = (k) => (k === "eevee" ? EEVEE_LINE.filter((sp) => state.eevee[sp]).length : state.boxes[k].filter(Boolean).length);
+    const aciertos = (k) => (q ? (k === "eevee" ? Object.values(state.eevee) : state.boxes[k]).filter(matches).length : 0);
+    const rueda = () => ({
+      tipo: "bola",
+      clase: "is-chica",
+      paso: 6.2,
+      items: [...state.boxes.keys(), "eevee"].map((k) => ({
+        id: k,
+        label: `${k === "eevee" ? "Eevee" : boxName(k)}${aciertos(k) ? ` (${aciertos(k)})` : ""}`,
+      })),
+      on: cur,
+      onPick: (id) => go(id === "eevee" ? "eevee" : Number(id)),
+    });
 
     function headHtml() {
-      if (cur === "eevee") {
-        const n = EEVEE_LINE.filter((sp) => state.eevee[sp]).length;
-        return `
-          <button type="button" class="pp-pc-arrow" data-nav="-1" title="Caja anterior">${CHEVRON_L}</button>
-          <div class="pp-pc-title"><b>Colección Eevee</b><small>${n}/${EEVEE_LINE.length}</small></div>
-          <button type="button" class="pp-pc-arrow" data-nav="1" title="Caja siguiente">${CHEVRON_R}</button>`;
-      }
-      const n = state.boxes[cur].filter(Boolean).length;
-      return `
-        <button type="button" class="pp-pc-arrow" data-nav="-1" title="Caja anterior">${CHEVRON_L}</button>
-        <div class="pp-pc-title">${
-          renaming
-            ? `<input type="text" class="pp-pc-rename" value="${esc(boxName(cur))}" maxlength="20" spellcheck="false" aria-label="Nombre de la caja">`
-            : `<button type="button" class="pp-pc-name" data-act="rename" title="Cambiar el nombre">${esc(boxName(cur))}${icon("pencil", "pp-pc-pen")}</button>`
-        }<small>${n}/${BOX_SIZE}</small></div>
-        <button type="button" class="pp-pc-arrow" data-nav="1" title="Caja siguiente">${CHEVRON_R}</button>
-        <span class="pp-pc-tools">
-          <button type="button" class="pp-pc-tool" data-act="wall" title="Cambiar el fondo (${esc(WALLS[state.boxWalls[cur]])})">${PALETTE_SVG}</button>
-          <select class="pp-pc-sort" aria-label="Ordenar la caja" ${n ? "" : "disabled"}>
-            <option value="">Ordenar…</option>
-            ${Object.entries(BOX_SORTS)
+      if (cur === "eevee") return `<span>Colección Eevee</span><small>${cuenta(cur)} de ${EEVEE_LINE.length}</small>`;
+      return `${
+        renaming
+          ? `<input type="text" class="pk-renombra" value="${esc(boxName(cur))}" maxlength="20" spellcheck="false" aria-label="Nombre de la caja">`
+          : `<button type="button" data-act="rename" title="Cambiar el nombre">${esc(boxName(cur))}</button>`
+      }<small>${cuenta(cur)} de ${BOX_SIZE}</small>`;
+    }
+
+    function herrHtml() {
+      return `<label class="o-busca"><input type="search" placeholder="Buscar en las cajas" spellcheck="false" autocomplete="off" value="${esc(q)}"></label>${
+        cur === "eevee"
+          ? ""
+          : `<select class="o-elige" aria-label="Ordenar la caja" ${cuenta(cur) ? "" : "disabled"}><option value="">Ordenar</option>${Object.entries(BOX_SORTS)
               .map(([k, v]) => `<option value="${k}">${v}</option>`)
-              .join("")}
-          </select>
-        </span>`;
+              .join("")}</select><button type="button" class="o-link" data-act="wall" title="${esc(WALLS[state.boxWalls[cur]])}">Cambiar el fondo</button>`
+      }`;
     }
 
     // Colección Eevee: Eevee en el centro y sus 8 evoluciones en octógono.
     function eeveeHtml() {
       const ring = EEVEE_LINE.slice(1);
-      const have = EEVEE_LINE.filter((sp) => state.eevee[sp]).length;
+      const have = cuenta("eevee");
       const pts = ring.map((_, k) => {
         const a = ((-90 + k * 45) * Math.PI) / 180;
         return [50 + 39 * Math.cos(a), 50 + 39 * Math.sin(a)];
       });
       const slot = (sp, pos, center) => {
         const m = state.eevee[sp];
-        const tc = TYPE_COLORS[species(sp).t[0]] || "#888";
         const loc = { kind: "eevee", sp };
-        return `<div class="pp-ev-slot${center ? " is-center" : ""}${m ? " is-filled" : ""}" style="left:${pos[0]}%;top:${pos[1]}%;--tc:${tc}">
-          ${m ? cell(m, loc) : `<span class="pp-pc-cell is-empty pp-ev-empty" ${attrs(loc)} title="Falta ${esc(speciesName(sp))}"><img class="pp-ev-ghost" src="${pngOf(sp)}" alt="" draggable="false"></span>`}
-          <span class="pp-ev-name">${esc(speciesName(sp))}</span>
+        return `<div class="pk-ev-sitio${center ? " is-centro" : ""}" style="left:${pos[0]}%;top:${pos[1]}%">
+          ${m ? cell(m, loc) : `<span class="pk-hueco is-falta" ${attrs(loc)} title="Falta ${esc(speciesName(sp))}"><img src="${pngOf(sp)}" alt="" draggable="false"></span>`}
+          <small>${esc(speciesName(sp))}</small>
         </div>`;
       };
       return `
-        <div class="pp-ev${have === EEVEE_LINE.length ? " is-complete" : ""}">
-          <div class="pp-ev-stage">
-            <svg class="pp-ev-lines" viewBox="0 0 100 100" aria-hidden="true">
-              <polygon points="${pts.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ")}"/>
-              ${pts.map(([x, y]) => `<line x1="50" y1="50" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}"/>`).join("")}
-            </svg>
-            ${slot(133, [50, 50], true)}
-            ${ring.map((sp, k) => slot(sp, pts[k], false)).join("")}
-          </div>
-          <p class="pp-ev-note">${have === EEVEE_LINE.length ? "¡Colección completa!" : "Arrastra aquí a Eevee y sus evoluciones: cada uno tiene su hueco."}</p>
-        </div>`;
+        <div class="pk-ev">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="${pts.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ")}"/>
+            ${pts.map(([x, y]) => `<line x1="50" y1="50" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}"/>`).join("")}
+          </svg>
+          ${slot(133, [50, 50], true)}
+          ${ring.map((sp, k) => slot(sp, pts[k], false)).join("")}
+        </div>
+        <p class="o-gris">${have === EEVEE_LINE.length ? "¡Colección completa!" : "Arrastra aquí a Eevee y sus evoluciones: cada uno tiene su hueco."}</p>`;
     }
 
     function infoHtml() {
       const sel = find(picked);
-      if (!sel) return `<p class="pp-pc-hint">${icon("info")}<span>Toca un Pokémon y luego un hueco para moverlo, o arrástralo. También puedes soltarlo sobre una pestaña.</span></p>`;
-      const loc = locate(sel);
-      const s = species(sel.sp);
-      const look = species(lookSp(sel));
-      const where = loc.kind === "party" ? "En tu equipo" : loc.kind === "eevee" ? "En la colección Eevee" : `En ${esc(boxName(loc.b))}`;
-      const inParty = loc.kind === "party";
+      if (!sel) return `<p class="o-gris">Toca un Pokémon y luego un hueco para moverlo, o arrástralo. También puedes soltarlo sobre otra caja de la rueda.</p>`;
+      const inParty = locate(sel).kind === "party";
       return `
-        <div class="pp-pc-card" style="--tc:${tcOf(sel)}">
-          <div class="pp-pc-card-img">${thumbHtml(sel, 'draggable="false"')}${sel.shiny ? SHINY_MARK : ""}</div>
-          <div class="pp-pc-card-text">
-            <b>${esc(displayName(sel))}</b>
-            <small>${sel.nick ? `${esc(s.n)} · ` : ""}Nº ${String(s.id).padStart(4, "0")} · Nv. ${sel.lv}</small>
-            <div class="pp-types">${look.t.map((t) => `<span class="pp-type" style="--tc:${TYPE_COLORS[t] || "#888"}">${esc(dex.types[t] || t)}</span>`).join("")}</div>
-            <span class="pp-pc-card-hearts" title="Amistad">${heartsHtml(sel.fr)}</span>
-            ${sel.held ? `<small class="pp-pc-card-held">${itemImg(sel.held)}${esc(itemName(sel.held))}</small>` : ""}
-            <small class="pp-pc-where">${where}</small>
-          </div>
-        </div>
-        <div class="pp-pc-btns">
+        <h2>${esc(displayName(sel))}<small>Nivel ${sel.lv}</small></h2>
+        ${tiposHtml(lookSp(sel))}
+        ${sel.held ? `<p class="o-gris">Lleva ${esc(itemName(sel.held))}.</p>` : ""}
+        <div class="o-acc">
           ${
             inParty
-              ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-pc="tobox" ${sel.trade || state.party.length <= 1 || !boxFree() ? "disabled" : ""}>${BOX_SVG}A la caja</button>`
-              : `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-pc="toparty" ${partyFull() ? "disabled" : ""}>${icon("plus")}Al equipo</button>`
+              ? `<button type="button" class="o-jugar is-media" data-pc="tobox" ${sel.trade || state.party.length <= 1 || !boxFree() ? "disabled" : ""}>A la caja</button>`
+              : `<button type="button" class="o-jugar is-media" data-pc="toparty" ${partyFull() ? "disabled" : ""}>Al equipo</button>`
           }
-          <button type="button" class="sl-btn sl-btn-danger-ghost sl-btn-sm" data-pc="release" ${sel.trade || (inParty && state.party.length <= 1) ? "disabled" : ""}>${icon("trash")}Liberar</button>
+          <button type="button" class="o-link" data-pc="release" ${sel.trade || (inParty && state.party.length <= 1) ? "disabled" : ""}>Liberar</button>
         </div>`;
     }
 
-    function paint() {
+    function paint(todo = true) {
       const p = popupEl;
       if (!p) return;
-      p.querySelector(".pp-pc-team").innerHTML = teamHtml();
-      p.querySelector(".pp-pc-tcount").textContent = `${state.party.length}/${PARTY_MAX}`;
-      p.querySelector(".pp-pc-total").textContent = `${boxedMons().length} guardados`;
-      p.querySelector(".pp-pc-info").innerHTML = infoHtml();
-      p.querySelector(".pp-pc-tabs").innerHTML = tabsHtml();
-      p.querySelector(".pp-pc-boxhead").innerHTML = headHtml();
-      const stage = p.querySelector(".pp-pc-stage");
-      stage.className = `pp-pc-stage ${cur === "eevee" ? "is-eevee" : `pp-wall-${state.boxWalls[cur]}`}`;
-      stage.innerHTML =
-        cur === "eevee"
-          ? eeveeHtml()
-          : `<div class="pp-pc-grid">${state.boxes[cur].map((m, i) => cell(m, { kind: "box", b: cur, i })).join("")}</div>`;
-      const ren = p.querySelector(".pp-pc-rename");
+      p.querySelector(".pk-eq").innerHTML = teamHtml();
+      p.querySelector(".pk-eq-info").innerHTML = infoHtml();
+      p.querySelector(".pk-cab h1").innerHTML = headHtml();
+      if (todo) p.querySelector(".pk-herr").innerHTML = herrHtml();
+      const stage = p.querySelector(".pk-caja");
+      stage.className = `pk-caja ${cur === "eevee" ? "is-eevee" : `pp-wall-${state.boxWalls[cur]}`}`;
+      stage.innerHTML = cur === "eevee" ? eeveeHtml() : state.boxes[cur].map((m, i) => cell(m, { kind: "box", b: cur, i })).join("");
+      window.Rueda?.pinta();
+      const ren = p.querySelector(".pk-renombra");
       if (ren) {
         ren.focus();
         ren.select();
@@ -1646,7 +1603,7 @@
     }
 
     function finishRename(keep) {
-      const input = popupEl?.querySelector(".pp-pc-rename");
+      const input = popupEl?.querySelector(".pk-renombra");
       if (!renaming || !input) return;
       renaming = false;
       if (keep) {
@@ -1669,44 +1626,33 @@
       return moveTo(mon, { kind: "box", b, i });
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Cajas",
-      width: 1100,
-      html: `
-        <div class="pp-pc">
-          <aside class="pp-pc-left">
-            <div class="pp-pc-sec"><b>Equipo</b><em class="pp-pc-tcount"></em></div>
-            <div class="pp-pc-team"></div>
-            <div class="pp-pc-info"></div>
-          </aside>
-          <section class="pp-pc-main">
-            <div class="pp-pc-toolbar">
-              <label class="pp-pc-searchbox">${icon("search")}<input type="text" class="pp-pc-search" placeholder="Buscar en todas las cajas" spellcheck="false" autocomplete="off"></label>
-              <span class="pp-pc-total"></span>
-            </div>
-            <div class="pp-pc-tabs"></div>
-            <div class="pp-pc-boxhead"></div>
-            <div class="pp-pc-stage"></div>
-          </section>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-pc-popup" },
+    const enOtra = (e) => dragUid && e.target.closest?.(".rueda-op");
+    const docOver = (e) => sobre(e, enOtra(e));
+    const docDrop = (e) => enOtra(e) && suelta(e, enOtra(e));
+    let sobre = () => {};
+    let suelta = () => {};
+
+    await pagina({
+      id: "box",
+      clase: "pk-cajas",
+      titulo: "Cajas",
+      rueda,
+      html: `<div class="pk-dos"><div class="pk-caja"></div><aside><h2>Tu equipo</h2><div class="pk-eq"></div><div class="pk-eq-info"></div></aside></div>`,
       didOpen: (popup) => {
         popupEl = popup;
         paint();
-        popup.querySelector(".pp-pc-search").addEventListener("input", (e) => {
+        popup.addEventListener("input", (e) => {
+          if (!e.target.matches('.pk-herr input[type="search"]')) return;
           q = norm(e.target.value.trim());
-          paint();
+          paint(false);
         });
         popup.addEventListener("change", (e) => {
-          if (!e.target.matches(".pp-pc-sort") || !e.target.value || cur === "eevee") return;
+          if (!e.target.matches(".pk-herr select") || !e.target.value || cur === "eevee") return;
           sortBox(cur, e.target.value);
           commit();
         });
         popup.addEventListener("keydown", (e) => {
-          if (!e.target.matches(".pp-pc-rename")) return;
+          if (!e.target.matches(".pk-renombra")) return;
           if (e.key === "Enter") finishRename(true);
           else if (e.key === "Escape") {
             e.stopPropagation();
@@ -1714,16 +1660,8 @@
             finishRename(false);
           }
         });
-        popup.addEventListener("focusout", (e) => e.target.matches(".pp-pc-rename") && finishRename(true));
+        popup.addEventListener("focusout", (e) => e.target.matches(".pk-renombra") && finishRename(true));
         popup.addEventListener("click", (e) => {
-          const tab = e.target.closest("[data-tab]");
-          if (tab) return go(tab.dataset.tab === "eevee" ? "eevee" : Number(tab.dataset.tab));
-          const nav = e.target.closest("[data-nav]");
-          if (nav) {
-            const order = [...state.boxes.keys(), "eevee"];
-            const k = order.indexOf(cur);
-            return go(order[(k + Number(nav.dataset.nav) + order.length) % order.length]);
-          }
           const act = e.target.closest("[data-act]")?.dataset.act;
           if (act === "rename") {
             renaming = true;
@@ -1740,13 +1678,12 @@
             if (!mon) return;
             const k = b.dataset.pc;
             if (k === "release") {
-              releaseMon = mon;
-              return Swal.close();
+              return release(mon).then(() => paint());
             }
             if ((k === "tobox" && toBox(mon)) || (k === "toparty" && toParty(mon))) commit();
             return paint();
           }
-          const c = e.target.closest(".pp-pc-cell");
+          const c = e.target.closest(".pk-hueco");
           if (!c) return;
           const uid = c.dataset.uid || null;
           const a = find(picked);
@@ -1759,7 +1696,7 @@
           paint();
         });
         popup.addEventListener("dragstart", (e) => {
-          const c = e.target.closest?.(".pp-pc-cell[data-uid]");
+          const c = e.target.closest?.(".pk-hueco[data-uid]");
           if (!c) return;
           dragUid = c.dataset.uid;
           e.dataTransfer.effectAllowed = "move";
@@ -1771,46 +1708,45 @@
           dragUid = null;
           clearTimeout(hoverTimer);
           popup.classList.remove("is-dragging");
-          popup.querySelectorAll(".is-dragging, .is-over").forEach((el) => el.classList.remove("is-dragging", "is-over"));
+          document.querySelectorAll(".pk-cajas .is-dragging, .is-over").forEach((el) => el.classList.remove("is-dragging", "is-over"));
         };
         popup.addEventListener("dragend", endDrag);
-        popup.addEventListener("dragover", (e) => {
-          const t = dragUid && e.target.closest(".pp-pc-cell, .pp-pc-tab");
-          if (!t) return;
+        sobre = (e, t) => {
+          if (!t || !dragUid) return;
           e.preventDefault();
-          if (!t.classList.contains("is-over")) {
-            popup.querySelectorAll(".is-over").forEach((el) => el.classList.remove("is-over"));
-            t.classList.add("is-over");
-            clearTimeout(hoverTimer);
-            // Quedarse encima de una pestaña la abre (para soltarlo en un hueco concreto).
-            if (t.dataset.tab) {
-              const to = t.dataset.tab === "eevee" ? "eevee" : Number(t.dataset.tab);
-              if (to !== cur) hoverTimer = setTimeout(() => dragUid && go(to), 650);
-            }
-          }
-        });
-        popup.addEventListener("drop", (e) => {
-          const t = dragUid && e.target.closest(".pp-pc-cell, .pp-pc-tab");
+          if (t.classList.contains("is-over")) return;
+          document.querySelectorAll(".is-over").forEach((el) => el.classList.remove("is-over"));
+          t.classList.add("is-over");
+          clearTimeout(hoverTimer);
+          // Quedarse encima de una caja de la rueda la abre (para soltarlo en
+          // un hueco concreto).
+          const id = t.dataset.id;
+          const to = id === undefined ? undefined : id === "eevee" ? "eevee" : Number(id);
+          if (to !== undefined && to !== cur) hoverTimer = setTimeout(() => dragUid && go(to), 650);
+        };
+        suelta = (e, t) => {
           const mon = find(dragUid);
           if (!t || !mon) return endDrag();
           e.preventDefault();
-          const ok = t.dataset.tab ? dropOnTab(mon, t.dataset.tab) : moveTo(mon, locOf(t));
+          const ok = t.dataset.id !== undefined ? dropOnTab(mon, t.dataset.id) : moveTo(mon, locOf(t));
           endDrag();
           if (ok) {
             picked = mon.uid;
             commit();
           } else paint();
-        });
+        };
+        popup.addEventListener("dragover", (e) => sobre(e, dragUid && e.target.closest(".pk-hueco")));
+        popup.addEventListener("drop", (e) => suelta(e, dragUid && e.target.closest(".pk-hueco")));
+        document.addEventListener("dragover", docOver);
+        document.addEventListener("drop", docDrop);
       },
       willClose: () => {
         clearTimeout(hoverTimer);
+        document.removeEventListener("dragover", docOver);
+        document.removeEventListener("drop", docDrop);
         popupEl = null;
       },
     });
-    if (releaseMon) {
-      await release(releaseMon);
-      openBox();
-    }
   }
 
   // ------------------------------------------------------------ Visitas
@@ -2021,35 +1957,131 @@
     hydrate(root);
   }
 
+  // ------------------------------------------------------------ Páginas del parque
+  // Tienda, bolsa, cajas, minijuegos… ocupan la pantalla entera del PokéPark,
+  // con la Poké Ball a la izquierda como menú (Rueda, ojo.js). pagina() hace
+  // de ventana: devuelve una promesa que se cumple al cerrarla.
+  let pag = null; // { id, el, rueda, willClose, fin }
+  const SECCIONES = [
+    ["shop", "Tienda", () => openShop()],
+    ["games", "Minijuegos", () => openGames()],
+    ["tasks", "Encargos", () => openTasks()],
+    ["pokedex", "Pokédex", () => openPokedex()],
+    ["box", "Cajas", () => openBox()],
+    ["trades", "Intercambios", () => openTrades()],
+  ];
+  const ruedaSecciones = (on) => ({
+    tipo: "bola",
+    clase: "is-chica is-larga",
+    paso: 6.4,
+    items: SECCIONES.map(([id, label]) => ({ id, label })),
+    on,
+    onPick: (id) => SECCIONES.find((s) => s[0] === id)[2](),
+  });
+
+  function pagina({ id, titulo = "", clase = "", html = "", rueda, didOpen, willClose }) {
+    cierra();
+    cancelHand();
+    closeFeedMenu();
+    if (document.fullscreenElement) document.exitFullscreen();
+    const el = document.createElement("div");
+    el.className = `pk-pag o ${clase}`;
+    el.innerHTML = `
+      <header class="pk-cab"><h1>${titulo ? `<span>${esc(titulo)}</span><small></small>` : ""}</h1><span class="pk-herr"></span><button type="button" class="o-link" data-cierra>Volver al parque</button></header>
+      ${html}`;
+    el.addEventListener("click", (e) => e.target.closest("[data-cierra]") && cierra());
+    root.appendChild(el);
+    root.classList.add("con-pagina");
+    return new Promise((fin) => {
+      pag = { id, el, rueda: rueda || (() => ruedaSecciones(id)), willClose, fin };
+      window.Rueda?.pinta();
+      didOpen?.(el);
+    });
+  }
+
+  function cierra() {
+    if (!pag) return;
+    const p = pag;
+    pag = null;
+    p.willClose?.();
+    p.el.remove();
+    root.classList.remove("con-pagina");
+    render();
+    p.fin();
+  }
+
+  const nota = (el, texto) => (el.querySelector(".pk-cab small").textContent = texto);
+  const tienes = () => `Tienes ${unlimited() ? "∞ ₽" : fmtMoney(state.money)}`;
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !pag || !parkVisible() || Swal.isVisible()) return;
+    e.preventDefault();
+    cierra();
+  });
+
+  // El equipo (y quien esté de visita) alrededor de la Poké Ball
+  const enRueda = () => [...state.party.slice(0, PARTY_MAX), ...(state.visitor ? [state.visitor] : [])];
+  let ultimoSel = null;
+
+  function ruedaParque() {
+    const lista = enRueda();
+    if (selectedUid && lista.some((m) => m.uid === selectedUid)) ultimoSel = selectedUid;
+    if (!lista.some((m) => m.uid === ultimoSel)) ultimoSel = lista[0]?.uid;
+    return {
+      tipo: "bola",
+      clase: "is-equipo",
+      cx: 10,
+      cy: 430,
+      disco: 480,
+      radio: 486,
+      angulos: [0, 19.5, 34, 48.5],
+      circular: true,
+      lleno: true,
+      repite: true,
+      items: lista.map((m) => ({
+        id: m.uid,
+        titulo: `${displayName(m)}${m.trade ? " (en una oferta de intercambio)" : ""}`,
+        html: `<span class="pk-soc${m.trade ? " is-fuera-de-juego" : ""}">${spriteHtml(lookSp(m), "", m.shiny)}</span><small>${m.visitor ? "De visita" : `Nv. ${m.lv}`}</small>`,
+      })),
+      on: ultimoSel,
+      onPick: (id, misma) => {
+        // Pulsar el elegido esconde o enseña su placa
+        selectedUid = misma && selectedUid === id ? null : id;
+        if (selectedUid) hop(selectedUid);
+        render();
+      },
+    };
+  }
+
+  function pintaRueda() {
+    if (!parkVisible()) return;
+    window.Rueda?.pinta();
+    hydrate(document.querySelector(".rueda"));
+  }
+
   function shell() {
     root.innerHTML = `
-      <aside class="pp-side">
-        <div class="pp-team"></div>
-        <div class="pp-detail"></div>
-      </aside>
       <div class="pp-park" data-tod="day">
         <canvas class="pp-canvas" aria-hidden="true"></canvas>
         <div class="pp-ground"><div class="pp-items"></div><div class="pp-mons"></div></div>
-        <div class="pp-hud">
-          <span class="pp-hud-left"><span class="pp-chip pp-clock"></span><span class="pp-chip pp-money" title="Tus Pokédólares">${COIN_SVG}<b></b></span></span>
-          <span class="pp-hud-right">
-            <button type="button" class="pp-chip pp-hud-btn pp-gate-btn" data-pp="gate"></button>
-          </span>
+        <div class="pk-franja" aria-hidden="true"></div>
+        <div class="pp-hud pk-hud">
+          <span class="pp-clock"></span>
+          <span class="pp-money" title="Tus Pokédólares"><b></b></span>
+          <button type="button" class="pp-work" data-pp="work" hidden></button>
+          <button type="button" class="pp-gate-btn" data-pp="gate"></button>
+          <button type="button" data-pp="fullscreen" title="Esc para salir">Pantalla completa</button>
         </div>
-        <div class="pp-empty"></div>
-        <nav class="pp-chip pp-dock" aria-label="Acciones del parque">
-          <button type="button" class="pp-dock-btn" data-pp="shop" data-tip="Tienda" aria-label="Tienda">${SHOP_SVG}</button>
-          <button type="button" class="pp-dock-btn" data-pp="games" data-tip="Minijuegos" aria-label="Minijuegos">${GAMES_SVG}</button>
-          <button type="button" class="pp-dock-btn" data-pp="tasks" data-tip="Encargos" aria-label="Encargos">${TASKS_SVG}<em class="pp-trade-badge pp-task-badge" style="display:none"></em></button>
-          <button type="button" class="pp-dock-btn" data-pp="pokedex" data-tip="Pokédex" aria-label="Pokédex">${POKEDEX_SVG}</button>
-          <button type="button" class="pp-dock-btn" data-pp="trades" data-tip="Intercambios" aria-label="Intercambios">${TRADE_SVG}<em class="pp-trade-badge" style="display:none"></em></button>
-          <span class="pp-dock-sep" aria-hidden="true"></span>
-          <button type="button" class="pp-dock-btn is-tool is-berry" data-pp="berries" data-tip="Dar una baya" aria-label="Dar una baya">${itemImg("oran-berry")}</button>
-          <button type="button" class="pp-dock-btn is-tool is-comb" data-pp="comb" data-tip="Cepillar" aria-label="Cepillar"><img src="${combSrc()}" alt="" draggable="false"></button>
-          <button type="button" class="pp-dock-btn is-tool pp-ball-btn" data-pp="ball" data-tip="Sacar una Poké Ball" aria-label="Sacar una Poké Ball">${POKEBALL_IMG}</button>
-          <button type="button" class="pp-bag-btn" data-tip="Bolsa" aria-label="Abrir la bolsa">${BAG_SVG}</button>
-          <span class="pp-dock-sep" aria-hidden="true"></span>
-          <button type="button" class="pp-dock-btn pp-fs-btn" data-pp="fullscreen" data-tip="Pantalla completa" aria-label="Pantalla completa (Esc para salir)">${FS_SVG}</button>
+        <div class="pk-placa o" hidden></div>
+        <div class="pp-empty o"></div>
+        <nav class="pp-dock pk-dock" aria-label="Acciones del parque">
+          ${SECCIONES.map(([id, label]) => `<button type="button" data-pp="${id}">${label}${id === "tasks" ? '<em class="nav-count pp-task-badge"></em>' : id === "trades" ? '<em class="nav-count pp-trade-badge"></em>' : ""}</button>`).join("")}
+          <span class="pk-dock-mano">
+            <button type="button" class="is-berry" data-pp="berries" title="Dar una baya" aria-label="Dar una baya">${itemImg("oran-berry")}<b></b></button>
+            <button type="button" class="is-comb" data-pp="comb" title="Cepillar" aria-label="Cepillar"><img src="${combSrc()}" alt="" draggable="false"></button>
+            <button type="button" class="pp-ball-btn" data-pp="ball" title="Lanzar una Poké Ball" aria-label="Lanzar una Poké Ball">${POKEBALL_IMG}<b></b></button>
+            <button type="button" class="pp-bag-btn">Bolsa</button>
+          </span>
         </nav>
       </div>`;
 
@@ -2070,34 +2102,29 @@
       if (nick !== (mon.nick || "")) {
         mon.nick = nick;
         save();
-        render();
       }
+      render();
     });
     bindHand();
     updateClock();
+    window.Rueda?.registra("pokepark", () => (ready ? (pag ? pag.rueda() : ruedaParque()) : null));
   }
 
   // Bloque de megaevolución de la ficha (solo si lleva su megapiedra).
   // También el Fuerte Afecto de Greninja (amistad al máximo).
   function megaBox(mon, mega, on) {
     const bond = bondFor(mon);
-    const wrong = !mega && megaStones.has(mon.held) ? `<p class="pp-mega-note">${esc(itemName(mon.held))} es de ${esc(stoneOwner(mon.held))}: a ${esc(displayName(mon))} no le sirve.</p>` : "";
-    const bondHint = !bond && bondForm(mon) && !on ? `<p class="pp-mega-note">Con la amistad al máximo despertará el Fuerte Afecto.</p>` : "";
+    const wrong = !mega && megaStones.has(mon.held) ? `<p class="o-gris">${esc(itemName(mon.held))} es de ${esc(stoneOwner(mon.held))}: a ${esc(displayName(mon))} no le sirve.</p>` : "";
+    const bondHint = !bond && bondForm(mon) && !on ? `<p class="o-gris">Con la amistad al máximo despertará el Fuerte Afecto.</p>` : "";
     if (on) {
-      const isBond = mon.megaKey === "bond";
       const pct = Math.max(0, Math.min(100, (megaLeft(mon) / MEGA_MS) * 100));
-      return `<div class="pp-mega is-on ${isBond ? "is-bond" : ""}">
-        <div class="pp-mega-head">${isBond ? BOND_SVG : MEGA_SVG}<span><b>${isBond ? "Fuerte Afecto" : "Megaevolucionado"}</b><small>Vuelve a la normalidad en ${fmtDuration(megaLeft(mon))}</small></span></div>
-        <div class="pp-mega-bar"><span style="width:${pct}%"></span></div>
-      </div>${wrong}`;
+      return `<div class="pk-dato"><p><span>${mon.megaKey === "bond" ? "Fuerte Afecto" : "Megaevolucionado"}</span><span>Le quedan ${fmtDuration(megaLeft(mon))}</span></p><div class="pk-barra"><i style="width:${pct}%"></i></div></div>${wrong}`;
     }
     const wait = megaCooldown(mon);
     const btn = (form, isBond) => `
-      <button type="button" class="pp-mega-btn ${isBond ? "is-bond" : ""}" data-pp="${isBond ? "bond" : "mega"}" ${wait ? "disabled" : ""} title="${wait ? "Necesita descansar antes de volver a transformarse" : `Se convierte en ${esc(form.n)} durante 2 horas`}">
-        ${isBond ? BOND_SVG : MEGA_SVG}<span><b>${isBond ? "Fuerte Afecto" : "Megaevolucionar"}</b><small>${wait ? `Disponible en ${fmtDuration(wait)}` : `${esc(form.n)} · 2 h`}</small></span>
-      </button>`;
+      <button type="button" class="o-jugar is-media" data-pp="${isBond ? "bond" : "mega"}" ${wait ? "disabled" : ""} title="Se convierte en ${esc(form.n)} durante 2 horas">${isBond ? "Fuerte Afecto" : "Megaevolucionar"}</button>`;
     const btns = [bond && btn(bond, true), mega && btn(mega, false)].filter(Boolean).join("");
-    return `${btns ? `<div class="pp-mega">${btns}</div>` : ""}${wrong}${bondHint}`;
+    return `${btns ? `<div class="o-acc pk-mega">${btns}<span class="o-gris">${wait ? `Descansa ${fmtDuration(wait)} más.` : "Dura 2 horas."}</span></div>` : ""}${wrong}${bondHint}`;
   }
 
   function expPct(m) {
@@ -2106,205 +2133,139 @@
     return Math.max(0, Math.min(100, ((m.exp - cur) / (expForLevel(m.lv + 1) - cur)) * 100));
   }
 
-  function renderSide() {
-    const team = root.querySelector(".pp-team");
-    const sel = selected();
-    const slots = [];
-    for (let i = 0; i < PARTY_MAX; i++) {
-      const m = state.party[i];
-      slots.push(
-        m
-          ? `<button type="button" class="pp-slot ${sel && m.uid === sel.uid ? "is-active" : ""} ${m.trade ? "is-trading" : ""}" style="--tc:${TYPE_COLORS[species(lookSp(m)).t[0]] || "#888"}" data-pp="select" data-uid="${m.uid}" title="${esc(displayName(m))}${m.trade ? " (en intercambio)" : ""}">
-               ${thumbHtml(m)}
-               ${m.shiny ? SHINY_MARK : ""}
-               <span class="pp-slot-lv">Nv.${m.lv}</span>
-               <i class="pp-slot-exp"><em style="width:${expPct(m)}%"></em></i>
-             </button>`
-          : state.starter && !unlimited()
-            ? `<span class="pp-slot is-empty is-locked" title="Hueco libre">${POKEBALL_SVG}</span>`
-            : `<button type="button" class="pp-slot is-empty" data-pp="pick" title="Elegir tu Pokémon inicial">${icon("plus")}</button>`
-      );
-    }
-    const v = state.visitor;
-    const visit = v
-      ? `<button type="button" class="pp-visit ${sel && v.uid === sel.uid ? "is-active" : ""}" data-pp="select" data-uid="${v.uid}" title="${esc(displayName(v))}">
-           ${thumbHtml(v)}
-           <span><small>De visita · ${legendKind(species(v.sp))}</small><b>${esc(displayName(v))}</b></span>
-           <em>${fmtDuration(v.leaves - now())}</em>
-         </button>`
-      : state.closed
-        ? `<p class="pp-visit is-empty" title="Solo entran legendarios con la amistad al máximo">Parque cerrado</p>`
-        : `<p class="pp-visit is-empty" title="Vienen de visita al azar durante 8 horas">Ningún legendario de visita</p>`;
-    team.innerHTML = `
-      <div class="pp-team-head"><span class="section-eyebrow">PokéPark</span><span class="pp-team-count">${state.party.length}/${PARTY_MAX}</span>${
-        state.party.length || boxedMons().length ? `<button type="button" class="pp-box-btn" data-pp="box" title="Cajas: guarda Pokémon y elige tu equipo">${BOX_SVG}Cajas<em>${boxedMons().length}</em></button>` : ""
-      }</div>
-      <div class="pp-slots">${slots.join("")}</div>
-      ${state.party.length || v ? visit : ""}
-      <div class="pp-work" hidden></div>`;
-    renderWork();
+  const tiposHtml = (sp) => `<div class="pk-tipos">${species(sp).t.map((t) => `<i style="--tc:${TYPE_COLORS[t] || "#888"}">${esc(dex.types[t] || t)}</i>`).join("")}</div>`;
+  const dato = (izq, der, pct) => `<div class="pk-dato"><p><span>${izq}</span><span>${der}</span></p><div class="pk-barra"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div></div>`;
 
-    const det = root.querySelector(".pp-detail");
-    if (!sel && state.party.length) {
-      det.innerHTML = `
-        <div class="pp-overview">
-          ${state.party
-            .map((m) => {
-              const cur = expForLevel(m.lv);
-              // Para el visitante la barra es el tiempo que le queda en el parque.
-              const pct = m.visitor
-                ? Math.max(0, Math.min(100, ((m.leaves - now()) / VISIT_MS) * 100))
-                : m.lv >= 100
-                  ? 100
-                  : Math.max(0, Math.min(100, ((m.exp - cur) / (expForLevel(m.lv + 1) - cur)) * 100));
-              return `<button type="button" class="pp-ov-row ${m.visitor ? "is-visitor" : ""}" data-pp="select" data-uid="${m.uid}">
-                <span class="pp-ov-avatar"><img src="${pngOf(lookSp(m))}" alt="" onerror="this.style.visibility='hidden'"></span>
-                <span class="pp-ov-text">
-                  <span class="pp-ov-top"><b>${esc(displayName(m))}</b><small>${m.visitor ? `De visita · ${fmtDuration(m.leaves - now())}` : `Nv. ${m.lv}`}</small></span>
-                  <i title="${m.visitor ? "Tiempo de visita" : "Experiencia"}"><em style="width:${pct}%"></em></i>
-                  <span class="pp-ov-hearts" title="Amistad">${heartsHtml(m.fr)}</span>
-                </span>
-              </button>`;
-            })
-            .join("")}
-        </div>`;
-      return;
-    }
-    if (!sel) {
-      det.innerHTML = `
-        <div class="pp-welcome">
-          <h3>Tu parque está vacío</h3>
-          <p>Elige a tu compañero.</p>
-          <button type="button" class="sl-btn sl-btn-primary" data-pp="pick">${icon("plus")}Elegir Pokémon</button>
-        </div>`;
-      return;
-    }
+  function datoNivel(m) {
+    if (m.visitor) return dato("De visita", `Se va en ${fmtDuration(m.leaves - now())}`, ((m.leaves - now()) / VISIT_MS) * 100);
+    const cur = expForLevel(m.lv);
+    const txt = m.lv >= 100 ? "Nivel máximo" : `${fmtNum(Math.max(0, m.exp - cur))} de ${fmtNum(expForLevel(m.lv + 1) - cur)}`;
+    return dato(`Nivel ${m.lv}`, txt, expPct(m));
+  }
+
+  function datoAmistad(m) {
+    const f = Math.max(0, Math.min(FRIENDSHIP_MAX, m.fr || 0)) / FRIENDSHIP_MAX;
+    return dato("Amistad", f >= 1 ? "Al máximo" : `${Math.floor(f * 5)} de 5`, f * 100);
+  }
+
+  // La placa del elegido, al lado de la Poké Ball
+  function pintaPlaca() {
+    const box = root.querySelector(".pk-placa");
+    const sel = selected();
+    box.hidden = !sel || !!sel.wild;
+    if (box.hidden) return;
+    box.innerHTML = `
+      <h2>${esc(displayName(sel))}${sel.shiny ? SHINY_MARK : ""}</h2>
+      ${tiposHtml(lookSp(sel))}
+      ${datoNivel(sel)}
+      ${datoAmistad(sel)}
+      <p class="pk-placa-acc"><button type="button" class="o-link" data-pp="berries" data-uid="${sel.uid}">Dar una baya</button><button type="button" class="o-link" data-pp="ficha">Ver ficha</button></p>`;
+  }
+
+  function abreFicha() {
+    if (!selected() || selected().wild) return;
+    pagina({
+      id: "ficha",
+      clase: "pk-ficha",
+      html: `<div class="pk-ficha-cuerpo"></div>`,
+      rueda: () => ({
+        tipo: "bola",
+        items: enRueda().map((m) => ({ id: m.uid, label: displayName(m) })),
+        on: selectedUid,
+        onPick: (id) => {
+          selectedUid = id;
+          render();
+        },
+      }),
+      didOpen: () => pintaFicha(),
+    });
+  }
+
+  function pintaFicha() {
+    if (pag?.id !== "ficha") return;
+    const sel = selected();
+    if (!sel || sel.wild) return cierra();
     const s = species(sel.sp);
     const mega = megaFor(sel);
     const megaOn = megaActive(sel);
     const look = species(lookSp(sel)); // la forma mega mientras dura
     const stats = statsOf(sel);
-    const cur = expForLevel(sel.lv);
-    const next = expForLevel(sel.lv + 1);
-    const pct = sel.lv >= 100 ? 100 : Math.max(0, Math.min(100, ((sel.exp - cur) / (next - cur)) * 100));
     const fi = feedInfo(sel);
     const cleanWait = cleanWaitOf(sel);
     const hints = evolutionHints(sel);
-    const gSym = sel.g === "m" ? MALE_SVG : sel.g === "f" ? FEMALE_SVG : "";
     const gName = sel.g === "m" ? "Macho" : "Hembra";
-    const gender = !gSym
+    const gender = !sel.g || sel.g === "n"
       ? ""
       : canChooseGender(sel) && !sel.visitor
-        ? `<button type="button" class="pp-g is-${sel.g} is-toggle" data-pp="gender" title="Cambiar a ${sel.g === "m" ? "hembra" : "macho"}" aria-label="${gName}">${gSym}</button>`
-        : `<span class="pp-g is-${sel.g}" title="Esta especie solo puede ser ${sel.g === "m" ? "macho" : "hembra"}" aria-label="${gName}">${gSym}</span>`;
-
-    det.innerHTML = `
-      <div class="pp-card">
-        <p class="pp-cooldowns">
-          ${fi.left ? `Comidas con experiencia: ${fmtCount(fi.left)}/${FEED_MAX}` : `Lleno · vuelve a tener hambre en ${fmtDuration(fi.resetIn)}`}
-          ${cleanWait > 0 ? ` · Cepillado (${fmtDuration(cleanWait)})` : ""}
-        </p>
-        <div class="pp-portrait ${sel.visitor ? "is-visitor" : ""} ${sel.shiny ? "is-shiny" : ""} ${megaOn ? "is-mega" : ""}">${spriteHtml(look.id, "pp-portrait-img", sel.shiny)}</div>
-        <div class="pp-name-row">
-          ${
-            sel.visitor
-              ? `<h3 class="pp-visitor-name">${esc(s.n)}</h3>`
-              : `<label class="pp-nick" title="Pulsa para ponerle un mote">
-            <input class="pp-nick-input" value="${esc(displayName(sel))}" maxlength="12" spellcheck="false" aria-label="Mote">
-            ${icon("pencil", "pp-nick-icon")}
-          </label>`
-          }
-          ${gender}
-        </div>
-        <p class="pp-species">${sel.visitor ? `<span class="pp-legend-badge">${legendKind(s)}</span> ` : ""}${megaOn ? `<span class="pp-mega-badge ${sel.megaKey === "bond" ? "is-bond" : ""}">${sel.megaKey === "bond" ? BOND_SVG : MEGA_SVG}${esc(look.n)}</span> ` : ""}${sel.shiny ? `<span class="pp-shiny-badge">${SHINY_IC}Variocolor</span> ` : ""}${sel.nick ? `${esc(s.n)} · ` : ""}Nº ${String(s.id).padStart(4, "0")}${sel.ot ? ` · EO ${esc(sel.ot)}` : ""}</p>
-        <div class="pp-types">${look.t.map((t) => `<span class="pp-type" style="--tc:${TYPE_COLORS[t] || "#888"}">${esc(dex.types[t] || t)}</span>`).join("")}</div>
+        ? `<button type="button" class="o-link" data-pp="gender" title="Cambiar a ${sel.g === "m" ? "hembra" : "macho"}">${gName}</button>`
+        : `<span>${gName}</span>`;
+    const quien = [
+      sel.nick || megaOn ? esc(look.n) : "",
+      `Número ${s.id}`,
+      sel.visitor ? legendKind(s) : "",
+      sel.shiny ? "Variocolor" : "",
+      sel.ot ? `De ${esc(sel.ot)}` : "",
+    ].filter(Boolean);
+    const cuerpo = pag.el.querySelector(".pk-ficha-cuerpo");
+    cuerpo.innerHTML = `
+      <div class="pk-retrato">${spriteHtml(look.id, "", sel.shiny)}</div>
+      <div class="pk-ficha-datos">
         ${
           sel.visitor
-            ? `<div class="pp-visit-info">
-                 <div class="pp-level"><span class="pp-lv">De visita</span><span class="pp-exp-text">Se marcha en ${fmtDuration(sel.leaves - now())}</span></div>
-                 <div class="pp-exp pp-visit-bar"><span style="width:${Math.max(0, Math.min(100, ((sel.leaves - now()) / VISIT_MS) * 100))}%"></span></div>
-                 <p class="pp-visit-note">Visita nº ${state.legends[sel.sp]?.visits || 1}.</p>
-               </div>`
-            : ""
+            ? `<h1>${esc(s.n)}</h1>`
+            : `<input class="pp-nick-input" value="${esc(displayName(sel))}" maxlength="12" spellcheck="false" aria-label="Mote" title="Pulsa para ponerle un mote">`
         }
-
-        <div class="pp-level">
-          <span class="pp-lv">Nv. <b>${sel.lv}</b></span>
-          <span class="pp-exp-text">${sel.lv >= 100 ? "Nivel máximo" : `${Math.max(0, sel.exp - cur)} / ${next - cur} EXP`}</span>
-        </div>
-        <div class="pp-exp"><span style="width:${pct}%"></span></div>
-
-        <div class="pp-friend"><span class="pp-friend-label">Amistad</span><span class="pp-hearts">${heartsHtml(sel.fr)}</span></div>
-
-        <div class="pp-stats">
-          ${stats
-            .map(
-              (v, i) => `<div class="pp-stat"><span>${STAT_LABELS[i]}</span><b>${v}</b><i><em style="width:${Math.min(100, (look.s[i] / 160) * 100)}%"></em></i></div>`
-            )
-            .join("")}
-        </div>
-
+        <p class="pk-quien o-gris">${quien.map((q) => `<span>${q}</span>`).join("")}${gender}</p>
+        ${tiposHtml(look.id)}
+        <div class="pk-dos-datos">${datoNivel(sel)}${datoAmistad(sel)}</div>
+        <p class="o-gris">${fi.left ? `Le quedan ${fmtCount(fi.left)} de ${FEED_MAX} comidas con experiencia.` : `Está lleno. Tendrá hambre en ${fmtDuration(fi.resetIn)}.`}${cleanWait > 0 ? ` Cepillado, vuelve en ${fmtDuration(cleanWait)}.` : ""}${sel.visitor ? ` Es su visita número ${state.legends[sel.sp]?.visits || 1}.` : ""}</p>
+        <div class="pk-stats">${stats.map((v, i) => `<div><span>${STAT_LABELS[i]}</span><b>${v}</b><div class="pk-barra"><i style="width:${Math.min(100, (look.s[i] / 160) * 100)}%"></i></div></div>`).join("")}</div>
         ${
           sel.visitor
             ? ""
-            : `<div class="pp-held">
-          <span class="pp-held-label">Objeto</span>
-          ${
-            sel.held
-              ? `<span class="pp-held-item">${itemImg(sel.held)}${esc(itemName(sel.held))}</span>
-                 <button type="button" class="pp-link" data-pp="unequip">Quitar</button>`
-              : `<span class="pp-held-none">Ninguno</span>`
-          }
-        </div>
-        ${megaBox(sel, mega, megaOn)}`
+            : `<div class="pk-lineas">
+                <div><span class="o-gris">Objeto</span>${sel.held ? `${itemImg(sel.held)}<b>${esc(itemName(sel.held))}</b><button type="button" class="o-link" data-pp="unequip">Quitar</button>` : `<span>Ninguno. Se equipan desde la bolsa.</span>`}</div>
+                ${
+                  hints.length
+                    ? hints.map((h, i) => `<div class="${h.blocked ? "is-off" : ""}"><span class="o-gris">${i ? "" : "Evolución"}</span><img src="${SPRITE_PNG(species(h.to).sd)}" alt="" onerror="this.style.display='none'"><b>${esc(speciesName(h.to))}</b><span>${esc(h.text)}</span></div>`).join("")
+                    : `<div><span class="o-gris">Evolución</span><span>No evoluciona más.</span></div>`
+                }
+              </div>
+              ${megaBox(sel, mega, megaOn)}`
         }
-
-        ${
+        <div class="o-acc">${
           sel.visitor
-            ? ""
-            : hints.length
-            ? `<div class="pp-evo-hints"><span class="pp-held-label">Evolución</span>${hints
-                .map(
-                  (h) => `<p class="${h.blocked ? "is-blocked" : ""}"><img src="${SPRITE_PNG(species(h.to).sd)}" alt="" onerror="this.style.display='none'"><span><b>${esc(speciesName(h.to))}</b>${esc(h.text)}</span></p>`
-                )
-                .join("")}</div>`
-            : `<div class="pp-evo-hints"><span class="pp-held-label">Evolución</span><p class="is-final"><span>No evoluciona más.</span></p></div>`
-        }
-
-        ${
-          sel.visitor
-            ? `<div class="pp-more">
-                 <div class="pp-more-btns">
-                   <button type="button" class="sl-btn sl-btn-danger-ghost sl-btn-sm" data-pp="expel">${icon("x")}Expulsar</button>
-                 </div>
-               </div>`
-            : `<div class="pp-more">
-                 ${sel.trade ? `<p class="pp-trade-note">${TRADE_SVG}En una oferta de intercambio.</p>` : ""}
-                 <div class="pp-more-btns">
-                   <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-pp="trade" ${sel.trade ? "disabled" : ""}>${TRADE_SVG}Intercambiar</button>
-                   <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-pp="tobox" ${sel.trade || state.party.length <= 1 || !boxFree() ? "disabled" : ""} title="Sale del parque y se guarda en la caja">${BOX_SVG}A la caja</button>
-                   <button type="button" class="sl-btn sl-btn-danger-ghost sl-btn-sm" data-pp="release" ${sel.trade || state.party.length <= 1 ? "disabled" : ""}>${icon("trash")}Liberar</button>
-                 </div>
-               </div>`
-        }
+            ? `<button type="button" class="o-link" data-pp="expel">Expulsar</button>`
+            : sel.trade
+              ? `<span class="o-gris">Está en una oferta de intercambio.</span>`
+              : `<button type="button" class="o-link" data-pp="trade">Intercambiar</button>
+                 <button type="button" class="o-link" data-pp="tobox" ${state.party.length <= 1 || !boxFree() ? "disabled" : ""}>Guardar en la caja</button>
+                 <button type="button" class="o-link" data-pp="release" ${state.party.length <= 1 ? "disabled" : ""}>Liberar</button>`
+        }</div>
       </div>`;
+    hydrate(cuerpo);
+  }
+
+  function renderSide() {
+    pintaPlaca();
+    pintaFicha();
+    pintaRueda();
   }
 
   function renderParkStatic() {
     const incoming = trades.list.filter((t) => !t.outgoing && t.status === "pending").length;
-    const badge = root.querySelector('[data-pp="trades"] .pp-trade-badge');
-    badge.textContent = incoming || "";
-    badge.style.display = incoming ? "" : "none";
+    root.querySelector(".pp-trade-badge").textContent = incoming || "";
     const gate = root.querySelector(".pp-gate-btn");
-    gate.innerHTML = `${state.closed ? LOCK_SVG : UNLOCK_SVG}<span>${state.closed ? "Abrir parque" : "Cerrar parque"}</span>`;
+    gate.textContent = state.closed ? "Abrir parque" : "Cerrar parque";
     gate.title = state.closed ? "Volverán los Pokémon salvajes" : "Sin salvajes ni visitas: solo tus Pokémon";
-    gate.classList.toggle("is-closed", !!state.closed);
     renderMoney(); // el último saldo conocido, también sin conexión
     root.querySelector(".pp-park").classList.toggle("is-closed", !!state.closed);
+    root.querySelector(".pk-dock .is-berry b").textContent = fmtCount(Object.keys(BERRIES).reduce((a, b) => a + have(b), 0));
+    root.querySelector(".pk-dock .pp-ball-btn b").textContent = fmtCount(have("poke-ball"));
     const empty = root.querySelector(".pp-empty");
     empty.innerHTML = state.party.length
       ? ""
-      : `<div class="pp-empty-card"><p>Aquí vivirán tus Pokémon</p><button type="button" class="sl-btn sl-btn-primary" data-pp="pick">${icon("plus")}Elegir tu Pokémon inicial</button></div>`;
+      : `<h2>Tu parque está vacío</h2><button type="button" class="o-jugar is-media" data-pp="pick">Elegir tu Pokémon inicial</button>`;
   }
 
   function updateClock() {
@@ -2319,7 +2280,7 @@
     const c = root.querySelector(".pp-clock");
     if (c) {
       const d = new Date();
-      c.innerHTML = `${tod === "day" ? SUN_SVG : MOON_SVG}${tod === "day" ? "Día" : "Noche"} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      c.textContent = `${tod === "day" ? "Día" : "Noche"}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
   }
 
@@ -2355,6 +2316,8 @@
     paintScenery();
     const ground = root?.querySelector(".pp-ground");
     if (!ground || !scenery.horizonPx) return;
+    // Los sprites crecen con la ventana, como todo lo demás
+    ground.style.setProperty("--k0", ((root.clientHeight / 900) * 1.9).toFixed(3));
     const top = Math.round(scenery.horizonPx + 22);
     ground.style.top = `${top}px`;
     // El suelo (por donde andan los Pokémon y salen los objetos) acaba por
@@ -2480,7 +2443,7 @@
     }
 
     // Sol o luna, estrellas, nubes
-    const sx = Math.round(aw * 0.84);
+    const sx = Math.round(aw * 0.62);
     const sy = Math.round(horizon * 0.32);
     if (night) {
       for (let i = 0; i < aw * 0.25; i++) {
@@ -2652,7 +2615,7 @@
       a.el.classList.toggle("is-shiny", !!mon.shiny);
       a.el.classList.toggle("is-mega", sp !== mon.sp);
       a.el.classList.toggle("is-catching", catching.has(mon.uid));
-      a.el.querySelector(".pp-mon-name").textContent = `${displayName(mon)}${mon.wild ? ` · Nv.${mon.lv}` : ""}`;
+      a.el.querySelector(".pp-mon-name").textContent = `${displayName(mon)}${mon.wild ? `, nivel ${mon.lv}` : ""}`;
       a.el.classList.toggle("is-selected", mon.uid === selected()?.uid);
     }
     if (!rafId) rafId = requestAnimationFrame(frame);
@@ -2768,7 +2731,7 @@
     const t = e.target.closest("[data-pp]");
     if (!t) {
       // Clic en el parque (no en un Pokémon/objeto/bolsa): sin selección.
-      if (e.target.closest(".pp-park") && !e.target.closest(".pp-dock") && selectedUid) {
+      if (e.target.closest(".pp-park") && !e.target.closest(".pp-dock, .pk-placa, .pk-hud, .pk-franja") && selectedUid) {
         selectedUid = null;
         render();
       }
@@ -2802,7 +2765,7 @@
       if (hand?.kind === "berry" || document.querySelector(".pp-feed-menu")) {
         cancelHand();
         closeFeedMenu();
-      } else openFeedMenu(t);
+      } else openFeedMenu(t, t.dataset.uid ? monByUid(t.dataset.uid) : null);
     }
     else if (act === "release" && mon && !mon.wild && !mon.visitor) release(mon);
     else if (act === "expel" && mon?.visitor) expelVisitor();
@@ -2818,15 +2781,20 @@
         render();
       }
     }
+    else if (act === "ficha") abreFicha();
     else if (act === "shop") openShop();
     else if (act === "work") claimWork();
     else if (act === "tasks") openTasks();
     else if (act === "pokedex") openPokedex();
     else if (act === "games") openGames();
     else if (act === "gate") toggleClosed();
-    else if (act === "mega" && mon && !mon.wild && !mon.visitor) megaEvolve(mon);
-    else if (act === "bond" && mon && !mon.wild && !mon.visitor) megaEvolve(mon, true);
-    else if (act === "unequip" && mon?.held) {
+    else if (act === "mega" && mon && !mon.wild && !mon.visitor) {
+      cierra(); // para ver la transformación en el parque
+      megaEvolve(mon);
+    } else if (act === "bond" && mon && !mon.wild && !mon.visitor) {
+      cierra(); // para ver la transformación en el parque
+      megaEvolve(mon, true);
+    } else if (act === "unequip" && mon?.held) {
       endMega(mon);
       addToBag(mon.held);
       showNotification(`Has guardado ${itemName(mon.held)} en la bolsa.`);
@@ -2862,31 +2830,32 @@
     document.querySelector(".pp-feed-menu")?.remove();
   }
 
-  function openFeedMenu(anchor) {
+  // Con un Pokémon (desde su placa) se le da directamente; si no, la baya
+  // va a la mano.
+  function openFeedMenu(anchor, mon = null) {
     closeFeedMenu();
     const berries = Object.keys(BERRIES).filter((b) => have(b) > 0);
     const menu = document.createElement("div");
-    menu.className = "pp-feed-menu";
+    menu.className = "pp-feed-menu o";
     menu.innerHTML = berries.length
-      ? `<p class="pp-feed-title">Coge una baya y dásela a un Pokémon</p>
+      ? `<p class="o-gris">${mon ? `Elige una baya para ${esc(displayName(mon))}` : "Coge una baya y dásela a un Pokémon"}</p>
          ${berries
            .map(
-             (b) => `<button type="button" class="pp-feed-opt" data-berry="${b}">
-               ${itemImg(b)}<span><b>${esc(BERRIES[b].n)}</b><small>${esc(BERRIES[b].desc)}</small></span><em>×${fmtCount(have(b))}</em>
-             </button>`
+             (b) => `<button type="button" data-berry="${b}">${itemImg(b)}<span><b>${esc(BERRIES[b].n)}</b><small>${esc(BERRIES[b].desc)}</small></span><em>${fmtCount(have(b))}</em></button>`
            )
            .join("")}`
-      : `<p class="pp-feed-title">No tienes bayas</p>`;
-    document.body.appendChild(menu);
+      : `<p>No tienes bayas. Salen en el suelo del parque.</p>`;
+    (document.fullscreenElement || document.body).appendChild(menu);
     const r = anchor.getBoundingClientRect();
     const mh = menu.offsetHeight;
     menu.style.left = `${Math.max(12, Math.min(window.innerWidth - menu.offsetWidth - 12, r.left))}px`;
-    menu.style.top = `${r.top - mh - 8 > 12 ? r.top - mh - 8 : r.bottom + 8}px`;
+    menu.style.top = `${r.top - mh - 8 > 12 ? r.top - mh - 8 : Math.min(r.bottom + 8, window.innerHeight - mh - 12)}px`;
     menu.addEventListener("click", (e) => {
       const opt = e.target.closest("[data-berry]");
       if (!opt) return;
       closeFeedMenu();
-      startHand("berry", opt.dataset.berry);
+      if (mon) feed(mon, opt.dataset.berry);
+      else startHand("berry", opt.dataset.berry);
     });
   }
 
@@ -2894,100 +2863,73 @@
   async function openPicker() {
     // Los testers pueden elegir otro inicial siempre que haya hueco.
     if (unlimited() && state.party.length >= PARTY_MAX) return showNotification(`Tu equipo está lleno (${PARTY_MAX}).`, "error");
-    if (state.starter && !unlimited()) {
-      showNotification("Ya elegiste tu inicial.", "error");
-      return;
-    }
+    if (state.starter && !unlimited()) return showNotification("Ya elegiste tu inicial.", "error");
     const list = STARTERS.map(species).filter(Boolean);
-    const types = Object.keys(dex.types);
     let q = "";
     let type = "";
-    let gen = "";
-    let chosen = null;
-
+    let gen = 0;
     const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-    function renderGrid(popup) {
-      const grid = popup.querySelector(".pp-pick-grid");
+    function paint(el) {
       const nq = norm(q);
-      const items = list.filter(
-        (s) =>
-          (!nq || norm(s.n).includes(nq) || String(s.id) === nq) &&
-          (!type || s.t.includes(type)) &&
-          (!gen || s.gen === Number(gen))
-      );
-      grid.innerHTML = items.length
-        ? items
-            .map(
-              (s) => `
-          <button type="button" class="pp-pick" data-id="${s.id}" title="${esc(s.n)}">
-            <img src="${SPRITE_PNG(s.sd)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${s.sprite || ""}'">
-            <span class="pp-pick-name">${esc(s.n)}</span>
-            <span class="pp-pick-types">${s.t.map((t) => `<i style="--tc:${TYPE_COLORS[t]}"></i>`).join("")}</span>
-          </button>`
-            )
-            .join("")
-        : `<p class="sl-hint">Ningún Pokémon coincide con la búsqueda.</p>`;
-      popup.querySelector(".pp-pick-count").textContent = `${items.length} Pokémon`;
+      const items = list.filter((s) => (!nq || norm(s.n).includes(nq) || String(s.id) === nq) && (!type || s.t.includes(type)) && (!gen || s.gen === gen));
+      el.querySelector(".pk-dex").innerHTML =
+        items
+          .map(
+            (s) => `<button type="button" class="pk-dex-mon" data-id="${s.id}"><img src="${SPRITE_PNG(s.sd)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${s.sprite || ""}'"><span>${esc(s.n)}</span></button>`
+          )
+          .join("") || `<p class="o-nada">Ningún Pokémon coincide con la búsqueda.</p>`;
+      nota(el, `${items.length} Pokémon. El resto se captura en el parque.`);
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Elige tu Pokémon inicial",
-      width: 860,
+    await pagina({
+      id: "pick",
+      clase: "pk-elegir",
+      titulo: "Elige tu inicial",
+      rueda: () => ({
+        tipo: "bola",
+        clase: "is-chica",
+        paso: 5.6,
+        items: [{ id: 0, label: "Todos" }, ...ROMAN.map((g, i) => ({ id: i + 1, label: `Gen. ${g}` }))],
+        on: gen,
+        onPick: (id) => {
+          gen = Number(id);
+          paint(pag.el);
+        },
+      }),
       html: `
-        <div class="pp-picker">
-          <div class="pp-pick-bar">
-            <input type="text" class="pp-pick-search" placeholder="Buscar por nombre o número" spellcheck="false">
-            <select class="pp-pick-type"><option value="">Todos los tipos</option>${types
-              .map((t) => `<option value="${t}">${esc(dex.types[t])}</option>`)
-              .join("")}</select>
-            <select class="pp-pick-gen"><option value="">Todas las generaciones</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9]
-              .map((g) => `<option value="${g}">${g}ª generación</option>`)
-              .join("")}</select>
-          </div>
-          <p class="pp-pick-note"><span class="pp-pick-count"></span> · El resto se captura en el parque.</p>
-          <div class="pp-pick-grid"></div>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-picker-popup" },
-      didOpen: (popup) => {
-        renderGrid(popup);
-        const search = popup.querySelector(".pp-pick-search");
-        search.focus();
-        search.addEventListener("input", () => {
-          q = search.value.trim();
-          renderGrid(popup);
+        <div class="o-busca"><input type="search" placeholder="Buscar por nombre o número" spellcheck="false">
+          <select class="o-elige" aria-label="Tipo"><option value="">Todos los tipos</option>${Object.entries(dex.types).map(([t, n]) => `<option value="${t}">${esc(n)}</option>`).join("")}</select></div>
+        <div class="pk-dex"></div>`,
+      didOpen: (el) => {
+        paint(el);
+        el.querySelector("input").focus();
+        el.querySelector("input").addEventListener("input", (e) => {
+          q = e.target.value.trim();
+          paint(el);
         });
-        popup.querySelector(".pp-pick-type").addEventListener("change", (e) => {
+        el.querySelector("select").addEventListener("change", (e) => {
           type = e.target.value;
-          renderGrid(popup);
+          paint(el);
         });
-        popup.querySelector(".pp-pick-gen").addEventListener("change", (e) => {
-          gen = e.target.value;
-          renderGrid(popup);
-        });
-        popup.querySelector(".pp-pick-grid").addEventListener("click", (e) => {
-          const b = e.target.closest(".pp-pick");
-          if (!b) return;
-          chosen = Number(b.dataset.id);
-          Swal.close();
+        el.querySelector(".pk-dex").addEventListener("click", async (e) => {
+          const b = e.target.closest("[data-id]");
+          const s = b && species(Number(b.dataset.id));
+          if (!s) return;
+          const ok = await confirmDialog({
+            title: `¿Elegir a ${s.n}?`,
+            text: "Será tu inicial y no se puede cambiar.",
+            confirmText: `Elegir a ${s.n}`,
+            iconName: "sparkles",
+          });
+          if (ok) adopta(s);
         });
       },
     });
-    if (!chosen) return;
+  }
 
-    const s = species(chosen);
-    const left = PARTY_MAX - state.party.length - 1;
-    const ok = await confirmDialog({
-      title: `¿Elegir a ${s.n}?`,
-      text: `Será tu inicial y no se puede cambiar.`,
-      confirmText: `Elegir a ${s.n}`,
-      iconName: "sparkles",
-    });
-    if (!ok) return openPicker();
-
+  function adopta(s) {
+    if ((state.starter && !unlimited()) || state.party.length >= PARTY_MAX) return;
     const mon = {
       uid: `p${now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       sp: s.id,
@@ -3001,21 +2943,44 @@
       shiny: rollShiny(s),
       at: now(),
     };
-    if ((state.starter && !unlimited()) || state.party.length >= PARTY_MAX) return;
     state.party.push(mon);
     state.starter = true;
     refreshWild();
     selectedUid = mon.uid;
     save();
-    render();
+    cierra();
     hop(mon.uid);
     showNotification(`¡${s.n}${mon.shiny ? " variocolor" : ""} se ha unido a tu parque!`);
   }
 
   // ------------------------------------------------------------ Bolsa
+  // Baldas de cinco objetos (tienda y bolsa); el elegido se ve grande al lado.
+  function baldas(lista, sel) {
+    const filas = [];
+    for (let i = 0; i < lista.length; i += 5) filas.push(lista.slice(i, i + 5));
+    return filas
+      .map(
+        (f) => `<div class="pk-balda">${f
+          .map(
+            (x) => `<button type="button" class="pk-obj${x.slug === sel ? " is-on" : ""}" data-obj="${x.slug}" aria-pressed="${x.slug === sel}">${itemImg(x.slug)}<span><b>${esc(itemName(x.slug))}</b><small>${esc(x.sub)}</small>${x.equipo ? `<small class="is-equipo">Para tu equipo</small>` : ""}</span></button>`
+          )
+          .join("")}</div>`
+      )
+      .join("");
+  }
+
+  function heldNote(slug) {
+    if (megaStones.has(slug)) return `Megapiedra de ${stoneOwner(slug)}.`;
+    const con = (kind) => dex.species.some((s) => (s.evo || []).some((d) => d.held === slug && kindOf(d) === kind));
+    if (con("level")) return "Equipado, evoluciona al subir de nivel.";
+    if (con("trade")) return "Equipado, evoluciona al intercambiarlo.";
+    return "Objeto para equipar.";
+  }
+
   async function openBag() {
     let tab = "berries";
-    let action = null; // { slug, mode: 'use' | 'equip' }
+    let sel = null;
+    const TABS = [["berries", "Bayas"], ["use", "Evolutivos"], ["held", "Para equipar"], ["other", "Otros"]];
 
     const groups = () => {
       const entries = unlimited()
@@ -3029,140 +2994,100 @@
       };
     };
 
-    function body(popup) {
-      const g = groups();
-      const box = popup.querySelector(".pp-bag-body");
-      popup.querySelectorAll(".pp-bag-tab").forEach((b) => {
-        b.classList.toggle("is-active", b.dataset.tab === tab);
-        b.querySelector("em").textContent = fmtCount(g[b.dataset.tab].reduce((a, [, n]) => a + n, 0));
-      });
-
-      if (action) {
-        const verb = action.mode === "use" ? "Usar" : "Equipar";
-        box.innerHTML = `
-          <button type="button" class="pp-link pp-bag-back" data-bag="back">${icon("arrowUp", "pp-back-ic")}Volver</button>
-          <p class="pp-bag-q">${verb} <b>${esc(itemName(action.slug))}</b> en…</p>
-          <div class="pp-bag-targets">
-            ${state.party
-              .map((m) => {
-                let note = "";
-                let ok = true;
-                if (action.mode === "use") {
-                  ok = !!findEvolution(m, "item", action.slug);
-                  note = ok ? "¡Puede evolucionar!" : "No tendría ningún efecto";
-                } else {
-                  note = m.held ? `Lleva ${itemName(m.held)} (se cambiará)` : "Sin objeto";
-                  if (megaStones.has(action.slug)) note = megaFor({ ...m, held: action.slug }) ? "¡Podrá megaevolucionar!" : `No le sirve${m.held ? ` · lleva ${itemName(m.held)}` : ""}`;
-                }
-                return `<button type="button" class="pp-target ${ok ? "" : "is-off"}" data-bag="target" data-uid="${m.uid}" ${ok ? "" : "disabled"}>
-                  <img src="${pngOf(m.sp)}" alt="">
-                  <span><b>${esc(displayName(m))}</b><small>Nv. ${m.lv} · ${esc(note)}</small></span>
-                </button>`;
-              })
-              .join("") || `<p class="sl-hint">Todavía no tienes Pokémon.</p>`}
-          </div>`;
-        return;
-      }
-
-      const list = g[tab];
-      const empty = {
-        berries: "No tienes bayas.",
-        use: "No tienes objetos evolutivos.",
-        held: "No tienes objetos para equipar.",
-        other: "No tienes Poké Balls.",
-      };
-      box.innerHTML = list.length
-        ? `<div class="pp-bag-grid">${list
-            .map(([slug, n]) => {
-              const btn =
-                tab === "other"
-                  ? `<span class="pp-bag-hint">${slug === "poke-ball" ? "Toca un salvaje" : "Objeto clave"}</span>`
-                  : tab === "berries"
-                  ? `<span class="pp-bag-hint">Con el botón de bayas del parque</span>`
-                  : tab === "use"
-                    ? `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-bag="use" data-slug="${slug}">Usar</button>`
-                    : `<button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-bag="equip" data-slug="${slug}">Equipar</button>`;
-              const sub =
-                slug === "poke-ball"
-                  ? "Para capturar Pokémon salvajes."
-                  : slug === "shiny-charm"
-                    ? "Triplica los variocolores."
-                    : tab === "berries"
-                  ? BERRIES[slug].desc
-                  : tab === "use"
-                    ? "Se gasta al usarlo para evolucionar."
-                    : heldNote(slug);
-              return `<div class="pp-bag-card"><span class="pp-shop-img">${itemImg(slug)}<em>×${fmtCount(n)}</em></span><span class="pp-bag-name"><b>${esc(itemName(slug))}</b><small>${esc(sub)}</small></span>${btn}</div>`;
+    // En quién se puede usar o a quién se le puede equipar
+    function paraQuien(slug) {
+      const usar = tab === "use";
+      return `<h3>${usar ? "Usar en" : "Equipar a"}</h3>
+        <div class="pk-quienes">${
+          state.party
+            .map((m) => {
+              let note = "";
+              let ok = true;
+              if (usar) {
+                ok = !!findEvolution(m, "item", slug);
+                note = ok ? "Puede evolucionar" : "No le hace efecto";
+              } else if (megaStones.has(slug)) note = megaFor({ ...m, held: slug }) ? "Podrá megaevolucionar" : "No le sirve";
+              else note = m.held ? `Lleva ${itemName(m.held)}` : "Sin objeto";
+              return `<button type="button" data-a="${m.uid}" ${ok ? "" : "disabled"}>${thumbHtml(m)}<span><b>${esc(displayName(m))}</b><small>${esc(note)}</small></span></button>`;
             })
-            .join("")}</div>`
-        : `<p class="pp-bag-empty">${BAG_SVG}${empty[tab]}</p>`;
+            .join("") || `<p class="o-gris">Todavía no tienes Pokémon.</p>`
+        }</div>`;
     }
 
-    function heldNote(slug) {
-      if (megaStones.has(slug)) return `Megapiedra de ${stoneOwner(slug)}.`;
-      const trade = dex.species.some((s) => (s.evo || []).some((d) => d.held === slug && kindOf(d) === "trade"));
-      const level = dex.species.some((s) => (s.evo || []).some((d) => d.held === slug && kindOf(d) === "level"));
-      if (level) return "Equipado, evoluciona al subir de nivel.";
-      if (trade) return "Equipado, evoluciona al intercambiarlo.";
-      return "Objeto para equipar.";
+    function body(el) {
+      const list = groups()[tab];
+      if (!list.some(([s]) => s === sel)) sel = list[0]?.[0] || null;
+      nota(el, list.length ? `${list.length} ${list.length === 1 ? "objeto distinto" : "objetos distintos"}` : "");
+      el.querySelector(".pk-baldas").innerHTML = list.length
+        ? baldas(list.map(([slug, n]) => ({ slug, sub: Number.isFinite(n) ? `Tienes ${n}` : "Sin límite" })), sel)
+        : `<p class="o-nada">${{ berries: "No tienes bayas. Salen en el suelo del parque.", use: "No tienes objetos evolutivos. Se compran en la tienda.", held: "No tienes objetos para equipar. Se compran en la tienda.", other: "No tienes Poké Balls. Se compran en la tienda." }[tab]}</p>`;
+      const d = el.querySelector(".pk-detalle");
+      if (!sel) return (d.innerHTML = "");
+      const texto = sel === "poke-ball" ? "Para capturar Pokémon salvajes." : sel === "shiny-charm" ? "Triplica los variocolores." : tab === "berries" ? BERRIES[sel].desc : tab === "use" ? "Se gasta al usarlo para evolucionar." : heldNote(sel);
+      d.innerHTML = `${itemImg(sel)}<h2>${esc(itemName(sel))}</h2><p class="o-gris">${esc(texto)}</p>${
+        tab === "berries"
+          ? `<button type="button" class="o-jugar is-media" data-dar>Dar a un Pokémon</button>`
+          : sel === "poke-ball"
+            ? `<button type="button" class="o-jugar is-media" data-lanzar>Lanzar en el parque</button>`
+            : tab === "other"
+              ? ""
+              : paraQuien(sel)
+      }`;
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Bolsa",
-      width: 760,
-      html: `
-        <div class="pp-bag">
-          <div class="pp-bag-tabs">
-            <button type="button" class="pp-bag-tab" data-tab="berries">Bayas <em></em></button>
-            <button type="button" class="pp-bag-tab" data-tab="use">Evolutivos <em></em></button>
-            <button type="button" class="pp-bag-tab" data-tab="held">Para equipar <em></em></button>
-            <button type="button" class="pp-bag-tab" data-tab="other">Otros <em></em></button>
-          </div>
-          <div class="pp-bag-body"></div>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-bag-popup" },
-      didOpen: (popup) => {
-        body(popup);
-        popup.addEventListener("click", (e) => {
-          const tabBtn = e.target.closest(".pp-bag-tab");
-          if (tabBtn) {
-            tab = tabBtn.dataset.tab;
-            action = null;
-            return body(popup);
+    await pagina({
+      id: "bag",
+      clase: "pk-tienda",
+      titulo: "Bolsa",
+      html: `<div class="pk-dos"><div class="pk-baldas"></div><aside class="pk-detalle"></aside></div>`,
+      rueda: () => ({
+        tipo: "bola",
+        clase: "is-chica is-larga",
+        items: TABS.map(([id, label]) => ({ id, label })),
+        on: tab,
+        onPick: (id) => {
+          tab = id;
+          sel = null;
+          body(pag.el);
+        },
+      }),
+      didOpen: (el) => {
+        body(el);
+        el.addEventListener("click", (e) => {
+          const o = e.target.closest("[data-obj]");
+          if (o) {
+            sel = o.dataset.obj;
+            return body(el);
           }
-          const b = e.target.closest("[data-bag]");
-          if (!b) return;
-          const k = b.dataset.bag;
-          if (k === "back") action = null;
-          else if (k === "use" || k === "equip") action = { slug: b.dataset.slug, mode: k };
-          else if (k === "target") {
-            const mon = state.party.find((m) => m.uid === b.dataset.uid);
-            if (!mon || !action) return;
-            if (action.mode === "use") {
-              const d = findEvolution(mon, "item", action.slug);
-              if (!d) return;
-              takeFromBag(action.slug);
-              window.Achievements?.track("itemEvos");
-              save();
-              Swal.close();
-              selectedUid = mon.uid;
-              queueEvolution(mon, d);
-              return;
-            }
-            endMega(mon);
-            if (mon.held) addToBag(mon.held);
-            takeFromBag(action.slug);
-            mon.held = action.slug;
-            showNotification(`${displayName(mon)} lleva ahora ${itemName(action.slug)}.`);
-            action = null;
+          if (e.target.closest("[data-dar]")) {
+            cierra();
+            return startHand("berry", sel);
+          }
+          if (e.target.closest("[data-lanzar]")) {
+            cierra();
+            return toggleBall();
+          }
+          const uid = e.target.closest("[data-a]")?.dataset.a;
+          const mon = uid && state.party.find((m) => m.uid === uid);
+          if (!mon) return;
+          if (tab === "use") {
+            const d = findEvolution(mon, "item", sel);
+            if (!d) return;
+            takeFromBag(sel);
+            window.Achievements?.track("itemEvos");
             save();
-            render();
-            // Algunos evolucionan al subir de nivel con el objeto: se avisa en la ficha.
+            selectedUid = mon.uid;
+            cierra();
+            return queueEvolution(mon, d);
           }
-          body(popup);
+          endMega(mon);
+          if (mon.held) addToBag(mon.held);
+          takeFromBag(sel);
+          mon.held = sel;
+          showNotification(`${displayName(mon)} lleva ahora ${itemName(sel)}.`);
+          save();
+          render();
+          body(el);
         });
       },
     });
@@ -3217,112 +3142,92 @@
 
   async function openShop() {
     let tab = "buy";
+    let sel = null;
+    let n = 1;
     let shopBusy = false;
-    const qty = new Map(); // cantidad elegida por objeto
+    const TABS = [["buy", "Comprar"], ["mega", "Megapiedras"], ["sell", "Vender"]];
 
-    // Tarjeta de la tienda: imagen, nombre, nota, precio y cantidad.
-    function card(slug, { price, note, mode, max = 99, team = false }) {
-      const owned = have(slug);
-      const n = Math.max(1, Math.min(qty.get(slug) || 1, max));
-      const total = price * n;
-      const can = mode === "sell" || unlimited() || state.money >= total;
-      return `
-        <div class="pp-shop-card${team ? " is-team" : ""}${can ? "" : " is-poor"}" data-slug="${slug}">
-          <div class="pp-shop-top">
-            <span class="pp-shop-img">${itemImg(slug)}</span>
-            ${owned ? `<span class="pp-shop-own" title="En la bolsa">×${fmtCount(owned)}</span>` : ""}
-            ${team ? `<span class="pp-team-tag">Tu equipo</span>` : ""}
-          </div>
-          <b class="pp-shop-name">${esc(itemName(slug))}</b>
-          <small class="pp-shop-note">${esc(note)}</small>
-          <div class="pp-shop-foot">
-            <em class="pp-price">${mode === "sell" ? "+" : ""}${fmtMoney(price)}</em>
-            ${
-              max > 1
-                ? `<span class="pp-qty">
-                    <button type="button" data-qty="-1" ${n <= 1 ? "disabled" : ""} aria-label="Menos">−</button>
-                    <span>${n}</span>
-                    <button type="button" data-qty="1" ${n >= max ? "disabled" : ""} aria-label="Más">+</button>
-                  </span>`
-                : ""
-            }
-          </div>
-          <button type="button" class="sl-btn ${mode === "sell" ? "sl-btn-ghost" : "sl-btn-primary"} sl-btn-sm pp-shop-go" data-shop="${mode}" data-slug="${slug}" data-n="${n}" ${can ? "" : "disabled"}>
-            ${mode === "sell" ? "Vender" : "Comprar"}${n > 1 ? ` · ${fmtMoney(total)}` : ""}
-          </button>
-        </div>`;
+    // Megapiedras: primero las que le sirven a tu equipo (o le servirán al evolucionar).
+    function forTeam(slug) {
+      const team = new Set(state.party.map((m) => m.sp));
+      return [...stoneTargets(slug)].some((sp) => team.has(sp));
+    }
+    function lista() {
+      if (tab === "buy") return shopStock().map((slug) => ({ slug, sub: fmtMoney(buyPrice(slug)) }));
+      if (tab === "mega")
+        return [...megaStones]
+          .sort((a, b) => Number(forTeam(b)) - Number(forTeam(a)) || stoneOwner(a).localeCompare(stoneOwner(b), "es") || a.localeCompare(b))
+          .map((slug) => ({ slug, sub: fmtMoney(buyPrice(slug)), equipo: forTeam(slug) }));
+      return Object.entries(state.bag)
+        .filter(([s, c]) => c > 0 && sellPrice(s) > 0 && s !== "poke-ball")
+        .sort(([a], [b]) => Number(!isBerry(a)) - Number(!isBerry(b)) || itemName(a).localeCompare(itemName(b), "es"))
+        .map(([slug, c]) => ({ slug, sub: `${c} a ${fmtMoney(sellPrice(slug))}` }));
+    }
+    const tope = () => (tab === "sell" ? state.bag[sel] || 1 : tab === "mega" ? 1 : sel === "poke-ball" ? 50 : 10);
+
+    function body(el) {
+      const l = lista();
+      if (!l.some((x) => x.slug === sel)) {
+        sel = l[0]?.slug || null;
+        n = 1;
+      }
+      nota(el, tienes());
+      el.querySelector(".pk-baldas").innerHTML = l.length ? baldas(l, sel) : `<p class="o-nada">No tienes nada que vender.</p>`;
+      const d = el.querySelector(".pk-detalle");
+      if (!sel) return (d.innerHTML = "");
+      const max = tope();
+      n = Math.max(1, Math.min(n, max));
+      const total = (tab === "sell" ? sellPrice(sel) : buyPrice(sel)) * n;
+      const can = tab === "sell" || unlimited() || state.money >= total;
+      const mios = have(sel);
+      d.innerHTML = `
+        ${itemImg(sel)}
+        <h2>${esc(itemName(sel))}</h2>
+        <p class="o-gris">${esc(itemNote(sel))}${tab === "mega" ? " Dura 2 horas y después descansa otras 2." : ""}${mios ? ` Tienes ${fmtCount(mios)}.` : ""}</p>
+        ${max > 1 ? `<div class="pk-cant"><button type="button" data-n="-1" ${n <= 1 ? "disabled" : ""} aria-label="Menos">−</button><b>${n}</b><button type="button" data-n="1" ${n >= max ? "disabled" : ""} aria-label="Más">+</button></div>` : ""}
+        <button type="button" class="o-jugar is-media" data-ya ${can && !shopBusy ? "" : "disabled"}>${tab === "sell" ? "Vender" : "Comprar"} por ${fmtMoney(total)}</button>
+        ${can ? "" : `<p class="o-gris">Te faltan ${fmtMoney(total - state.money)}.</p>`}`;
     }
 
-    function body(popup) {
-      popup.querySelectorAll(".pp-bag-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tab));
-      popup.querySelector(".pp-shop-money b").textContent = unlimited() ? "∞" : fmtMoney(state.money);
-      const box = popup.querySelector(".pp-bag-body");
-      if (tab === "mega") {
-        // Primero las que le sirven a tu equipo (o le servirán al evolucionar).
-        const team = new Set(state.party.map((m) => m.sp));
-        const forTeam = (slug) => [...stoneTargets(slug)].some((sp) => team.has(sp));
-        const list = [...megaStones].sort((a, b) => Number(forTeam(b)) - Number(forTeam(a)) || stoneOwner(a).localeCompare(stoneOwner(b), "es") || a.localeCompare(b));
-        box.innerHTML = `<p class="pp-mega-intro">${MEGA_SVG}<span>Equípale a un Pokémon su megapiedra y megaevoluciónalo desde su ficha. Dura 2 horas; después necesita descansar otras 2.</span></p>
-          <div class="pp-shop-grid">${list.map((slug) => card(slug, { price: buyPrice(slug), note: `Para ${stoneOwner(slug)}.`, mode: "buy", max: 1, team: forTeam(slug) })).join("")}</div>`;
-        return;
-      }
-      if (tab === "buy") {
-        box.innerHTML = `<div class="pp-shop-grid">${shopStock()
-          .map((slug) => card(slug, { price: buyPrice(slug), note: itemNote(slug), mode: "buy", max: slug === "poke-ball" ? 50 : 10 }))
-          .join("")}</div>`;
-        return;
-      }
-      const items = Object.entries(state.bag).filter(([s, n]) => n > 0 && sellPrice(s) > 0 && s !== "poke-ball");
-      items.sort(([a], [b]) => Number(!isBerry(a)) - Number(!isBerry(b)) || itemName(a).localeCompare(itemName(b), "es"));
-      box.innerHTML = items.length
-        ? `<div class="pp-shop-grid">${items.map(([slug, n]) => card(slug, { price: sellPrice(slug), note: isBerry(slug) ? BERRIES[slug].desc : itemNote(slug), mode: "sell", max: n })).join("")}</div>`
-        : `<p class="pp-bag-empty">${BAG_SVG}No tienes nada que vender.</p>`;
-    }
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Tienda",
-      width: 860,
-      html: `
-        <div class="pp-bag pp-shop">
-          <div class="pp-shop-head">
-            <div class="pp-bag-tabs">
-              <button type="button" class="pp-bag-tab" data-tab="buy">${SHOP_SVG}Comprar</button>
-              <button type="button" class="pp-bag-tab" data-tab="mega">${MEGA_SVG}Megapiedras</button>
-              <button type="button" class="pp-bag-tab" data-tab="sell">${COIN_SVG}Vender</button>
-            </div>
-            <span class="pp-shop-money" title="Tus Pokédólares">${COIN_SVG}<b></b></span>
-          </div>
-          <div class="pp-bag-body"></div>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-bag-popup pp-shop-popup" },
-      didOpen: (popup) => {
-        body(popup);
-        popup.addEventListener("click", (e) => {
-          const tabBtn = e.target.closest(".pp-bag-tab");
-          if (tabBtn) {
-            tab = tabBtn.dataset.tab;
-            return body(popup);
+    await pagina({
+      id: "shop",
+      clase: "pk-tienda",
+      titulo: "Tienda",
+      html: `<div class="pk-dos"><div class="pk-baldas"></div><aside class="pk-detalle"></aside></div>`,
+      rueda: () => ({
+        tipo: "bola",
+        clase: "is-chica is-larga",
+        items: TABS.map(([id, label]) => ({ id, label })),
+        on: tab,
+        onPick: (id) => {
+          tab = id;
+          sel = null;
+          body(pag.el);
+          pag.el.querySelector(".pk-baldas").scrollTop = 0;
+        },
+      }),
+      didOpen: (el) => {
+        body(el);
+        el.addEventListener("click", (e) => {
+          const o = e.target.closest("[data-obj]");
+          if (o) {
+            sel = o.dataset.obj;
+            n = 1;
+            return body(el);
           }
-          const q = e.target.closest("[data-qty]");
+          const q = e.target.closest("[data-n]");
           if (q) {
-            const slug = q.closest("[data-slug]").dataset.slug;
-            qty.set(slug, Math.max(1, (qty.get(slug) || 1) + Number(q.dataset.qty)));
-            return body(popup);
+            n += Number(q.dataset.n);
+            return body(el);
           }
-          const b = e.target.closest("[data-shop]");
-          if (!b || shopBusy) return;
+          if (!e.target.closest("[data-ya]") || shopBusy) return;
           shopBusy = true;
-          b.disabled = true;
-          const done = b.dataset.shop === "buy" ? buy(b.dataset.slug, Number(b.dataset.n) || 1) : sell(b.dataset.slug, Number(b.dataset.n) || 1);
-          done.finally(() => {
+          const hecho = tab === "sell" ? sell(sel, n) : buy(sel, n);
+          body(el);
+          hecho.finally(() => {
             shopBusy = false;
-            qty.delete(b.dataset.slug);
-            if (!popup.isConnected) return;
-            // Animación corta en la tarjeta.
-            body(popup);
-            popup.querySelector(`.pp-shop-card[data-slug="${b.dataset.slug}"]`)?.classList.add("is-done");
+            n = 1;
+            if (el.isConnected) body(el);
           });
         });
       },
@@ -3572,8 +3477,8 @@
       await cloudApi("tradeClaim", t.id);
       save();
       render();
-      // Se cierra la ventana para ver la animación del intercambio.
-      if (got) Swal.close();
+      // Se cierra la página para ver la animación del intercambio.
+      if (got) cierra();
     });
   }
 
@@ -3585,148 +3490,92 @@
     });
   }
 
-  function monLine(m, extra = "") {
-    const s = species(m.sp);
-    return `<span class="pp-tr-mon" style="--tc:${TYPE_COLORS[s?.t?.[0]] || "#888"}">${thumbHtml(m)}<span><b>${m.shiny ? SHINY_IC : ""}${esc(m.nick || s?.n || "???")}</b><small>${m.nick ? `${esc(s?.n || "")} · ` : ""}Nv. ${m.lv}${m.held ? ` · ${esc(itemName(m.held))}` : ""}${extra}</small></span></span>`;
-  }
-
   async function openTrades(preselect) {
-    let accepting = null; // oferta a la que se está eligiendo qué dar
-    const STATUS = { accepted: "Completado", rejected: "Rechazado", cancelled: "Cancelado" };
+    let viendo = null; // id de la oferta que se está mirando
+    let to = "";
+    const STATUS = { accepted: "Hecho", rejected: "Rechazado", cancelled: "Cancelado" };
+    const nombre = (m) => esc(m.nick || speciesName(m.sp) || "???");
+    const lado = (m, sub) => `<div class="pk-lado">${m ? `${spriteHtml(m.sp, "", m.shiny)}<b>${nombre(m)}</b><small>${sub}${m.shiny ? ", variocolor" : ""}${m.held ? `, con ${esc(itemName(m.held))}` : ""}</small>` : ""}</div>`;
+    const vale = () => /^[A-Za-z0-9_.-]{3,20}$/.test(to.trim()) && to.trim().toLowerCase() !== String(trades.user || "").toLowerCase();
 
-    function body(popup) {
-      const box = popup.querySelector(".pp-trades");
-      if (!box) return;
+    function body(el) {
+      const box = el.querySelector(".pk-cambios");
       if (!trades.user) {
-        box.innerHTML = `<div class="pp-tr-login"><p>Inicia sesión para intercambiar.</p>
-          <button type="button" class="sl-btn sl-btn-primary" data-tr="login">Iniciar sesión</button></div>`;
+        box.innerHTML = trades.loaded === undefined && tradeSyncing ? `<p class="o-nada">Cargando…</p>` : `<div class="o-nada"><p>Inicia sesión para intercambiar.</p><button type="button" class="o-jugar is-media" data-tr="login">Iniciar sesión</button></div>`;
         return;
       }
       const free = state.party.filter((m) => !m.trade);
-      if (accepting) {
-        box.innerHTML = `
-          <button type="button" class="pp-link pp-bag-back" data-tr="back">${icon("arrowUp", "pp-back-ic")}Volver</button>
-          <p class="pp-bag-q">${esc(accepting.from)} te da ${monLine(accepting.monFrom)} ¿Qué Pokémon le das a cambio?</p>
-          <div class="pp-bag-targets">${
-            free
-              .map(
-                (m) => `<button type="button" class="pp-target" data-tr="give" data-uid="${m.uid}" ${trades.busy ? "disabled" : ""}>
-                  ${thumbHtml(m)}<span><b>${m.shiny ? SHINY_IC : ""}${esc(displayName(m))}</b><small>Nv. ${m.lv}${m.held ? ` · lleva ${esc(itemName(m.held))}` : ""}</small></span></button>`
-              )
-              .join("") || `<p class="sl-hint">No tienes Pokémon libres para dar.</p>`
-          }</div>`;
-        return;
-      }
+      if (!free.some((m) => m.uid === preselect)) preselect = free[0]?.uid || null;
+      const mio = state.party.find((m) => m.uid === preselect);
       const incoming = trades.list.filter((t) => !t.outgoing && t.status === "pending");
       const outgoing = trades.list.filter((t) => t.outgoing && t.status === "pending");
       const history = trades.list.filter((t) => t.status !== "pending").slice(0, 8);
-      // Elegido: el de antes si sigue libre; si no, el primero libre.
-      if (!free.some((m) => m.uid === preselect)) preselect = free[0]?.uid || null;
+      const t = viendo === "nueva" ? null : incoming.find((x) => x.id === viendo) || incoming[0];
+      const otras = incoming.filter((x) => x !== t);
       // Jugadores con los que ya has intercambiado (para no escribirlos).
       const me = String(trades.user || "").toLowerCase();
-      const recent = [...new Set(trades.list.map((t) => (t.outgoing ? t.to : t.from)).filter((n) => n && n.toLowerCase() !== me))].slice(0, 5);
-      const empty = (text) => `<p class="pp-tr-empty">${TRADE_SVG}${text}</p>`;
+      const recent = [...new Set(trades.list.map((x) => (x.outgoing ? x.to : x.from)).filter((x) => x && x.toLowerCase() !== me))].slice(0, 5);
+      const off = trades.busy ? "disabled" : "";
+      const derecha = lado(mio, mio ? `Nivel ${mio.lv}` : "");
       box.innerHTML = `
-        <section class="pp-tr-sec">
-          <h4>Nueva oferta</h4>
-          ${
-            free.length
-              ? `<div class="pp-tr-pick" role="radiogroup" aria-label="Pokémon que ofreces">${state.party
-                  .map((m) => {
-                    const busy = !!m.trade;
-                    const sel = m.uid === preselect;
-                    return `<button type="button" class="pp-tr-card${sel ? " is-sel" : ""}${busy ? " is-busy" : ""}" style="--tc:${TYPE_COLORS[species(m.sp).t[0]] || "#888"}" data-tr="pick" data-uid="${m.uid}" role="radio" aria-checked="${sel}" ${busy ? "disabled" : ""}
-                      title="${esc(displayName(m))} · Nv. ${m.lv}${m.held ? ` · lleva ${esc(itemName(m.held))} (viaja con él)` : ""}${busy ? " · ya está en una oferta" : ""}">
-                      <span class="pp-tr-card-img">${thumbHtml(m)}${m.held ? `<img class="pp-tr-held" src="${ITEM_IMG(m.held)}" alt="" onerror="this.remove()">` : ""}</span>
-                      <b>${m.shiny ? SHINY_IC : ""}${esc(displayName(m))}</b>
-                      <small>${busy ? "En oferta" : `Nv. ${m.lv}`}</small>
-                    </button>`;
-                  })
-                  .join("")}</div>
-                <div class="pp-tr-send">
-                  <label class="pp-tr-to-box">${icon("user", "pp-tr-to-ic")}<input type="text" class="pp-tr-to" placeholder="Nombre del jugador" maxlength="20" spellcheck="false" autocomplete="off"></label>
-                  <button type="button" class="sl-btn sl-btn-primary pp-tr-offer" data-tr="offer" disabled>${TRADE_SVG}<span>Ofrecer</span></button>
-                </div>
-                <p class="pp-tr-msg" aria-live="polite"></p>
-                ${
-                  recent.length
-                    ? `<div class="pp-tr-recent"><span>Recientes</span>${recent
-                        .map((n) => `<button type="button" class="pp-tr-chip" data-tr="to" data-name="${esc(n)}">${esc(n)}</button>`)
-                        .join("")}</div>`
-                    : ""
-                }`
-              : empty("Todos tus Pokémon están ya en alguna oferta.")
-          }
-        </section>
-        <section class="pp-tr-sec">
-          <h4>Te ofrecen ${incoming.length ? `<em>${incoming.length}</em>` : ""}</h4>
-          ${
-            incoming
-              .map(
-                (t) => `<div class="pp-tr-row is-in">${monLine(t.monFrom, ` · de <b>${esc(t.from)}</b>`)}
-                  <span class="pp-tr-btns">
-                    <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-tr="accept" data-id="${t.id}" ${trades.busy ? "disabled" : ""}>Aceptar</button>
-                    <button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-tr="close" data-id="${t.id}" ${trades.busy ? "disabled" : ""}>Rechazar</button>
-                  </span></div>`
-              )
-              .join("") || empty("Nadie te ha ofrecido nada todavía.")
-          }
-        </section>
-        <section class="pp-tr-sec">
-          <h4>Tus ofertas ${outgoing.length ? `<em class="is-soft">${outgoing.length}</em>` : ""}</h4>
-          ${
-            outgoing
-              .map(
-                (t) => `<div class="pp-tr-row">${monLine(t.monFrom, ` · para <b>${esc(t.to)}</b>`)}
-                  <span class="pp-tr-wait">Esperando</span>
-                  <span class="pp-tr-btns"><button type="button" class="sl-btn sl-btn-ghost sl-btn-sm" data-tr="close" data-id="${t.id}" ${trades.busy ? "disabled" : ""}>Cancelar</button></span></div>`
-              )
-              .join("") || empty("No tienes ofertas pendientes.")
-          }
-        </section>
+        <div class="pk-trato">${
+          t
+            ? `${lado(t.monFrom, `Nivel ${t.monFrom.lv}, de ${esc(t.from)}`)}
+               <div class="pk-medio"><h2>${esc(t.from)} te ofrece ${nombre(t.monFrom)}</h2><p class="o-gris">${mio ? "Elige abajo qué le das a cambio." : "No tienes Pokémon libres para dar."}</p>
+                 <div class="o-acc"><button type="button" class="o-jugar is-media" data-tr="give" ${mio && !trades.busy ? "" : "disabled"}>${mio ? `Dar a ${esc(displayName(mio))}` : "Aceptar"}</button><button type="button" class="o-link" data-tr="close" data-id="${t.id}" ${off}>Rechazar</button></div></div>
+               ${derecha}`
+            : `${derecha}<div class="pk-medio is-izq"><h2>${mio ? `Ofrece a ${esc(displayName(mio))}` : "Todos tus Pokémon están ya en alguna oferta"}</h2>${
+                mio
+                  ? `<div class="o-busca"><input type="search" class="pk-para" placeholder="Nombre del jugador" maxlength="20" spellcheck="false" autocomplete="off"></div>
+                     <p class="o-gris pk-aviso" aria-live="polite"></p>
+                     ${recent.length ? `<p class="pk-recientes">${recent.map((n) => `<button type="button" class="o-link" data-tr="to" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</p>` : ""}
+                     <div class="o-acc"><button type="button" class="o-jugar is-media" data-tr="offer" disabled>Ofrecer</button></div>`
+                  : ""
+              }</div>`
+        }</div>
+        <h2>Tu equipo</h2>
+        <div class="pk-seis" role="radiogroup" aria-label="Pokémon que das">${state.party
+          .map((m) => `<button type="button" class="${m.uid === preselect ? "is-on" : ""}" data-tr="pick" data-uid="${m.uid}" role="radio" aria-checked="${m.uid === preselect}" ${m.trade ? "disabled" : ""}>${thumbHtml(m)}<b>${esc(displayName(m))}</b><small>${m.trade ? "En oferta" : `Nivel ${m.lv}`}</small></button>`)
+          .join("")}</div>
+        ${t ? `<div class="o-acc"><button type="button" class="o-link" data-tr="nueva">Ofrecer un Pokémon a otro jugador</button></div>` : incoming.length ? `<div class="o-acc"><button type="button" class="o-link" data-tr="ver" data-id="${incoming[0].id}">Ver lo que te ofrecen</button></div>` : ""}
+        ${otras.length && t ? `<h2>También te ofrecen</h2><div class="pk-lineas">${otras.map((x) => `<div>${thumbHtml(x.monFrom)}<b>${nombre(x.monFrom)}</b><span>Nivel ${x.monFrom.lv}, de ${esc(x.from)}</span><button type="button" class="o-link" data-tr="ver" data-id="${x.id}">Ver</button></div>`).join("")}</div>` : ""}
+        ${outgoing.length ? `<h2>Tus ofertas</h2><div class="pk-lineas">${outgoing.map((x) => `<div>${thumbHtml(x.monFrom)}<b>${nombre(x.monFrom)}</b><span>Esperando a ${esc(x.to)}</span><button type="button" class="o-link" data-tr="close" data-id="${x.id}" ${off}>Cancelar</button></div>`).join("")}</div>` : ""}
         ${
           history.length
-            ? `<section class="pp-tr-sec"><h4>Últimos</h4>${history
-                .map((t) => {
-                  const mon = t.outgoing ? t.monFrom : t.monFrom;
-                  const who = t.outgoing ? `con ${esc(t.to)}` : `con ${esc(t.from)}`;
-                  const got = t.status === "accepted" ? (t.outgoing ? t.monTo : t.monFrom) : null;
-                  const gave = t.status === "accepted" ? (t.outgoing ? t.monFrom : t.monTo) : mon;
-                  return `<p class="pp-tr-hist"><span class="pp-tr-st is-${t.status}">${STATUS[t.status] || t.status}</span>${
-                    got ? `${esc(speciesName(gave.sp))}<span class="pp-tr-swap">${TRADE_SVG}</span>${esc(speciesName(got.sp))}` : esc(speciesName(gave.sp))
-                  } · ${who}</p>`;
+            ? `<h2>Últimos</h2><div class="pk-lineas">${history
+                .map((x) => {
+                  const hecho = x.status === "accepted";
+                  const got = hecho ? (x.outgoing ? x.monTo : x.monFrom) : null;
+                  const gave = hecho ? (x.outgoing ? x.monFrom : x.monTo) : x.monFrom;
+                  return `<div><b>${got ? `${esc(speciesName(gave.sp))} por ${esc(speciesName(got.sp))}` : esc(speciesName(gave.sp))}</b><span>con ${esc(x.outgoing ? x.to : x.from)}</span><span>${STATUS[x.status] || esc(x.status)}</span></div>`;
                 })
-                .join("")}</section>`
+                .join("")}</div>`
             : ""
         }`;
+      hydrate(box);
+      const input = box.querySelector(".pk-para");
+      if (input) input.value = to;
+      envio(el);
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Intercambios",
-      width: 760,
-      html: `<div class="pp-trades"><p class="sl-hint">Cargando…</p></div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-bag-popup pp-trades-popup" },
-      didOpen: (popup) => {
-        let to = "";
-        // El botón dice qué se ofrece y a quién, y solo se activa si se puede.
-        const updateSend = () => {
-          const btn = popup.querySelector(".pp-tr-offer");
-          if (!btn) return;
-          const name = to.trim();
-          const mon = state.party.find((m) => m.uid === preselect);
-          const self = name && name.toLowerCase() === String(trades.user || "").toLowerCase();
-          const valid = /^[A-Za-z0-9_.-]{3,20}$/.test(name);
-          btn.disabled = trades.busy || !mon || !valid || self;
-          btn.querySelector("span").textContent = mon && valid && !self ? `Ofrecer ${displayName(mon)} a ${name}` : mon ? `Ofrecer ${displayName(mon)}` : "Ofrecer";
-          const msg = popup.querySelector(".pp-tr-msg");
-          msg.textContent = self ? "No puedes intercambiar contigo." : name && !valid ? "Los nombres tienen de 3 a 20 letras, números, punto, guion o guion bajo." : "";
-          popup.querySelectorAll(".pp-tr-chip").forEach((c) => c.classList.toggle("is-on", c.dataset.name.toLowerCase() === name.toLowerCase()));
-        };
-        const offer = () => {
-          if (popup.querySelector(".pp-tr-offer")?.disabled) return;
+    function envio(el) {
+      const btn = el.querySelector('[data-tr="offer"]');
+      if (!btn) return;
+      const name = to.trim();
+      const mon = state.party.find((m) => m.uid === preselect);
+      btn.disabled = trades.busy || !mon || !vale();
+      btn.textContent = mon && vale() ? `Ofrecer a ${name}` : "Ofrecer";
+      const yo = name && name.toLowerCase() === String(trades.user || "").toLowerCase();
+      el.querySelector(".pk-aviso").textContent = yo ? "No puedes intercambiar contigo." : name.length > 2 && !vale() ? "Los nombres llevan letras, números, punto, guion o guion bajo." : "";
+    }
+
+    await pagina({
+      id: "trades",
+      titulo: "Intercambios",
+      html: `<div class="pk-cambios"></div>`,
+      didOpen: (el) => {
+        const ofrece = () => {
+          if (el.querySelector('[data-tr="offer"]')?.disabled) return;
           const uid = preselect;
           offerTrade(uid, to.trim()).then(() => {
             // Enviada: se limpia el nombre para la siguiente.
@@ -3737,55 +3586,40 @@
           });
         };
         trades.rerender = () => {
-          body(popup);
-          const input = popup.querySelector(".pp-tr-to");
-          if (input) {
-            input.value = to;
-            input.addEventListener("input", () => {
-              to = input.value;
-              updateSend();
-            });
-            input.addEventListener("keydown", (e) => e.key === "Enter" && offer());
-          }
-          updateSend();
-          hydrate(popup);
+          const escribiendo = document.activeElement?.matches?.(".pk-para");
+          body(el);
+          if (escribiendo) el.querySelector(".pk-para")?.focus();
         };
         trades.rerender();
         syncTrades();
-        popup.addEventListener("click", (e) => {
+        el.addEventListener("input", (e) => {
+          if (!e.target.matches(".pk-para")) return;
+          to = e.target.value;
+          envio(el);
+        });
+        el.addEventListener("keydown", (e) => e.key === "Enter" && e.target.matches(".pk-para") && ofrece());
+        el.addEventListener("click", (e) => {
           const b = e.target.closest("[data-tr]");
           if (!b) return;
           const k = b.dataset.tr;
-          const t = trades.list.find((x) => x.id === Number(b.dataset.id));
-          if (k === "login") {
-            Swal.close();
-            window.Community?.openAuth?.("login");
-          } else if (k === "pick") {
-            preselect = b.dataset.uid;
-            popup.querySelectorAll(".pp-tr-card").forEach((c) => {
-              c.classList.toggle("is-sel", c === b);
-              c.setAttribute("aria-checked", String(c === b));
-            });
-            updateSend();
-          } else if (k === "to") {
-            to = b.dataset.name;
-            const input = popup.querySelector(".pp-tr-to");
-            input.value = to;
-            input.focus();
-            updateSend();
-          } else if (k === "offer") {
-            offer();
-          } else if (k === "accept" && t) {
-            accepting = t;
-            trades.rerender();
-          } else if (k === "back") {
-            accepting = null;
-            trades.rerender();
-          } else if (k === "give" && accepting) {
-            const t2 = accepting;
-            accepting = null;
-            acceptTrade(t2, b.dataset.uid);
-          } else if (k === "close" && t) closeTrade(t);
+          const id = Number(b.dataset.id);
+          if (k === "login") return window.Community?.openAuth?.("login");
+          if (k === "offer") return ofrece();
+          if (k === "close") {
+            const t = trades.list.find((x) => x.id === id);
+            return t && closeTrade(t);
+          }
+          if (k === "give") {
+            const incoming = trades.list.filter((t) => !t.outgoing && t.status === "pending");
+            const t = incoming.find((x) => x.id === viendo) || incoming[0];
+            return t && preselect && acceptTrade(t, preselect);
+          }
+          if (k === "pick") preselect = b.dataset.uid;
+          else if (k === "to") to = b.dataset.name;
+          else if (k === "ver") viendo = id;
+          else if (k === "nueva") viendo = "nueva";
+          trades.rerender();
+          if (k === "to" || k === "nueva") el.querySelector(".pk-para")?.focus();
         });
       },
       willClose: () => {
@@ -3833,8 +3667,9 @@
 
   // Saldo en la barra de arriba y en las ventanas abiertas (tienda).
   function renderMoney() {
-    const txt = unlimited() ? "∞" : fmtMoney(state.money);
-    document.querySelectorAll(".pp-money b, .pp-shop-money b").forEach((b) => (b.textContent = txt));
+    const b = root?.querySelector(".pp-money b");
+    if (b) b.textContent = unlimited() ? "∞ ₽" : fmtMoney(state.money);
+    if (pag && ["shop", "games"].includes(pag.id) && pag.el.querySelector(".pk-cab small")) nota(pag.el, tienes());
   }
 
   function renderEcon() {
@@ -3842,11 +3677,7 @@
     renderMoney();
     renderWork();
     const badge = root.querySelector(".pp-task-badge");
-    if (badge) {
-      const n = econState ? taskList().filter((t) => t.done && !t.claimed).length : 0;
-      badge.textContent = n || "";
-      badge.style.display = n ? "" : "none";
-    }
+    if (badge) badge.textContent = (econState && taskList().filter((t) => t.done && !t.claimed).length) || "";
   }
 
   // ---------------- Trabajo del equipo
@@ -3864,34 +3695,24 @@
     return { perHour, secs, cap, amount: Math.floor((perHour * secs) / 3600), full: secs >= cap };
   }
 
+  // Arriba, "Cobrar X ₽" cuando hay algo; en Encargos, la línea entera.
   function renderWork() {
-    const box = root?.querySelector(".pp-work");
-    if (!box) return;
-    const w = workInfo();
-    if (!state.party.length) {
-      box.hidden = true;
-      return;
+    if (!root) return;
+    const w = state?.party?.length ? workInfo() : null;
+    const btn = root.querySelector(".pp-work");
+    if (btn) {
+      btn.hidden = !(w && w.amount >= 1);
+      if (w) {
+        btn.textContent = `Cobrar ${fmtMoney(w.amount)}`;
+        btn.classList.toggle("is-full", w.full);
+        btn.title = w.full ? "Tu equipo ha llegado al máximo de 12 h: cobra para que siga trabajando." : `Lo que ha ganado tu equipo trabajando. Se llena en ${fmtDuration((w.cap - w.secs) * 1000)}.`;
+      }
     }
-    box.hidden = false;
-    // Mientras llega el saldo del servidor (o sin conexión) la fila ya ocupa
-    // su sitio, así el panel no salta cuando aparece.
-    if (!w) {
-      box.classList.remove("is-full");
-      box.title = "";
-      box.innerHTML = `
-        <span class="pp-work-ic">${WORK_SVG}</span>
-        <span class="pp-work-txt"><small>Trabajo del equipo</small><b>—</b></span>
-        <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" disabled>Cobrar</button>
-        <i class="pp-work-bar"><em style="width:0%"></em></i>`;
-      return;
-    }
-    box.classList.toggle("is-full", w.full);
-    box.title = w.full ? "Tu equipo ha llegado al máximo de 12 h: cobra para que siga trabajando." : `Se llena en ${fmtDuration((w.cap - w.secs) * 1000)}. Como mucho cuenta 12 h.`;
-    box.innerHTML = `
-      <span class="pp-work-ic">${WORK_SVG}</span>
-      <span class="pp-work-txt"><small>Trabajo del equipo · ${fmtMoney(w.perHour)}/h</small><b>${fmtMoney(w.amount)}</b></span>
-      <button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-pp="work" ${w.amount >= 1 ? "" : "disabled"}>Cobrar</button>
-      <i class="pp-work-bar"><em style="width:${Math.round((w.secs / w.cap) * 100)}%"></em></i>`;
+    const fila = pag?.el.querySelector(".pk-trabajo");
+    if (!fila) return;
+    fila.innerHTML = w
+      ? `${POKEBALL_IMG}<div><b>Tu equipo gana ${fmtMoney(w.perHour)} a la hora</b><div class="pk-barra"><i style="width:${Math.round((w.secs / w.cap) * 100)}%"></i></div></div><span>${w.full ? "Lleno" : `Se llena en ${fmtDuration((w.cap - w.secs) * 1000)}`}</span><b>${fmtMoney(w.amount)}</b><button type="button" class="o-jugar is-media" data-pp="work" ${w.amount >= 1 ? "" : "disabled"}>Cobrar</button>`
+      : `${POKEBALL_IMG}<div><b>El trabajo de tu equipo</b></div><span></span><b></b><span></span>`;
   }
 
   let workBusy = false;
@@ -4031,104 +3852,67 @@
 
   function openPokedex() {
     dexSweep(true);
-    const statusOf = (id) => ({
-      seen: dexSets.seen.has(id),
-      caught: dexSets.caught.has(id),
-      seenShiny: dexSets.seenShiny.has(id),
-      caughtShiny: dexSets.caughtShiny.has(id),
-    });
+    const r = econState?.dex;
 
     function cell(s) {
-      const st = statusOf(s.id);
-      const cls = st.caught ? "is-caught" : st.seen ? "is-seen" : "is-unseen";
-      return `<button type="button" class="dex-cell ${cls}${s.id === dexSel ? " is-active" : ""}" data-dex="${s.id}" title="Nº ${dexNo(s.id)}${st.seen ? ` · ${esc(s.n)}` : ""}">
-        ${dexSprite(s, st.caughtShiny)}
-        <span class="dex-no">${dexNo(s.id)}</span>
-        ${st.caught ? `<span class="dex-ball">${POKEBALL_IMG}</span>` : ""}
-        ${st.seenShiny ? `<span class="dex-shine" title="Variocolor ${st.caughtShiny ? "capturado" : "visto"}">${DEX_SPARKLE_SVG}</span>` : ""}
+      const cogido = dexSets.caught.has(s.id);
+      const visto = cogido || dexSets.seen.has(s.id);
+      return `<button type="button" class="pk-dex-mon${visto ? "" : " is-sin-ver"}${s.id === dexSel ? " is-on" : ""}" data-dex="${s.id}" title="${visto ? esc(s.n) : "Sin ver"}">
+        ${dexSprite(s, dexSets.caughtShiny.has(s.id))}<small>${dexNo(s.id)}</small>
+        ${cogido ? `<i class="pk-cogido">${POKEBALL_IMG}</i>` : ""}${dexSets.seenShiny.has(s.id) ? SHINY_MARK : ""}
       </button>`;
     }
 
-    function screen(popup) {
+    function detalle(el) {
       const s = species(dexSel);
-      const el = popup.querySelector(".dex-screen");
-      if (!s || !el) return;
-      const st = statusOf(s.id);
-      const types = st.seen ? s.t.map((t) => `<span class="dex-type" style="--tc:${TYPE_COLORS[t] || "#888"}">${esc(dex.types[t] || t)}</span>`).join("") : "";
-      const line = st.caught ? `${POKEBALL_IMG}<span>Capturado</span>` : st.seen ? "<span>Visto</span>" : "<span>Sin ver</span>";
-      el.innerHTML = `
-        <div class="dex-scr-mon ${st.seen ? "" : "is-unseen"}">${dexSprite(s, st.caughtShiny)}${st.seenShiny ? `<span class="dex-shine">${DEX_SPARKLE_SVG}</span>` : ""}</div>
-        <div class="dex-scr-info">
-          <span class="dex-scr-no">Nº ${dexNo(s.id)}</span>
-          <b class="dex-scr-name">${st.seen ? esc(s.n) : "?????"}</b>
-          <span class="dex-scr-types">${types}</span>
-          <span class="dex-scr-state ${st.caught ? "is-caught" : ""}">${line}</span>
-          ${st.seenShiny ? `<span class="dex-scr-state is-shiny">${DEX_SPARKLE_SVG}<span>Variocolor ${st.caughtShiny ? "capturado" : "visto"}</span></span>` : ""}
-        </div>`;
+      if (!s) return;
+      const cogido = dexSets.caught.has(s.id);
+      const visto = cogido || dexSets.seen.has(s.id);
+      const brilla = dexSets.caughtShiny.has(s.id) ? " Variocolor capturado." : dexSets.seenShiny.has(s.id) ? " Variocolor visto." : "";
+      el.querySelector(".pk-detalle").innerHTML = `
+        <div class="pk-dex-grande${visto ? "" : " is-sin-ver"}">${dexSprite(s, dexSets.caughtShiny.has(s.id))}</div>
+        <h2>${visto ? esc(s.n) : "Sin ver"}</h2>
+        ${visto ? tiposHtml(s.id) : ""}
+        <p class="o-gris">Número ${s.id}. ${cogido ? "Capturado." : visto ? "Visto, sin capturar." : ""}${brilla}</p>
+        <p class="o-gris">Cada especie nueva te da ${fmtMoney(r?.species || 300)}, cada ${r?.every || 50} especies ${fmtMoney(r?.milestone || 5000)} y cada variocolor nuevo ${fmtMoney(r?.shiny || 2000)}.</p>`;
     }
 
-    function grid(popup) {
+    function grid(el) {
       const [a, b] = DEX_GENS[dexGen];
       if (dexSel < a || dexSel > b) dexSel = a;
       const list = [];
       for (let id = a; id <= b; id++) if (species(id)) list.push(species(id));
-      popup.querySelector(".dex-grid").innerHTML = list.map(cell).join("");
-      popup.querySelector(".dex-grid").scrollTop = 0;
-      popup.querySelectorAll(".dex-gen").forEach((g) => g.classList.toggle("is-active", Number(g.dataset.gen) === dexGen));
-      const inGen = list.filter((s) => dexSets.caught.has(s.id)).length;
-      popup.querySelector(".dex-gen-count").textContent = `${inGen}/${list.length}`;
-      screen(popup);
+      const box = el.querySelector(".pk-dex");
+      box.innerHTML = list.map(cell).join("");
+      box.scrollTop = 0;
+      nota(el, `${list.filter((s) => dexSets.caught.has(s.id)).length} de ${list.length} en esta generación. En total, ${dexSets.seen.size} vistos y ${dexSets.caught.size} capturados.`);
+      detalle(el);
     }
 
-    const r = econState?.dex;
-    openModal({
-      width: 1000,
-      html: `
-        <div class="dex">
-          <div class="dex-top">
-            <span class="dex-lens" aria-hidden="true"></span>
-            <span class="dex-leds" aria-hidden="true"><i class="is-red"></i><i class="is-yellow"></i><i class="is-green"></i></span>
-            <span class="dex-name">Pokédex</span>
-            <span class="dex-totals">
-              <span><small>Vistos</small><b>${dexSets.seen.size}</b></span>
-              <span><small>Capturados</small><b>${dexSets.caught.size}</b></span>
-            </span>
-          </div>
-          <div class="dex-main">
-            <div class="dex-left">
-              <div class="dex-bezel">
-                <span class="dex-bezel-dots" aria-hidden="true"><i></i><i></i></span>
-                <div class="dex-screen"></div>
-                <span class="dex-bezel-foot" aria-hidden="true"><i class="dex-red-btn"></i><span class="dex-speaker"><i></i><i></i><i></i><i></i></span></span>
-              </div>
-              <p class="dex-reward">${COIN_SVG}<span>Especie nueva ${fmtMoney(r?.species || 300)} · cada ${r?.every || 50}, ${fmtMoney(r?.milestone || 5000)} · variocolor nuevo ${fmtMoney(r?.shiny || 2000)}</span></p>
-            </div>
-            <div class="dex-right">
-              <div class="dex-gens">
-                ${ROMAN.map((g, i) => `<button type="button" class="dex-gen" data-gen="${i}" title="${i + 1}ª generación">${g}</button>`).join("")}
-                <span class="dex-gen-count"></span>
-              </div>
-              <div class="dex-grid"></div>
-            </div>
-          </div>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-dex-popup" },
-      didOpen: (popup) => {
-        grid(popup);
-        popup.addEventListener("click", (e) => {
-          const g = e.target.closest(".dex-gen");
-          if (g) {
-            dexGen = Number(g.dataset.gen);
-            return grid(popup);
-          }
-          const c = e.target.closest(".dex-cell");
+    pagina({
+      id: "pokedex",
+      titulo: "Pokédex",
+      html: `<div class="pk-dos"><div class="pk-dex"></div><aside class="pk-detalle"></aside></div>`,
+      rueda: () => ({
+        tipo: "bola",
+        paso: 6.2,
+        clase: "is-chica",
+        items: ROMAN.map((g, i) => ({ id: i, label: `Gen. ${g}` })),
+        on: dexGen,
+        onPick: (id) => {
+          dexGen = Number(id);
+          grid(pag.el);
+        },
+      }),
+      didOpen: (el) => {
+        grid(el);
+        el.addEventListener("click", (e) => {
+          const c = e.target.closest("[data-dex]");
           if (!c) return;
           dexSel = Number(c.dataset.dex);
-          popup.querySelectorAll(".dex-cell.is-active").forEach((x) => x.classList.remove("is-active"));
-          c.classList.add("is-active");
-          screen(popup);
+          el.querySelector(".pk-dex-mon.is-on")?.classList.remove("is-on");
+          c.classList.add("is-on");
+          detalle(el);
         });
       },
     });
@@ -4179,34 +3963,25 @@
     let popupEl = null;
     let busy = false;
     // Si ha cambiado el día desde la última vez, se piden los nuevos.
-    if (!econState || econState.day !== econDay()) await refreshEcon();
-    else refreshEcon().then(() => popupEl && paint());
+    const pide = refreshEcon().then(() => popupEl && paint());
+    if (!econState || econState.day !== econDay()) await pide;
 
     function row(t) {
       const ic = TASK_SVG[t.kind];
-      const pct = Math.round((t.progress / t.target) * 100);
-      return `
-        <div class="pp-task${t.done ? " is-done" : ""}${t.claimed ? " is-claimed" : ""}${t.weekly ? " is-weekly" : ""}">
-          <span class="pp-task-ic">${typeof ic === "function" ? ic() : ic || ""}</span>
-          <span class="pp-task-txt">
-            <b>${esc(t.text)}</b>
-            <span class="pp-task-prog"><i><em style="width:${pct}%"></em></i><small>${t.progress}/${t.target}</small></span>
-          </span>
-          <span class="pp-task-reward">${COIN_SVG}${fmtMoney(t.reward)}</span>
-          ${
-            t.claimed
-              ? `<span class="pp-task-ok">${icon("check")}Cobrado</span>`
-              : `<button type="button" class="sl-btn sl-btn-primary sl-btn-sm" data-task="${t.key}" ${t.done && !busy ? "" : "disabled"}>Cobrar</button>`
-          }
+      return `<div class="pk-enc${t.claimed ? " is-off" : ""}">
+          <i>${typeof ic === "function" ? ic() : ic || ""}</i>
+          <div><b>${esc(t.text)}</b><div class="pk-barra"><i style="width:${Math.round((t.progress / t.target) * 100)}%"></i></div></div>
+          <span>${t.progress} de ${t.target}</span>
+          <b>${fmtMoney(t.reward)}</b>
+          ${t.claimed ? "<span>Cobrado</span>" : t.done ? `<button type="button" class="o-jugar is-media" data-task="${t.key}" ${busy ? "disabled" : ""}>Cobrar</button>` : "<span></span>"}
         </div>`;
     }
 
     function paint() {
-      const p = popupEl;
-      if (!p) return;
-      const body = p.querySelector(".pp-tasks-body");
+      const body = popupEl?.querySelector(".pk-encargos");
+      if (!body) return;
       if (!econState) {
-        body.innerHTML = `<p class="pp-bag-empty">Necesitas conexión para ver los encargos.</p>`;
+        body.innerHTML = `<p class="o-nada">Necesitas conexión para ver los encargos.</p>`;
         return;
       }
       const list = taskList();
@@ -4215,20 +3990,19 @@
       const weekLeft = Math.max(0, econState.weekEndsIn - since) * 1000;
       const days = Math.floor(weekLeft / 86400000);
       body.innerHTML = `
-        <h4 class="pp-tasks-h">Hoy<small>Se renuevan en ${fmtDuration(dayLeft)}</small></h4>
+        <h2>Hoy<small>Cambian dentro de ${fmtDuration(dayLeft)}</small></h2>
         ${list.filter((t) => !t.weekly).map(row).join("")}
-        <h4 class="pp-tasks-h">Esta semana<small>Quedan ${days >= 1 ? `${days} ${days === 1 ? "día" : "días"}` : fmtDuration(weekLeft)}</small></h4>
-        ${list.filter((t) => t.weekly).map(row).join("")}`;
+        <h2>Esta semana<small>Quedan ${days >= 1 ? `${days} ${days === 1 ? "día" : "días"}` : fmtDuration(weekLeft)}</small></h2>
+        ${list.filter((t) => t.weekly).map(row).join("")}
+        <h2>Trabajo<small>Cada Pokémon gana más cuanto más nivel y amistad tiene</small></h2>
+        <div class="pk-enc pk-trabajo"></div>`;
+      renderWork();
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Encargos",
-      width: 640,
-      html: `<div class="pp-tasks"><div class="pp-tasks-body"><p class="mg-loading">Cargando…</p></div></div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-tasks-popup" },
+    await pagina({
+      id: "tasks",
+      titulo: "Encargos",
+      html: `<div class="pk-encargos"><p class="o-nada">Cargando…</p></div>`,
       didOpen: (popup) => {
         popupEl = popup;
         paint();
@@ -4285,35 +4059,17 @@
   const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
   const cardHtml = (c, i = 0, fresh = true) =>
     c
-      ? `<span class="mg-card${fresh ? " is-new" : ""} is-${c.s === "h" || c.s === "d" ? "red" : "black"}" style="--i:${i}">
-          <span class="mg-card-corner"><b>${RANKS[c.r]}</b><svg viewBox="0 0 24 24" aria-hidden="true">${SUIT_SVG[c.s]}</svg></span>
-          <svg class="mg-card-pip" viewBox="0 0 24 24" aria-hidden="true">${SUIT_SVG[c.s]}</svg>
-          <span class="mg-card-corner is-br"><b>${RANKS[c.r]}</b><svg viewBox="0 0 24 24" aria-hidden="true">${SUIT_SVG[c.s]}</svg></span>
-        </span>`
-      : `<span class="mg-card${fresh ? " is-new" : ""} is-back" style="--i:${i}"><span class="mg-card-back">${POKEBALL_SVG}</span></span>`;
-  const VOLTORB_SVG =
-    '<svg class="mg-voltorb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f4f1ea"/><path d="M2 12a10 10 0 0 1 20 0Z" fill="#d6322b"/><path d="M2 12h20" stroke="#2a1d1a" stroke-width="1.2"/><path d="M6.5 8.8l3.6 1.4M17.5 8.8l-3.6 1.4" stroke="#2a1d1a" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="10" fill="none" stroke="#2a1d1a" stroke-width="1.2"/></svg>';
+      ? `<span class="pk-carta${fresh ? " is-nueva" : ""}${c.s === "h" || c.s === "d" ? " is-roja" : ""}" style="--i:${i}"><b>${RANKS[c.r]}</b><svg viewBox="0 0 24 24" aria-hidden="true">${SUIT_SVG[c.s]}</svg></span>`
+      : `<span class="pk-carta is-dorso${fresh ? " is-nueva" : ""}" style="--i:${i}">${window.Rueda.bolaSvg()}</span>`;
 
-  // Fichas de casino para apostar (sumar) y el importe editable.
-  const CHIPS = [
-    { n: 100, c: "is-white" },
-    { n: 500, c: "is-red" },
-    { n: 1000, c: "is-blue" },
-    { n: 5000, c: "is-black" },
-  ];
+  // La apuesta: el importe se puede escribir o sumar.
   function betPanel(game, label) {
-    const v = gameBets[game];
     const max = unlimited() ? Infinity : state.money;
     return `
-      <div class="mg-bet" data-game="${game}">
-        <span class="mg-bet-label">Apuesta</span>
-        <label class="mg-bet-input">${COIN_SVG}<input type="number" class="mg-bet-val" min="100" step="100" value="${v}" aria-label="Apuesta"></label>
-        <div class="mg-chips">
-          ${CHIPS.map((ch) => `<button type="button" class="mg-chip-c ${ch.c}" data-bet-add="${ch.n}" title="Sumar ${fmtMoney(ch.n)}" ${ch.n > max ? "disabled" : ""}><span>${ch.n >= 1000 ? `${ch.n / 1000}K` : ch.n}</span></button>`).join("")}
-          ${Number.isFinite(max) && max >= 100 ? `<button type="button" class="mg-chip-c is-gold" data-bet="${Math.floor(max)}" title="Apostar todo"><span>Todo</span></button>` : ""}
-          <button type="button" class="mg-chip-clear" data-bet="100" title="Volver a 100 ₽">${icon("x")}</button>
-        </div>
-        <button type="button" class="sl-btn sl-btn-primary mg-go" data-mg="${game}-start">${label}</button>
+      <div class="pk-apuesta" data-game="${game}">
+        <label><span>Apuesta</span><span class="pk-importe"><input type="number" class="mg-bet-val" min="100" step="100" value="${gameBets[game]}" aria-label="Apuesta">₽</span></label>
+        <p>${[100, 500, 1000, 5000].map((n) => `<button type="button" class="o-link" data-bet-add="${n}" ${n > max ? "disabled" : ""}>+${fmtNum(n)}</button>`).join("")}${Number.isFinite(max) && max >= 100 ? `<button type="button" class="o-link" data-bet="${Math.floor(max)}">Todo</button>` : ""}<button type="button" class="o-link" data-bet="100">Borrar</button></p>
+        <button type="button" class="o-jugar is-media" data-mg="${game}-start">${label}</button>
       </div>`;
   }
 
@@ -4341,67 +4097,34 @@
     let bjv = null; // Blackjack
     const names = [...new Set(dex.species.filter((s) => s.id <= 1025).map((s) => s.n))].sort((a, b) => a.localeCompare(b, "es"));
 
-    const banner = (cls, text) => `<p class="mg-banner is-${cls}">${text}</p>`;
-    // Sin resultado, el cartel ocupa su sitio sin verse: al salir el premio
-    // no se mueve el tablero ni la mesa.
-    const noBanner = `<p class="mg-banner is-empty" aria-hidden="true">&nbsp;</p>`;
+    const TABS = [["pokedle", "Pokédle"], ["voltorb", "Voltorb"], ["bj", "Blackjack"]];
 
     // ---------------- Pokédle
     function pokedleHtml() {
-      if (!pk) return `<p class="mg-loading">Cargando…</p>`;
-      if (pk.error) return `<p class="mg-empty">${esc(pk.error)}</p>`;
+      const tabs = `<div class="o-tabs">${TABS.map(([id, label]) => `<button type="button" class="${id === tab ? "is-on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>`;
+      if (!pk) return `${tabs}<p class="o-nada">Cargando…</p>`;
+      if (pk.error) return `${tabs}<p class="o-nada">${esc(pk.error)}</p>`;
       const slot = pk.slots[pkIdx];
       const allDone = pk.slots.every((s) => s.state !== "open");
       const won = pk.slots.filter((s) => s.state === "win").length;
-      const img = pkImgs.get(pkIdx);
       const left = Math.max(0, pk.nextIn - (Date.now() - pk.at));
-      return `
-        <div class="mg-pk">
-          <div class="mg-pk-dots">${pk.slots
-            .map(
-              (s, i) => `<button type="button" class="mg-pk-dot is-${s.state}${i === pkIdx ? " is-current" : ""}" data-pk="${i}" title="Silueta ${i + 1}">
-                ${s.state === "win" ? icon("check") : s.state === "fail" ? icon("x") : i + 1}</button>`
-            )
-            .join("")}
-            <span class="mg-pk-score">${won}/${pk.slots.length} · ${fmtMoney(won * pk.reward)}</span>
-          </div>
-          <!-- Como el "¿Quién es ese Pokémon?" del anime: silueta sobre el
-               estallido azul y la interrogación en el lado rojo. -->
-          <div class="mg-pk-stage is-${slot.state}">
-            <span class="mg-pk-burst" aria-hidden="true"></span>
-            <span class="mg-pk-red" aria-hidden="true"></span>
-            <span class="mg-pk-mon">${img ? `<img class="mg-pk-img" src="${img}" alt="" draggable="false">` : `<span class="mg-loading">Cargando…</span>`}</span>
-            <span class="mg-pk-title">${
-              slot.answer
-                ? `<span class="mg-pk-says">${slot.state === "win" ? "¡Es" : "Era"}</span><span class="mg-pk-logo is-name">${esc(slot.answer.name)}${slot.state === "win" ? "!" : ""}</span>`
-                : `<span class="mg-pk-q">?</span><span class="mg-pk-logo">Pokémon</span>`
-            }</span>
-            ${slot.state === "win" ? `<span class="mg-pk-reward">+${fmtMoney(pk.reward)}</span>` : ""}
-          </div>
-          <!-- Abajo, alto fijo: intentos, pistas, formulario y avisos van
-               apareciendo sin cambiar el tamaño del escenario. -->
-          <div class="mg-pk-bottom">
-          ${
-            slot.answer
-              ? ""
-              : `<div class="mg-pk-tries" title="Intentos">${Array.from({ length: pk.tries }, (_, i) => `<i class="${i < slot.tries ? "is-used" : ""}"></i>`).join("")}<span>${slot.left} ${slot.left === 1 ? "intento" : "intentos"}</span></div>`
-          }
-          ${slot.hints.length ? `<div class="mg-pk-hints">${slot.hints.map((h) => `<span>${esc(h.v)}</span>`).join("")}</div>` : ""}
-          ${slot.guesses.length && slot.state === "open" ? `<p class="mg-pk-guesses">${slot.guesses.map((g) => `<s>${esc(g)}</s>`).join("")}</p>` : ""}
-          ${
-            slot.state === "open"
-              ? `<form class="mg-pk-form" autocomplete="off">
-                   <input type="text" class="mg-pk-input" list="mgNames" placeholder="¿Quién es ese Pokémon?" spellcheck="false" maxlength="30">
-                   <button type="submit" class="sl-btn sl-btn-primary" ${busy ? "disabled" : ""}>Adivinar</button>
-                 </form>`
-              : allDone
-                ? `<p class="mg-pk-next">Vuelve mañana: nuevas siluetas en ${fmtDuration(left)}.</p>`
-                : `<button type="button" class="sl-btn sl-btn-primary mg-pk-go" data-pk-next>Siguiente silueta</button>`
-          }
-          ${pkMsg ? `<p class="mg-msg">${esc(pkMsg)}</p>` : ""}
-          </div>
-          <datalist id="mgNames">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-        </div>`;
+      const pistas = slot.hints.length ? ` ${slot.hints.length === 1 ? "Pista" : "Pistas"}: ${slot.hints.map((h) => esc(h.v)).join(", ")}.` : "";
+      return `${tabs}
+        <h1>${slot.answer ? (slot.state === "win" ? `¡Es ${esc(slot.answer.name)}!` : `Era ${esc(slot.answer.name)}`) : "¿Quién es ese Pokémon?"}</h1>
+        <div class="pk-siluetas">${pk.slots
+          .map((s, i) => `<button type="button" class="is-${s.state}${i === pkIdx ? " is-on" : ""}" data-pk="${i}" aria-label="Silueta ${i + 1}">${s.state === "win" ? icon("check") : s.state === "fail" ? icon("x") : i + 1}</button>`)
+          .join("")}<span>${won} de ${pk.slots.length} acertados</span></div>
+        ${
+          slot.state === "open"
+            ? `<form class="mg-pk-form" autocomplete="off"><div class="o-busca"><input type="search" class="mg-pk-input" list="mgNames" placeholder="Escribe su nombre" spellcheck="false" maxlength="30"></div>
+                <div class="o-acc"><button type="submit" class="o-jugar" ${busy ? "disabled" : ""}>Adivinar</button><span>${slot.left === 1 ? "Te queda 1 intento" : `Te quedan ${slot.left} intentos`}.${pistas}</span></div></form>
+                ${slot.guesses.length ? `<p class="o-gris">No es ${slot.guesses.map(esc).join(", ")}.</p>` : ""}`
+            : `<p class="pk-premio">${slot.state === "win" ? `Has ganado ${fmtMoney(pk.reward)}.` : "Sin premio esta vez."}</p>${
+                allDone ? `<p class="o-gris">Mañana hay siluetas nuevas, dentro de ${fmtDuration(left)}.</p>` : `<div class="o-acc"><button type="button" class="o-jugar" data-pk-next>Siguiente silueta</button></div>`
+              }`
+        }
+        ${pkMsg ? `<p class="pk-aviso">${esc(pkMsg)}</p>` : ""}
+        <datalist id="mgNames">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
     }
 
     async function loadPokedle() {
@@ -4453,50 +4176,23 @@
     // pokepark/voltorb) escalados sin suavizar y las líneas de color que unen
     // cada fila y columna con su pista.
     const VF = "assets/pokepark/voltorb/";
-    const vfImg = (name, cls = "") => `<img class="mg-vf-img ${cls}" src="${VF}${name}.png" alt="" draggable="false">`;
-    const vfClue = (cl, cls) => `<span class="mg-vf-clue ${cls}"><b>${String(cl.sum).padStart(2, "0")}</b><em><img src="${VF}icon.png" alt="" draggable="false">${cl.vol}</em></span>`;
+    const vfImg = (name, cls = "") => `<img class="${cls}" src="${VF}${name}.png" alt="" draggable="false">`;
+    const vfClue = (cl, cls) => `<span class="pk-pista ${cls}"><b>${cl.sum}</b><em><img src="${VF}icon.png" alt="Voltorb" draggable="false">${cl.vol}</em></span>`;
+    const mult = (m) => String(m).replace(".", ",");
 
     function voltorbRules() {
-      const mult = (m) => `×${String(m).replace(".", ",")}`;
       return `
-        <div class="mg-vf-rules">
-          <div class="mg-vf-how">
-            <h4>Cómo se juega</h4>
-            <div class="mg-vf-step">
-              <span class="mg-vf-demo">${vfImg("hidden")}</span>
-              <p><b>Voltea casillas.</b> Cada una esconde un ×1, un ×2, un ×3 o un Voltorb.</p>
-            </div>
-            <div class="mg-vf-step">
-              <span class="mg-vf-demo is-row">${vfImg("1")}${vfImg("2")}${vfImg("3")}${vfImg("voltorb")}</span>
-              <p><b>Busca todos los ×2 y ×3.</b> Cuando no quede ninguno, limpias el tablero.</p>
-            </div>
-            <div class="mg-vf-step">
-              <span class="mg-vf-demo">${vfClue({ sum: 5, vol: 1 }, "is-c0")}</span>
-              <p><b>Usa las pistas.</b> Arriba, la suma de esa fila o columna. Abajo, cuántos Voltorb esconde.</p>
-            </div>
-            <div class="mg-vf-step">
-              <span class="mg-vf-demo"><span class="mg-vf-tile is-marked">${vfImg("hidden")}<img class="mg-vf-mark" src="${VF}icon.png" alt="" draggable="false"></span></span>
-              <p><b>Marca con clic derecho</b> donde creas que hay un Voltorb. Una casilla marcada no se voltea hasta que le quites la marca.</p>
-            </div>
-            <p class="mg-vf-tip">${icon("lightbulb")}<span>Una línea con 0 Voltorb es segura. Si la suma y los Voltorb dan 5, esa línea solo tiene ×1 y Voltorb: no hace falta tocarla.</span></p>
-          </div>
-          <div class="mg-vf-levels">
-            <h4>Premios</h4>
-            <ol>${VOLTORB_MULTS.map((m, i) => `<li class="${i + 1 === vt.level ? "is-now" : ""}"><span>Nivel ${i + 1}</span><b>${mult(m)}</b></li>`).join("")}</ol>
-            <p>Limpias el tablero: ganas la apuesta ${mult(vt.mult)} y subes de nivel. Sale un Voltorb: pierdes la apuesta y bajas uno. Retirarte te paga una parte de lo que llevas.</p>
-          </div>
+        <div class="pk-reglas">
+          <div><span>${vfImg("1")}${vfImg("2")}${vfImg("3")}${vfImg("voltorb")}</span><p><b>Voltea casillas.</b> Cada una esconde un 1, un 2, un 3 o un Voltorb. Limpias el tablero cuando no queda ningún 2 ni ningún 3.</p></div>
+          <div><span>${vfClue({ sum: 5, vol: 1 }, "is-c0")}</span><p><b>Usa las pistas.</b> Arriba, lo que suma esa fila o columna. Abajo, cuántos Voltorb esconde.</p></div>
+          <div><span><span class="pk-casilla">${vfImg("hidden")}<img class="is-marca" src="${VF}icon.png" alt="" draggable="false"></span></span><p><b>Marca con clic derecho</b> donde creas que hay un Voltorb. Una casilla marcada no se voltea.</p></div>
+          <p class="o-gris">Una línea con 0 Voltorb es segura. Si la suma y los Voltorb dan 5, ahí solo hay 1 y Voltorb.</p>
+          <ol class="pk-niveles">${VOLTORB_MULTS.map((m, i) => `<li class="${i + 1 === vt.level ? "is-on" : ""}"><span>Nivel ${i + 1}</span><b>x${mult(m)}</b></li>`).join("")}</ol>
         </div>`;
     }
 
     function voltorbHtml() {
-      if (!vt) return `<p class="mg-loading">Cargando…</p>`;
-      const head = `
-        <div class="mg-vf-head">
-          <span class="mg-stat"><small>Nivel</small><b>${vt.level}</b></span>
-          <span class="mg-stat"><small>Premio</small><b>×${String(vt.mult).replace(".", ",")}</b></span>
-          ${vt.bet ? `<span class="mg-stat"><small>Apuesta</small><b>${fmtMoney(vt.bet)}</b></span>` : ""}
-          ${vt.bet ? `<span class="mg-stat"><small>Monedas</small><b>${vt.coins} / ${vt.maxCoins}</b></span>` : ""}
-        </div>`;
+      if (!vt) return `<p class="o-nada">Cargando…</p>`;
       let board = "";
       const marks = vfMarksFor(vt);
       if (vt.revealed) {
@@ -4505,39 +4201,36 @@
           for (let c = 0; c < 5; c++) {
             const i = r * 5 + c;
             const v = vt.revealed[i];
-            let inner;
             if (v === null) {
               const marked = marks.has(i);
-              inner = `<button type="button" class="mg-vf-tile${marked ? " is-marked" : ""}" data-vf="${i}" ${vt.active && !busy ? "" : "disabled"} aria-label="${marked ? "Marcada como Voltorb" : "Voltear"}">${vfImg("hidden")}${marked ? `<img class="mg-vf-mark" src="${VF}icon.png" alt="" draggable="false">` : ""}</button>`;
-            }
-            else {
+              cells.push(`<button type="button" class="pk-casilla" data-vf="${i}" ${vt.active && !busy ? "" : "disabled"} aria-label="${marked ? "Marcada como Voltorb" : "Voltear"}">${vfImg("hidden")}${marked ? `<img class="is-marca" src="${VF}icon.png" alt="" draggable="false">` : ""}</button>`);
+            } else {
               const fresh = !vtSeen.has(i);
               vtSeen.add(i);
-              inner = `<span class="mg-vf-tile is-open${fresh ? " is-new" : ""}${v === 0 ? " is-voltorb" : ""}">${vfImg(v === 0 ? "voltorb" : String(v))}</span>`;
+              cells.push(`<span class="pk-casilla${fresh ? " is-nueva" : ""}">${vfImg(v === 0 ? "voltorb" : String(v))}</span>`);
             }
-            cells.push(`<span class="mg-vf-cell" style="--rc:var(--vf-c${r});--cc:var(--vf-c${c})">${inner}</span>`);
           }
           cells.push(vfClue(vt.clues.rows[r], `is-c${r}`));
         }
         for (let c = 0; c < 5; c++) cells.push(vfClue(vt.clues.cols[c], `is-c${c}`));
-        board = `<div class="mg-vf-board${vt.active ? "" : " is-over"}">${cells.join("")}</div>`;
+        board = `<div class="pk-tablero${vt.active ? "" : " is-fin"}">${cells.join("")}</div>`;
       }
-      const result = vt.result
-        ? vt.result === "won"
-          ? banner("win", `¡Tablero limpio! +${fmtMoney(vt.payout)}`)
-          : vt.result === "retired"
-            ? banner("push", vt.payout ? `Te retiras con ${fmtMoney(vt.payout)}.` : "Te retiras sin premio.")
-            : banner("lose", `¡Voltorb! Pierdes ${fmtMoney(vt.bet)}.`)
-        : board
-          ? noBanner
-          : "";
-      const actions = vt.active
-        ? `<div class="mg-actions">
-            <span class="mg-hint">Limpia el tablero: ${fmtMoney(vt.prize)} · Clic derecho: marcar Voltorb</span>
-            <button type="button" class="sl-btn sl-btn-ghost" data-mg="voltorb-retire" ${busy ? "disabled" : ""}>Retirarse${vt.retireNow ? ` · ${fmtMoney(vt.retireNow)}` : ""}</button>
-          </div>`
-        : betPanel("voltorb", vt.result ? "Otra partida" : "Jugar");
-      return `<div class="mg-vf">${board ? head : ""}${result}${board || voltorbRules()}${actions}</div>`;
+      const lado = vt.active
+        ? `<h2>Nivel ${vt.level}</h2>
+           <p>Has apostado ${fmtMoney(vt.bet)}. Si limpias el tablero te llevas ${fmtMoney(vt.prize)}.</p>
+           <div class="pk-lineas"><div><b>Monedas</b><span>${vt.coins} de ${vt.maxCoins}</span></div><div><b>Si te sale un Voltorb</b><span>Pierdes ${fmtMoney(vt.bet)}</span></div></div>
+           <button type="button" class="o-jugar is-media" data-mg="voltorb-retire" ${busy ? "disabled" : ""}>Retirarse${vt.retireNow ? ` con ${fmtMoney(vt.retireNow)}` : ""}</button>
+           <p class="o-gris">Clic derecho para marcar un Voltorb.</p>`
+        : `<h2>${vt.result === "won" ? "¡Tablero limpio!" : vt.result === "retired" ? "Te retiras" : vt.result ? "¡Voltorb!" : `Nivel ${vt.level}`}</h2>
+           <p>${
+             vt.result === "won"
+               ? `Ganas ${fmtMoney(vt.payout)}. `
+               : vt.result === "retired"
+                 ? vt.payout ? `Te llevas ${fmtMoney(vt.payout)}. ` : "Sin premio. "
+                 : vt.result ? `Pierdes ${fmtMoney(vt.bet)}. ` : ""
+           }${vt.result ? `Ahora estás en el nivel ${vt.level}: si` : "Si"} limpias el tablero, ganas ${mult(vt.mult)} veces la apuesta.</p>
+           ${betPanel("voltorb", vt.result ? "Otra partida" : "Jugar")}`;
+      return `<div class="pk-dos pk-vf">${board || voltorbRules()}<aside class="pk-detalle">${lado}</aside></div>`;
     }
 
     async function voltorbStart() {
@@ -4571,16 +4264,8 @@
 
     // ---------------- Blackjack
     function bjHtml() {
-      if (!bjv) return `<p class="mg-loading">Cargando…</p>`;
+      if (!bjv) return `<p class="o-nada">Cargando…</p>`;
       const has = !!bjv.player;
-      const result = bjv.result
-        ? {
-            blackjack: banner("win", `¡Blackjack! +${fmtMoney(bjv.payout)}`),
-            win: banner("win", `¡Ganas! +${fmtMoney(bjv.payout)}`),
-            push: banner("push", "Empate: recuperas la apuesta."),
-            lose: banner("lose", `Pierdes ${fmtMoney(bjv.bet * (bjv.doubled ? 2 : 1))}.`),
-          }[bjv.result]
-        : noBanner;
       // Solo se anima la carta que no estaba (o la del crupier al destaparse).
       const hand = (who, cards) => {
         const prev = bjSeen[who];
@@ -4596,30 +4281,18 @@
         return html;
       };
       const bet = has ? bjv.bet * (bjv.doubled ? 2 : 1) : 0;
-      const table = `
-        <div class="mg-bj-table${has ? "" : " is-empty"}">
-          <div class="mg-bj-hand is-dealer">
-            <span class="mg-bj-label">Crupier${has ? `<b>${bjv.dealerTotal}${bjv.active ? "+" : ""}</b>` : ""}</span>
-            <div class="mg-bj-cards">${has ? hand("dealer", bjv.dealer) : `${cardHtml(null, 0, false)}${cardHtml(null, 1, false)}`}</div>
-          </div>
-          <div class="mg-bj-felt">
-            <span class="mg-bj-rule">El blackjack paga 2 a 1</span>
-            ${has ? `<span class="mg-bj-pot">${COIN_SVG}${fmtMoney(bet)}${bjv.doubled ? "<small>doblado</small>" : ""}</span>` : ""}
-            <span class="mg-bj-rule is-small">El crupier pide con 17 blando · Empate a 17: gana la banca</span>
-          </div>
-          <div class="mg-bj-hand is-player">
-            <div class="mg-bj-cards">${has ? hand("player", bjv.player) : ""}</div>
-            <span class="mg-bj-label">${has ? `Tú<b>${bjv.playerTotal}</b>` : "Acércate a 21 sin pasarte"}</span>
-          </div>
-        </div>`;
-      const actions = bjv.active
-        ? `<div class="mg-actions is-bj">
-            <button type="button" class="sl-btn sl-btn-ghost" data-mg="bj-double" ${bjv.canDouble && !busy && (unlimited() || state.money >= bjv.bet) ? "" : "disabled"} title="Doblas la apuesta y recibes una sola carta más">Doblar</button>
-            <button type="button" class="sl-btn sl-btn-ghost" data-mg="bj-hit" ${busy ? "disabled" : ""}>Pedir</button>
-            <button type="button" class="sl-btn sl-btn-primary" data-mg="bj-stand" ${busy ? "disabled" : ""}>Plantarse</button>
-          </div>`
-        : betPanel("bj", has ? "Otra mano" : "Repartir");
-      return `<div class="mg-bj">${result}${table}${actions}</div>`;
+      const lado = bjv.active
+        ? `<h2>Tu turno</h2><p>Has apostado ${fmtMoney(bet)}.</p>
+           <button type="button" class="o-jugar is-media" data-mg="bj-hit" ${busy ? "disabled" : ""}>Pedir carta</button>
+           <button type="button" class="o-link" data-mg="bj-stand" ${busy ? "disabled" : ""}>Plantarse</button>
+           <button type="button" class="o-link" data-mg="bj-double" ${bjv.canDouble && !busy && (unlimited() || state.money >= bjv.bet) ? "" : "disabled"} title="Doblas la apuesta y recibes una sola carta más">Doblar</button>`
+        : `<h2>${{ blackjack: "¡Blackjack!", win: "¡Ganas!", push: "Empate", lose: "Gana la banca" }[bjv.result] || "Llega a 21 sin pasarte"}</h2>
+           <p>${bjv.result === "blackjack" || bjv.result === "win" ? `Te llevas ${fmtMoney(bjv.payout)}.` : bjv.result === "push" ? "Recuperas la apuesta." : bjv.result === "lose" ? `Pierdes ${fmtMoney(bet)}.` : "El blackjack paga 2 a 1. La banca pide con 17 blando y gana los empates a 17."}</p>
+           ${betPanel("bj", has ? "Otra mano" : "Repartir")}`;
+      return `<div class="pk-dos pk-bj"><div>
+          <div class="pk-mano"><span>La banca${has ? `<b>${bjv.dealerTotal}${bjv.active ? "+" : ""}</b>` : ""}</span>${has ? hand("dealer", bjv.dealer) : cardHtml(null, 0, false) + cardHtml(null, 1, false)}</div>
+          <div class="pk-mano"><span>Tú${has ? `<b>${bjv.playerTotal}</b>` : ""}</span>${has ? hand("player", bjv.player) : ""}</div>
+        </div><aside class="pk-detalle">${lado}</aside></div>`;
     }
 
     async function bjDeal() {
@@ -4656,15 +4329,39 @@
       paint();
     }
 
-    // ---------------- Ventana
+    // ---------------- Página
+    // Voltorb y Blackjack se eligen en la rueda. En el Pokédle la Poké Ball es
+    // enorme y la silueta va en su botón.
+    function rueda() {
+      if (tab !== "pokedle")
+        return { tipo: "bola", items: TABS.map(([id, label]) => ({ id, label })), on: tab, onPick: cambia };
+      const slot = pk?.slots?.[pkIdx];
+      const img = pkImgs.get(pkIdx);
+      return {
+        tipo: "bola",
+        boton: 128,
+        cx: 265,
+        disco: 450,
+        items: [],
+        lleno: true,
+        centro: img ? `<img class="pk-silueta${slot?.state === "open" ? "" : " is-vista"}" src="${img}" alt="" draggable="false">` : "",
+      };
+    }
+    function cambia(id) {
+      tab = id;
+      paint();
+      if (tab === "pokedle" && pk?.slots) loadSilhouette(pkIdx);
+    }
+
     function paint(keepFocus) {
       const p = popupEl;
       if (!p) return;
-      p.querySelectorAll(".mg-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tab));
-      p.querySelector(".mg-money b").textContent = unlimited() ? "∞" : fmtMoney(state.money);
-      const body = p.querySelector(".mg-body");
       const typed = p.querySelector(".mg-pk-input")?.value || "";
-      body.innerHTML = tab === "pokedle" ? pokedleHtml() : tab === "voltorb" ? voltorbHtml() : bjHtml();
+      p.classList.toggle("is-pokedle", tab === "pokedle");
+      p.querySelector(".pk-cab h1 span").textContent = tab === "voltorb" ? "Voltorb Flip" : TABS.find((t) => t[0] === tab)[1];
+      nota(p, tienes());
+      p.querySelector(".pk-juego").innerHTML = tab === "pokedle" ? pokedleHtml() : tab === "voltorb" ? voltorbHtml() : bjHtml();
+      window.Rueda?.pinta();
       const input = p.querySelector(".mg-pk-input");
       if (input && keepFocus) {
         input.value = typed;
@@ -4673,34 +4370,18 @@
       }
     }
 
-    await openModal({
-      eyebrow: "PokéPark",
-      title: "Minijuegos",
-      width: 780,
-      html: `
-        <div class="mg">
-          <div class="mg-head">
-            <div class="pp-bag-tabs">
-              <button type="button" class="pp-bag-tab mg-tab" data-tab="pokedle">Pokédle</button>
-              <button type="button" class="pp-bag-tab mg-tab" data-tab="voltorb">Voltorb Flip</button>
-              <button type="button" class="pp-bag-tab mg-tab" data-tab="bj">Blackjack</button>
-            </div>
-            <span class="pp-shop-money mg-money" title="Tus Pokédólares">${COIN_SVG}<b></b></span>
-          </div>
-          <div class="mg-body"></div>
-        </div>`,
-      showConfirmButton: false,
-      showCloseButton: true,
-      customClass: { popup: "pp-bag-popup mg-popup" },
+    await pagina({
+      id: "games",
+      clase: "pk-juegos",
+      titulo: "Minijuegos",
+      rueda,
+      html: `<div class="pk-juego"></div>`,
       didOpen: async (popup) => {
         popupEl = popup;
         paint();
         popup.addEventListener("click", (e) => {
-          const t = e.target.closest(".mg-tab");
-          if (t) {
-            tab = t.dataset.tab;
-            return paint();
-          }
+          const t = e.target.closest("[data-tab]");
+          if (t) return cambia(t.dataset.tab);
           const chip = e.target.closest("[data-bet], [data-bet-add]");
           if (chip) {
             const game = chip.closest("[data-game]").dataset.game;
@@ -4791,14 +4472,6 @@
   }
 
   // ------------------------------------------------------------ SVG
-  const FS_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
-  const TRADE_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>';
-  const LOCK_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-  const UNLOCK_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/></svg>';
   // Símbolo de la megaevolución (simplificado).
   const MEGA_SVG =
     '<svg class="pp-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 6.4c4.6 1.4 7.2 4.4 7.6 9.6M15.8 6.4c-1.6 1.2-2.5 2.4-3 3.6M8.2 17.6c1.4-1 2.4-2.1 3-3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
@@ -4806,43 +4479,13 @@
   const BOND_SVG =
     '<svg class="pp-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.2 6 7.6 6 10.8a6 6 0 0 1-12 0c0-3.2 2.4-6.6 6-10.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 14.2c.5 1.7 1.9 2.8 3.6 2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // Género (Marte / Venus), en vez de los símbolos de texto.
-  const MALE_SVG =
-    '<svg class="i pp-g-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="m21 3-6.75 6.75"/><circle cx="10" cy="14" r="6"/></svg>';
-  const FEMALE_SVG =
-    '<svg class="i pp-g-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v7"/><path d="M9 19h6"/><circle cx="12" cy="9" r="6"/></svg>';
-  const CHEVRON_L =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
-  const CHEVRON_R =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
-  const PALETTE_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.6 1.6 0 0 1 1.6-1.7h2c3.1 0 5.6-2.5 5.6-5.6C22 6 17.5 2 12 2Z"/></svg>';
   const GAMES_SVG =
     '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/></svg>';
-  const COIN_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5"/><path d="M12 6v2M12 16v2"/></svg>';
-  const BOX_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M2 3h20v4H2Z"/><path d="M10 11h4"/></svg>';
-  const SHOP_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg>';
-  const POKEBALL_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h6"/><path d="M15 12h6"/><circle cx="12" cy="12" r="3"/></svg>';
   const POKEBALL_IMG = `<img src="assets/pokepark/items/poke-ball.png" alt="" draggable="false">`;
   // Maletín (trabajo del equipo), portapapeles (encargos) y Pokédex.
-  const WORK_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>';
-  const TASKS_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 12 2 2 4-4"/><path d="M9 17h6"/></svg>';
-  const POKEDEX_SVG =
-    '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="8.5" cy="6.5" r="1.8"/><path d="M13 6.5h3"/><rect x="7" y="10.5" width="10" height="7" rx="1"/></svg>';
   // Brillos de variocolor de la Pokédex (dos estrellas de cuatro puntas).
-  const DEX_SPARKLE_SVG =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2l1.6 5.4L16 9l-5.4 1.6L9 16l-1.6-5.4L2 9l5.4-1.6Z" fill="#ffd94a" stroke="#b07a00" stroke-width="1"/><path d="M18 13l.9 3.1L22 17l-3.1.9L18 21l-.9-3.1L14 17l3.1-.9Z" fill="#fff3a8" stroke="#b07a00" stroke-width="1"/></svg>';
   const BAG_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M5 13h14"/><path d="M11 13v2h2v-2"/></svg>';
-  const SUN_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-  const MOON_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
 
   // ------------------------------------------------------------ Init
   async function init() {
@@ -4923,7 +4566,6 @@
           else park?.requestFullscreen?.().catch(() => {});
         },
       }[what];
-      // Si hay otra ventana abierta se cierra antes.
       if (run) {
         if (Swal.isVisible() && what !== "work" && what !== "fullscreen") Swal.close();
         setTimeout(run, Swal.isVisible() ? 250 : 0);
@@ -4932,10 +4574,17 @@
     onShow() {
       if (!ready) return;
       if (!rafId) rafId = requestAnimationFrame(frame); // la animación vuelve
+      cierra(); // volver a pulsar PokéPark enseña el parque
+      if (!selected() && state.party.length) selectedUid = state.party[0].uid;
       render();
       syncTrades();
       if (!econState || Date.now() - econAt > 60 * 1000) refreshEcon();
       if (state.visitor && !state.visitor.seen) setTimeout(announceVisitor, 400);
+    },
+    // Al irse a otra pantalla se cierra lo que hubiera abierto (una partida
+    // a medias se resuelve, como al volver al parque).
+    onHide() {
+      cierra();
     },
     _spriteError: spriteError,
     snapshot() {

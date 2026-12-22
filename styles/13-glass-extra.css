@@ -123,7 +123,6 @@
    el filo más claro cerca del puntero (como el cristal de visionOS/iOS). */
 :root[data-effect="glass"] .topnav::after,
 :root[data-effect="glass"] .index-bar::after,
-:root[data-effect="glass"] .pp-dock::after,
 :root[data-effect="glass"] .sp-full .sp-search::after,
 :root[data-effect="glass"] .swal2-popup.sl-modal::after {
   content: "";
@@ -138,7 +137,6 @@
 
 :root[data-effect="glass"] .topnav::before,
 :root[data-effect="glass"] .index-bar::before,
-:root[data-effect="glass"] .pp-dock::before,
 :root[data-effect="glass"] .sp-full .sp-search::before,
 :root[data-effect="glass"] .swal2-popup.sl-modal::before {
   content: "";
@@ -163,8 +161,6 @@
 :root[data-effect="glass"] .topnav:hover::before,
 :root[data-effect="glass"] .index-bar:hover::after,
 :root[data-effect="glass"] .index-bar:hover::before,
-:root[data-effect="glass"] .pp-dock:hover::after,
-:root[data-effect="glass"] .pp-dock:hover::before,
 :root[data-effect="glass"] .sp-full .sp-search:hover::after,
 :root[data-effect="glass"] .sp-full .sp-search:hover::before,
 :root[data-effect="glass"] .swal2-popup.sl-modal:hover::after,
@@ -175,21 +171,15 @@
 /* En claro el brillo dentro apenas se vería: un poco más de luz. */
 :root[data-effect="glass"][data-tone="light"] .topnav::after,
 :root[data-effect="glass"][data-tone="light"] .index-bar::after,
-:root[data-effect="glass"][data-tone="light"] .pp-dock::after,
 :root[data-effect="glass"][data-tone="light"] .sp-full .sp-search::after,
 :root[data-effect="glass"][data-tone="light"] .swal2-popup.sl-modal::after {
   background: radial-gradient(circle 240px at var(--lg-x, 50%) var(--lg-y, 50%), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
 }
 
 /* Lo de dentro por encima del brillo. */
-:root[data-effect="glass"] .index-bar > *,
-:root[data-effect="glass"] .pp-dock > * {
+:root[data-effect="glass"] .index-bar > * {
   position: relative;
   z-index: 1;
-}
-
-:root[data-effect="glass"] .pp-dock .pp-trade-badge {
-  position: absolute;
 }
 
 /* ---------- Spotify: los controles son cristal (la lente la pone
@@ -363,15 +353,4 @@
 /* Selección de texto con el acento, como en macOS */
 :root[data-effect="glass"] ::selection {
   background: rgba(var(--red-500-rgb), 0.35);
-}
-
-/* Dock del PokéPark en cristal: los iconos van limpios dentro de la
-   cápsula, como en las barras de herramientas de iOS (sin aro propio). */
-:root[data-effect="glass"] .pp-dock .pp-dock-btn {
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-effect="glass"] .pp-dock .pp-dock-btn:hover {
-  background: rgba(var(--fg-rgb), 0.12);
 }

@@ -6,6 +6,9 @@
 // giran el disco y la lista: el ojo rueda lo mismo que la lista; la Poké
 // Ball da una vuelta entera y acaba derecha, con la franja en la elegida.
 //
+// centro: html que va quieto en el botón de la Poké Ball. cx, cy y disco:
+// dónde está el centro del disco y su radio; radio: dónde van las opciones.
+//
 // Cada pantalla registra la suya con Rueda.registra(sección, fn). fn
 // devuelve { items: [{ id, label | html, off }], on, onPick, ... } o null si
 // esa pantalla no lleva rueda. Rueda.pinta() la vuelve a pedir.
@@ -45,7 +48,7 @@
     if (caja) return caja;
     caja = document.createElement("div");
     caja.className = "rueda";
-    caja.innerHTML = `<div class="rueda-disco"></div><div class="rueda-aro" role="tablist" aria-orientation="vertical"></div>`;
+    caja.innerHTML = `<div class="rueda-disco"></div><div class="rueda-centro"></div><div class="rueda-aro" role="tablist" aria-orientation="vertical"></div>`;
     document.querySelector(".app").prepend(caja);
 
     caja.addEventListener("click", (e) => {
@@ -112,7 +115,8 @@
   function puestos(i, on) {
     const n = cfg.items.length;
     if (!cfg.circular) return i - on;
-    return ((((i - on) % n) + n + Math.floor(n / 2)) % n) - Math.floor(n / 2);
+    const antes = Math.floor((n - 1) / 2); // si son pares, una más por debajo
+    return ((((i - on) % n) + n + antes) % n) - antes;
   }
 
   function gira(id) {
@@ -151,6 +155,8 @@
     const c = { paso: 7.4, tipo: "ojo", clase: "", ...nueva };
     const nuevaClave = JSON.stringify([c.tipo, c.boton, c.clase, c.items.map((x) => [x.id, x.label, x.html, !!x.off])]);
     const mismas = cfg && nuevaClave === clave;
+    const centro = caja.querySelector(".rueda-centro");
+    if (centro.dataset.html !== (c.centro || "")) centro.innerHTML = centro.dataset.html = c.centro || "";
     const antes = cfg?.on;
     cfg = c;
     if (!mismas) {
@@ -158,6 +164,8 @@
       clave = nuevaClave;
       caja.className = `rueda ${c.clase}`;
       caja.style.setProperty("--cx", c.cx ?? -420);
+      caja.style.setProperty("--cy", c.cy ? `calc(var(--u) * ${c.cy})` : "50%");
+      caja.style.setProperty("--rd", c.disco ?? 540);
       caja.style.setProperty("--r", c.radio ?? 570);
       if (!mismoDisco) {
         caja.dataset.disco = `${c.tipo}${c.boton || ""}`;

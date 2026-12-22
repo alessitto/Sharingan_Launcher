@@ -1,3 +1,10 @@
+/* Letra de la muestra del estilo Retro */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../assets/fonts/press-start-2p.ttf") format("truetype");
+  font-display: swap;
+}
+
 /* Selector de tema. */
 
 /* =====================================================================

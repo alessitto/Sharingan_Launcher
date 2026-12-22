@@ -520,7 +520,7 @@
   // ratón. Los botones y tarjetas (como antes), la barra de arriba y las
   // ventanas: un brillo suave dentro y el filo más claro cerca del puntero
   // (lo pinta el CSS con --lg-x / --lg-y).
-  const GLOW_SEL = ".sl-btn, button, .topnav-item, .game-card, .pp-ov-row, .pp-slot, .pp-visit, .theme-swatch, .fg-card, .tp-effect";
+  const GLOW_SEL = ".sl-btn, button, .topnav-item, .game-card, .theme-swatch, .fg-card, .tp-effect";
   const SURFACE_SEL = ".topnav, .swal2-popup.sl-modal, .sp-full .sp-search, .pp-dock, .index-bar";
   let lastPointer = null;
   let pointerRaf = 0;
