@@ -40,18 +40,37 @@ function edge(now, key) {
   return fired;
 }
 
-function getCardsInActiveGrid() {
-  const secId = getActiveSectionId();
-  if (secId === "game") return [];
-  if (secId === "popular")
-    return Array.from(document.querySelectorAll("#gamesList .game-card"));
-  if (secId === "library")
-    return Array.from(
-      document.querySelectorAll("#libraryList .game-card")
-    );
-  if (secId === "play")
-    return Array.from(document.querySelectorAll("#playList .game-card"));
-  return [];
+// Por lo que se puede mover el mando: las tarjetas de juegos y todo lo que
+// se pulsa en la pantalla activa. Con un menú abierto, solo sus opciones.
+const PULSABLE = 'button, select, input:not([type="hidden"]), textarea, summary, a[href], [tabindex="0"]';
+function piezas() {
+  const menu = document.querySelector(".dropdown-content.show, .dropdown-content.is-shown");
+  const sec = document.querySelector(".section.active");
+  if (!sec) return [];
+  const todas = menu ? menu.querySelectorAll(PULSABLE) : sec.querySelectorAll(`.game-card, ${PULSABLE}`);
+  return [...todas].filter(
+    (e) => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && (e.matches(".game-card") || !e.closest(".game-card") || menu)
+  );
+}
+
+// Dónde está el mando. Si la pantalla se repinta, la pieza que quede más
+// cerca de donde estaba.
+let padEl = null;
+let padSitio = null;
+let padRepaso = 0;
+const centro = (e) => {
+  const r = e.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+function piezaActual(lista) {
+  if (padEl && lista.includes(padEl)) return padEl;
+  if (padSitio && lista.length) {
+    const lejos = (e) => Math.hypot(centro(e).x - padSitio.x, centro(e).y - padSitio.y);
+    return lista.reduce((m, e) => (lejos(e) < lejos(m) ? e : m));
+  }
+  return (
+    lista.find((e) => e.matches(".o-jugar, .ju-franja.is-on, .sp-play")) || lista.find((e) => e.matches(".game-card")) || lista.find((e) => !e.matches("[data-volver]")) || lista[0] || null
+  );
 }
 
 // El foco del mando solo se ve (y solo mueve el scroll) mientras se usa
@@ -61,101 +80,97 @@ function setPadInUse(on) {
   if (padInUse === on) return;
   padInUse = on;
   document.body.classList.toggle("pad-in-use", on);
-  if (on) updateGamepadFocus();
+  updateGamepadFocus();
 }
 ["mousemove", "mousedown", "wheel", "keydown"].forEach((ev) =>
-  window.addEventListener(ev, () => setPadInUse(false), { passive: true })
+  window.addEventListener(ev, (e) => e.isTrusted && setPadInUse(false), { passive: true })
 );
 
-function updateGamepadFocus(force = false) {
-  const cards = getCardsInActiveGrid();
-  cards.forEach((c) => c.classList.remove("gp-focused"));
-
-  if (cards.length === 0) return;
-
-  if (focusedIndex < 0) focusedIndex = 0;
-  if (focusedIndex >= cards.length) focusedIndex = cards.length - 1;
-  if (!padInUse) return;
-
-  const focused = cards[focusedIndex];
-  if (focused) {
-    focused.classList.add("gp-focused");
-    focused.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-      behavior: force ? "auto" : "smooth",
-    });
-  }
+// Al cambiar de pantalla se empieza por su pieza principal
+function olvidaFocoMando() {
+  padEl = padSitio = null;
+  updateGamepadFocus(true);
 }
 
-// Mueve el foco a la tarjeta más cercana en esa dirección según su
-// posición real en pantalla (las columnas las elige el usuario y los
-// bloques de saga rompen cualquier cuenta fija de "N por fila").
+function updateGamepadFocus(force = false) {
+  document.querySelectorAll(".gp-focused").forEach((c) => c.classList.remove("gp-focused"));
+  if (!padInUse) return;
+  padEl = piezaActual(piezas());
+  if (!padEl) return;
+  padEl.classList.add("gp-focused");
+  if (padEl.matches(".ju-franja")) window.abreFranja?.(padEl);
+  padEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: force ? "auto" : "smooth" });
+  padSitio = centro(padEl);
+}
+
+// Mueve el foco a la pieza más cercana en esa dirección según su posición
+// real en pantalla (las columnas las elige el usuario y los bloques de saga
+// rompen cualquier cuenta fija de "N por fila").
 function moveGamepadFocus(dir) {
-  const cards = getCardsInActiveGrid();
-  if (!cards.length) return;
-  const from = cards[Math.min(Math.max(focusedIndex, 0), cards.length - 1)].getBoundingClientRect();
-  const cx = from.left + from.width / 2;
-  const cy = from.top + from.height / 2;
-  let best = -1;
-  let bestScore = Infinity;
-  cards.forEach((c, i) => {
-    if (i === focusedIndex) return;
-    const r = c.getBoundingClientRect();
-    const x = r.left + r.width / 2 - cx;
-    const y = r.top + r.height / 2 - cy;
-    const main = dir === "left" ? -x : dir === "right" ? x : dir === "up" ? -y : y;
-    const cross = dir === "left" || dir === "right" ? Math.abs(y) : Math.abs(x);
-    if (main <= 4) return;
-    const score = main + cross * 2.5;
-    if (score < bestScore) {
-      bestScore = score;
-      best = i;
+  const lista = piezas();
+  const desde = piezaActual(lista);
+  if (!desde) return;
+  const c = centro(desde);
+  let mejor = null;
+  let menos = Infinity;
+  for (const e of lista) {
+    if (e === desde || desde.contains(e) !== e.contains(desde)) continue;
+    const p = centro(e);
+    const x = p.x - c.x;
+    const y = p.y - c.y;
+    const avance = dir === "left" ? -x : dir === "right" ? x : dir === "up" ? -y : y;
+    const desvio = dir === "left" || dir === "right" ? Math.abs(y) : Math.abs(x);
+    if (avance <= 4) continue;
+    const coste = avance + desvio * 2.5;
+    if (coste < menos) {
+      menos = coste;
+      mejor = e;
     }
-  });
-  if (best >= 0) focusedIndex = best;
+  }
+  padEl = mejor || desde;
   updateGamepadFocus();
 }
 
-function clickPrimaryActionOnFocused() {
-  const cards = getCardsInActiveGrid();
-  const card = cards[focusedIndex];
-  if (!card) return;
+const tecla = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 
-  // Prioridad: botón primary (Jugar/Agregar)
-  const primary = card.querySelector("button.primary");
-  if (primary) return primary.click();
+// Gira la rueda de la pantalla (en Spotify, la cola)
+function giraConMando(d) {
+  if (getActiveSectionId() === "spotify") return tecla(d > 0 ? "ArrowDown" : "ArrowUp");
+  window.Rueda?.mueve(d);
+}
 
-  // Si no hay primary, click al primer button normal
-  const anyBtn = card.querySelector("button");
-  if (anyBtn) return anyBtn.click();
+function pulsaPieza() {
+  const e = piezaActual(piezas());
+  if (!e) return;
+  if (e.matches(".game-card")) return (e.querySelector("button.primary") || e.querySelector("button"))?.click();
+  if (e.matches(".ju-franja")) return (e.querySelector(".o-jugar") || e.querySelector("button"))?.click();
+  if (e.matches("select")) {
+    e.selectedIndex = (e.selectedIndex + 1) % e.options.length;
+    return e.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  if (e.matches("input:not([type=checkbox]):not([type=radio]), textarea")) return e.focus();
+  e.click();
+  setTimeout(updateGamepadFocus, 60);
 }
 
 function backAction() {
-  const popup = Swal.getPopup?.();
-  if (popup) {
-    Swal.close();
-    return;
+  if (Swal.getPopup?.()) return Swal.close();
+  if (document.querySelector(".dropdown-content.show, .dropdown-content.is-shown")) {
+    document.body.click();
+    return updateGamepadFocus();
   }
-  if (getActiveSectionId() === "game") return window.GamePage?.back();
-
-  // Volver a biblioteca como acción "atrás" sencilla
-  showSection(
-    "library",
-    document.querySelectorAll(".topnav-item")[1]
-  );
+  const sec = getActiveSectionId();
+  const volver = [...document.querySelectorAll(".section.active [data-volver]")].find((b) => b.getClientRects().length);
+  if (volver) return volver.click();
+  if (sec === "game") return window.GamePage?.back();
+  if (sec === "spotify") return tecla("Escape");
+  if (sec !== "home") showSection("home");
 }
 
 function switchSection(delta) {
-  const items = Array.from(document.querySelectorAll(".topnav-item"));
-  const activeIdx = items.findIndex((li) =>
-    li.classList.contains("active")
-  );
-  if (activeIdx < 0) return;
-  let next = activeIdx + delta;
-  if (next < 0) next = items.length - 1;
-  if (next >= items.length) next = 0;
-  items[next].click();
+  const items = [...document.querySelectorAll(".topnav-item, .topnav-boton")].filter((b) => b.getClientRects().length);
+  const i = items.findIndex((b) => b.matches(".active, .is-open"));
+  items[(i + delta + items.length) % items.length]?.click();
 }
 
 function tickGamepad() {
@@ -173,6 +188,8 @@ function tickGamepad() {
     const y = !!gp.buttons[3]?.pressed;
     const lb = !!gp.buttons[4]?.pressed;
     const rb = !!gp.buttons[5]?.pressed;
+    const lt = (gp.buttons[6]?.value ?? 0) > 0.5;
+    const rt = (gp.buttons[7]?.value ?? 0) > 0.5;
 
     const fired = { up: edge(up, "up"), down: edge(down, "down"), left: edge(left, "left"), right: edge(right, "right") };
     const pressA = edge(a, "a");
@@ -181,7 +198,14 @@ function tickGamepad() {
     const pressRb = edge(rb, "rb");
     const pressX = edge(x, "x");
     const pressY = edge(y, "y");
-    if (Object.values(fired).some(Boolean) || pressA || pressB || pressLb || pressRb || pressX || pressY) setPadInUse(true);
+    const pressLt = edge(lt, "lt");
+    const pressRt = edge(rt, "rt");
+    if (Object.values(fired).some(Boolean) || pressA || pressB || pressLb || pressRb || pressLt || pressRt || pressX || pressY) {
+      setPadInUse(true);
+      // Lo que se pulsa suele repintar la pantalla
+      clearTimeout(padRepaso);
+      padRepaso = setTimeout(updateGamepadFocus, 450);
+    }
 
     // Con un modal abierto, A acepta y B cierra; lo de detrás no se toca.
     if (Swal.isVisible()) {
@@ -191,29 +215,29 @@ function tickGamepad() {
       return;
     }
 
-    for (const dir of ["up", "down", "left", "right"]) if (fired[dir]) moveGamepadFocus(dir);
-
-    if (pressA) {
-      if (getActiveSectionId() === "game") document.querySelector("#game .gp-primary")?.click();
-      else clickPrimaryActionOnFocused();
+    const sec = getActiveSectionId();
+    for (const dir of ["up", "down", "left", "right"]) {
+      if (!fired[dir]) continue;
+      // En Inicio, arriba y abajo giran la rueda
+      if (sec === "home" && (dir === "up" || dir === "down")) giraConMando(dir === "down" ? 1 : -1);
+      else moveGamepadFocus(dir);
     }
-    if (pressB) backAction();
 
+    if (pressA) pulsaPieza();
+    if (pressB) backAction();
     if (pressLb) switchSection(-1);
     if (pressRb) switchSection(+1);
+    if (pressLt) giraConMando(-1);
+    if (pressRt) giraConMando(+1);
+    if (pressX && sec === "library") toggleLinkedFilter();
 
-    if (pressX) {
-      if (getActiveSectionId() === "library") toggleLinkedFilter();
-    }
-
+    // Y: en Descubrir, buscar; en lo demás, la ficha del juego
     if (pressY) {
-      const sec = getActiveSectionId();
-      if (sec === "popular") {
-        document.getElementById("searchInput")?.focus();
-      } else if (sec === "library" || sec === "play") {
-        // Y: la página del juego enfocado
-        const card = getCardsInActiveGrid()[focusedIndex];
-        if (card?.dataset.gameId) window.GamePage?.open(card.dataset.gameId);
+      if (sec === "popular") document.getElementById("searchInput")?.focus();
+      else if (sec === "home") document.querySelector("#home [data-open]")?.click();
+      else {
+        const id = padEl?.dataset.gameId || padEl?.closest("[data-game-id]")?.dataset.gameId;
+        if (id) window.GamePage?.open(id);
       }
     }
   }

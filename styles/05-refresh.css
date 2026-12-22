@@ -121,14 +121,6 @@
   animation: spin 0.8s linear infinite;
 }
 
-/* Foco del mando: solo mientras se usa el mando */
-body.pad-in-use .game-card.gp-focused {
-  border-color: var(--red-500);
-  box-shadow: 0 0 0 3px rgba(var(--red-500-rgb), 0.45), 0 16px 36px rgba(0, 0, 0, 0.4);
-  transform: translateY(-4px) scale(1.02);
-  z-index: 2;
-}
-
 body.pad-in-use {
   cursor: none;
 }

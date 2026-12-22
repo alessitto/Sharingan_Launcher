@@ -65,7 +65,7 @@
   height: var(--barra);
   /* A la derecha van los botones de la ventana (minimizar, maximizar, cerrar) */
   padding-right: max(var(--der), calc(100vw - env(titlebar-area-width, 100vw) + var(--u) * 14));
-  font: 500 calc(var(--u) * 21) / 1 var(--letra);
+  font: 500 calc(var(--u) * var(--menu, 21)) / 1 var(--letra);
   color: var(--gris);
 }
 
@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   height: calc(var(--u) * 42);
-  padding: 0 calc(var(--u) * 13);
+  padding: 0 calc(var(--u) * var(--hueco, 13));
   border: 0;
   border-radius: 0;
   background: none;
@@ -922,6 +922,8 @@
 :root .o .saga-group-count,
 :root .o .saga-group-edit {
   font: 500 calc(var(--u) * 19) / 1.1 var(--letra);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--gris);
 }
 
@@ -961,6 +963,8 @@
 
 :root .o .library-divider span {
   font: var(--gordo) calc(var(--u) * 28) / 1.2 var(--letra);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--washi-50);
 }
 
@@ -1492,4 +1496,12 @@
 :root .ju-busca input[type="text"] {
   width: 100%;
   font-size: calc(var(--u) * 24);
+}
+
+/* ===============================
+   Con mando: dónde está
+   =============================== */
+.pad-in-use .gp-focused:not(.game-card, .ju-franja) {
+  outline: calc(var(--u) * 4) solid var(--washi-50) !important;
+  outline-offset: calc(var(--u) * 5);
 }

@@ -43,9 +43,9 @@ let gpLast = {
   y: false,
   lb: false,
   rb: false,
+  lt: false,
+  rt: false,
 };
-let focusedIndex = 0;
-let focusedContainerId = "gamesList"; // cambia según sección
 
 // Nombres de juegos "sin plataforma" vienen literalmente del nombre de
 // carpeta que elige el usuario — nunca se insertan en innerHTML sin
@@ -341,9 +341,6 @@ function showSection(id, el) {
   document.querySelector(".main-content")?.scrollTo(0, 0);
   document.getElementById("scrollTopBtn")?.classList.remove("show");
 
-  if (id === "popular") focusedContainerId = "gamesList";
-  if (id === "library") focusedContainerId = "libraryList";
-  if (id === "play") focusedContainerId = "playList";
   document.body.dataset.seccion = id;
   document.body.classList.toggle("pantalla-llena", ["home", "game", "pokepark", "community", "settings", "entrar", "spotify"].includes(id));
   document.body.classList.toggle("in-pokepark", id === "pokepark");
@@ -357,8 +354,7 @@ function showSection(id, el) {
   if (id === "settings") pintaAjustes();
   window.SpotifyUI?.alVer(id === "spotify");
   window.Rueda?.pinta();
-  focusedIndex = 0;
-  updateGamepadFocus(true);
+  olvidaFocoMando();
 }
 
 // A la derecha del menú: tu nombre (Entrar o Ajustes › Cuenta) y Ajustes
@@ -436,9 +432,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     await playIntroOut(introScreen);
 
     // foco inicial mando
-    focusedContainerId = "gamesList";
-    focusedIndex = 0;
-    updateGamepadFocus(true);
+    olvidaFocoMando();
   }, 1500);
 
   // gamepad loop

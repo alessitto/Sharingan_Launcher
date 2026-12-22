@@ -81,7 +81,8 @@
   content: "";
   position: absolute;
   inset: 0 0 -2px;
-  background: linear-gradient(90deg, rgb(var(--bg-rgb)) 12%, transparent 46%), linear-gradient(transparent 30%, rgb(var(--bg-rgb)) 100%);
+  background: linear-gradient(90deg, rgb(var(--bg-rgb)) 12%, transparent 46%), linear-gradient(transparent 30%, rgb(var(--bg-rgb)) 100%),
+    linear-gradient(rgba(var(--bg-rgb), var(--velo-menu, 0.5)), transparent 26%);
 }
 
 .is-pestanas > :not(.gp-fondo) {

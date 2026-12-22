@@ -38,8 +38,10 @@
 
   // Superficies con refracción. blur: desenfoque del fondo (px); bezel:
   // ancho del borde curvo (px); depth: fuerza de la lente; sat: saturación.
+  // La barra de arriba no va aquí: ya no toca los lados de la ventana y
+  // Chromium descoloca el mapa (hasta 50 px) cuando hay sitio alrededor;
+  // usa el desenfoque del CSS.
   const TARGETS = [
-    { sel: ".topnav", blur: 1, bezel: 24, depth: 1.9, sat: 1.7 },
     { sel: ".index-bar", blur: 3, bezel: 20, depth: 1.6, sat: 1.6 },
     { sel: ".scroll-top-btn", blur: 2, bezel: 18, depth: 1.6, sat: 1.5 },
   ];

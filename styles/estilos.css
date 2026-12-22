@@ -1,0 +1,218 @@
+/* Las pantallas nuevas en cada estilo. Los estilos cambian letra, formas y
+   fondo; aquí se ajusta lo que con letras más anchas no cabría y se deja el
+   marco de las tarjetas en la portada, que es lo que se ve. */
+
+/* ------------------------------------------------ Letras más anchas */
+:root:is([data-effect="minimal"], [data-effect="paper"], [data-effect="y2k"], [data-effect="aero"], [data-effect="cyber"], [data-effect="glass"]) {
+  --menu: 19;
+  --hueco: 9;
+}
+
+:root:is([data-effect="terminal"], [data-effect="retro"]) {
+  --menu: 18;
+  --hueco: 8;
+}
+
+:root[data-effect] .st-estilos button {
+  font-size: calc(var(--u) * 16);
+}
+
+:root[data-effect="terminal"] .st-estilos button {
+  font-size: calc(var(--u) * 14.5);
+}
+
+:root[data-effect] .sp .sp-pes {
+  margin-inline: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 19);
+}
+
+:root[data-effect] .sp-device {
+  flex-shrink: 0;
+  margin-inline: calc(var(--u) * 3);
+}
+
+/* Los títulos en letra de título, y el resto de la tarjeta en la normal */
+:root[data-effect] .o h1 :is(button, small) {
+  font-family: inherit !important;
+}
+
+:root[data-effect="retro"] .o .game-card h3 {
+  font-family: var(--retro-font) !important;
+}
+
+:root[data-effect="y2k"] .o .game-card h3 {
+  font-family: var(--y2k-font) !important;
+  font-weight: 700 !important;
+}
+
+:root[data-effect="cyber"] .o .game-card h3 {
+  font-family: var(--cy-font) !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root[data-effect="retro"] .o h1 small {
+  font-family: var(--retro-font) !important;
+}
+
+:root[data-effect="y2k"] .o h1 small {
+  font-family: var(--y2k-font) !important;
+}
+
+:root[data-effect="cyber"] .o h1 small {
+  font-family: var(--cy-font) !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Las dos letras de consola: mucho más anchas que las demás */
+/* (sin ligaduras: en la pixelada, «fi» sale como una A) */
+:root[data-effect="retro"] body * {
+  font-variant-ligatures: none !important;
+}
+
+:root[data-effect="retro"] .o h1 {
+  font-size: calc(var(--u) * 38);
+  line-height: 1.3;
+}
+
+:root[data-effect="retro"] .o h2 {
+  font-size: calc(var(--u) * 19);
+  line-height: 1.5;
+}
+
+:root[data-effect="retro"] .o .to-total h1 {
+  font-size: calc(var(--u) * 54);
+}
+
+:root[data-effect="y2k"] .o h1 {
+  font-size: calc(var(--u) * 50);
+}
+
+:root[data-effect="y2k"] .o h2 {
+  font-size: calc(var(--u) * 23);
+}
+
+:root[data-effect="y2k"] .o .to-total h1 {
+  font-size: calc(var(--u) * 84);
+}
+
+:root[data-effect="cyber"] .o h1 {
+  font-size: calc(var(--u) * 52);
+}
+
+:root[data-effect="cyber"] .o h2 {
+  font-size: calc(var(--u) * 23);
+}
+
+:root[data-effect="cyber"] .o .to-total h1 {
+  font-size: calc(var(--u) * 88);
+}
+
+/* --------------------------------------- Campos: siempre una línea */
+:root[data-effect] .o .o-busca input,
+:root[data-effect] .o .o-elige,
+:root[data-effect] .o .ch-escribe :is(input, textarea) {
+  border: 0 !important;
+  border-radius: 0;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ------------------------------------- Tarjetas: el marco, en la portada */
+:root[data-effect] .o .game-card,
+:root[data-effect] .o .game-card:hover {
+  border: 0 !important;
+  border-radius: 0;
+  background: none;
+  box-shadow: none !important;
+  transform: none;
+}
+
+:root[data-effect] .o .game-card :is(.card-cover, .card-art),
+:root[data-effect] .o .game-card .card-art img {
+  transform: none;
+}
+
+:root[data-effect="retro"] .o .game-card .card-art {
+  box-shadow: 0 0 0 2px var(--retro-line), 6px 6px 0 var(--retro-drop);
+}
+
+:root[data-effect="terminal"] .o .game-card .card-art {
+  box-shadow: 0 0 0 1px var(--tm-line);
+}
+
+:root[data-effect="paper"] .o .game-card .card-art {
+  box-shadow: var(--pa-card-shadow);
+}
+
+:root:is([data-effect="y2k"], [data-effect="aero"]) .o .game-card :is(.card-cover, .card-art, img) {
+  border-radius: calc(var(--u) * 12);
+}
+
+:root[data-effect="glass"] .o .game-card :is(.card-cover, .card-art, img) {
+  border-radius: calc(var(--u) * 16);
+}
+
+:root:is([data-effect="y2k"], [data-effect="aero"], [data-effect="glass"]) .o .game-card .card-actions {
+  border-radius: 0 0 calc(var(--u) * 12) calc(var(--u) * 12);
+  overflow: hidden;
+}
+
+:root:is([data-effect="y2k"], [data-effect="aero"], [data-effect="glass"]) .o .game-card .card-actions:has(.dropdown-content.show) {
+  overflow: visible;
+}
+
+:root[data-effect="cyber"] .o .game-card .card-actions button.primary {
+  clip-path: none;
+}
+
+/* ------------------------------------------------------------ Inicio */
+/* Que el menú no pise la portada de arriba de la rueda */
+:root[data-effect] .rueda.is-portadas .rueda-aro {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(calc(var(--u) * 66) 0 0 0);
+}
+
+/* Con fondo claro, el texto necesita más velo que con fondo oscuro */
+:root[data-tone="light"] .hm-velo {
+  background:
+    radial-gradient(ellipse 62% 44% at 100% 100%, rgb(var(--bg-rgb)) 34%, rgba(var(--bg-rgb), 0)),
+    linear-gradient(90deg, rgb(var(--bg-rgb)) 24%, rgba(var(--bg-rgb), 0.74) 60%, rgba(var(--bg-rgb), 0.1) 92%),
+    linear-gradient(rgb(var(--bg-rgb)) 5%, rgba(var(--bg-rgb), 0) 20%),
+    linear-gradient(rgba(var(--bg-rgb), 0) 80%, rgb(var(--bg-rgb)));
+}
+
+:root[data-tone="light"] {
+  --velo-menu: 1;
+}
+
+/* ------------------------------------------------------ Liquid Glass */
+/* La cápsula de arriba ocupa lo mismo que el menú en los demás estilos y
+   acaba antes de los botones de la ventana */
+:root[data-effect="glass"] .topnav,
+:root[data-effect="glass"] .pantalla-llena .topnav {
+  position: absolute;
+  inset: calc(var(--u) * 9) max(calc(var(--u) * 16), calc(100vw - env(titlebar-area-width, 100vw) + var(--u) * 8)) auto auto;
+  height: calc(var(--u) * 58);
+  padding: 0 calc(var(--u) * 14);
+}
+
+:root[data-effect="glass"] :is(.topnav-item, .topnav-boton) {
+  padding: 0 calc(var(--u) * 13);
+  font: inherit;
+  font-weight: 600;
+}
+
+:root[data-effect="glass"] .main-content {
+  padding-top: calc(var(--barra) + var(--u) * 16);
+}
+
+:root[data-effect="glass"] .pantalla-llena .main-content {
+  padding-top: 0;
+}
+
+:root[data-effect="glass"] [data-seccion="stats"] .main-content {
+  padding-top: var(--barra);
+}

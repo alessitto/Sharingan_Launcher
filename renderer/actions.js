@@ -199,14 +199,11 @@ function openLaunchOverlay(g, title, text, onClose) {
     .split(/\s+/)
     .map((w) => `<span class="lo-word">${[...w].map((c) => `<span style="--i:${n++}">${escapeHtml(c)}</span>`).join("")}</span>`)
     .join(" ");
-  const from = viaLauncher(g) ? CLIENT_NAMES[g.platform] : "Sharingan Launcher";
   box.innerHTML = `
     <div class="lo-bg"><div class="lo-blur" style="background-image:url('${coverOf(g)}')"></div><div class="lo-art"></div></div>
     <div class="lo-shade"></div>
-    <div class="lo-sweep"></div>
-    <button type="button" class="lo-close" title="Cerrar" aria-label="Cerrar">${icon("x")}</button>
+    <button type="button" class="lo-close">Cerrar</button>
     <div class="lo-body">
-      <span class="lo-eyebrow">${icon("play")}${escapeHtml(from)}</span>
       <h1 class="lo-name">${words}</h1>
       <div class="lo-status">
         <span class="lo-ico">${loSpinner()}</span>
