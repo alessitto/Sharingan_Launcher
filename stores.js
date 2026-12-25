@@ -19,7 +19,7 @@ const UA_CHROME = () =>
 
 // Vuelta de Steam: la app la corta antes de que salga, no llega a ninguna web.
 // Es la dirección que Steam enseña al iniciar sesión.
-const WEB = "https://neova.es/";
+const WEB = "https://sharingan.utrevo.es/";
 
 const EPIC_OAUTH = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth/token";
 const EPIC_LIBRARY = "https://library-service.live.use1a.on.epicgames.com/library/api/public/items";

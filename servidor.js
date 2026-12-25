@@ -1,37 +1,32 @@
 // =====================================================================
 // Dónde está el servidor (servidor.json en el repo público de la app)
 // =====================================================================
-// El dominio cambia de alejandrodev.es a neova.es. Para no tener que sacar
-// una versión ese día, la app lee servidor.json de GitHub al abrirse y cada
-// media hora, y guarda lo último que leyó:
+// Para poder mudarse sin sacar una versión, la app lee servidor.json de GitHub
+// al abrirse y cada media hora, y guarda lo último que leyó:
 //   { "api": "https://…/index.php", "web": "https://…/" }  → ese servidor
 //   { "api": null }                                        → apagado
 // Con "hasta" (fecha), esa dirección se da por apagada desde ese momento.
 // Solo se aceptan los dominios de DOMINIOS: aunque alguien cambiara el
-// archivo, la sesión nunca se manda a otro sitio.
-//
-// alejandrodev.es caduca el 28-12-2026 y lo puede registrar cualquiera: desde
-// ese día solo vale si GitHub lo acaba de confirmar, nunca de memoria.
+// archivo, la sesión nunca se manda a otro sitio. alejandrodev.es ya no está:
+// caduca el 28-12-2026 y lo puede registrar cualquiera.
 const URL_ESTADO = "https://raw.githubusercontent.com/alessitto/Sharingan_Launcher/main/servidor.json";
-const DOMINIOS = ["alejandrodev.es", "neova.es"];
-const VIEJO = "alejandrodev.es";
-const CADUCA = Date.parse("2026-12-28T00:00:00+01:00");
+const DOMINIOS = ["utrevo.es"];
 const CADA_MS = 30 * 60 * 1000;
 const MINIMO_MS = 5 * 60 * 1000;
 const ESPERA_MS = 6000;
 
 const POR_DEFECTO = {
-  api: "https://alejandrodev.es/sharingan_api/index.php",
-  web: "https://alejandrodev.es/sharingan_launcher/",
+  api: "https://sharingan.utrevo.es/sharingan_api/index.php",
+  web: "https://sharingan.utrevo.es/",
 };
 
-const dominioDe = (host) => DOMINIOS.find((d) => host === d || host.endsWith(`.${d}`)) || null;
+const nuestro = (host) => DOMINIOS.some((d) => host === d || host.endsWith(`.${d}`));
 
 function urlValida(v) {
   if (typeof v !== "string") return null;
   try {
     const u = new URL(v);
-    if (u.protocol !== "https:" || u.port || u.username || u.password || !dominioDe(u.hostname)) return null;
+    if (u.protocol !== "https:" || u.port || u.username || u.password || !nuestro(u.hostname)) return null;
     return u.href;
   } catch {
     return null;
@@ -50,13 +45,8 @@ function leer(json) {
 
 const APAGADO = { api: null, web: null };
 
-// Lo que vale de un estado en este momento. "confirmado": GitHub lo ha dicho
-// en esta sesión; si no, es de memoria.
-function vigente(estado, ahora, confirmado) {
-  if (!estado.api || (estado.hasta && ahora >= Date.parse(estado.hasta))) return APAGADO;
-  const viejo = dominioDe(new URL(estado.api).hostname) === VIEJO;
-  return viejo && !confirmado && ahora >= CADUCA ? APAGADO : estado;
-}
+// Lo que vale de un estado en este momento.
+const vigente = (estado, ahora) => (!estado.api || (estado.hasta && ahora >= Date.parse(estado.hasta)) ? APAGADO : estado);
 
 function createServidor({ url = URL_ESTADO, settings, saveSettings, fetch, fijo = null, ahora = Date.now, alCambiar = () => {} }) {
   let confirmado = null; // leído de GitHub en esta sesión
@@ -67,7 +57,7 @@ function createServidor({ url = URL_ESTADO, settings, saveSettings, fetch, fijo 
 
   const actual = () => {
     if (fijo) return { api: fijo, web: POR_DEFECTO.web };
-    return confirmado ? vigente(confirmado, ahora(), true) : vigente(leer(settings.servidor) || POR_DEFECTO, ahora(), false);
+    return vigente(confirmado || leer(settings.servidor) || POR_DEFECTO, ahora());
   };
   let avisado = actual().api;
 
